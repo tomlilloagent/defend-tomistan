@@ -19,7 +19,7 @@ The 3 boons are drawn at random from the boon pool, with rarity weights, common 
 Boon stacking
 The same boon can be offered twice in a run, and it stacks. A tower damage boon offered twice gives plus 20 percent tower damage in total, not plus 10 percent. A boon that gives a free unit can be offered twice and gives 2 free units. A boon that gives a free building can be offered twice and gives 2 free buildings, if there is space.
 Boon display
-Each boon is shown with a name, a one sentence effect, a rarity colour, common grey, rare blue, epic purple, and a small icon, such as a tower, a wall, a bow, a coin or a hero. The player should be able to read the 3 boons in 5 seconds and pick one.
+Each boon is shown with a name, a one sentence effect, a rarity colour, common grey, rare blue, epic purple, and a small icon, such as a tower, a wall, a bow, a coin or a hero. Epic boons have a pale glow in the draft panel, in flavour only, with no change to their effect. The player should be able to read the 3 boons in 5 seconds and pick one.
 Boon balance
 A common boon should give about a 10 percent improvement, a rare boon about a 20 percent improvement, and an epic boon about a 30 percent improvement, as in Section 7. A boon that gives a free unit or a free building should be rare or epic, not common. A boon that gives resources should give enough to matter, but not enough to win a wave alone.
 
@@ -190,7 +190,7 @@ An event should give a small bonus, or a fair trade, or a small setback that is 
 
 Event list, complete
 1. Merchant
-Story: A merchant arrives with a cart of goods.
+Story: A merchant arrives with a cart of goods. He will not say where his goods came from, and he leaves before dark.
 Choice 1: Buy 1 of 3 random items for gold, see merchant inventory below.
 Choice 2: Buy 2 of 3 random items for gold, if the player has enough gold.
 Choice 3: Buy nothing, and the merchant leaves.

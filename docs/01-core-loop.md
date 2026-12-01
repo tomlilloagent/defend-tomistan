@@ -4,7 +4,7 @@ Purpose
 This section expands the core idea and the loop from PLAN.md into a full design for one run. It is docs only. No code is built here. Later sections expand factions, resources, buildings, hero control, enemies, waves, tech and milestones in the same way.
 
 The fantasy in one sentence
-You are the leader of a small fort on the edge of wild land, and every night something hungry comes out of the trees to test the walls you built that day.
+You are the leader of a small fort on the edge of wild land, and every night something hungry comes out of the trees to test the walls you built that day. On a clear night a pale star watches it come, a star that should not be there, and nobody in the fort will say why. See Section 10 for The Pale.
 
 Design lenses
 Use three lenses for every choice in this section. Rewarding means the player can see and feel progress inside a run and across runs. Challenging means the player must make real tradeoffs under pressure, with no safe choice that works every time. Replayable means no two runs play the same, and a failed run still teaches something useful for the next run.
@@ -13,7 +13,7 @@ A run at a glance
 1. Choose a faction. Humans, Elves or Dwarves. This sets your starting buildings, your hero, your faction resource and your early strengths and weaknesses.
 2. See a fresh map. A procedurally generated map with a keep site, resource nodes, forest, stone, open ground and two or three approach routes for enemies.
 3. Build phase. You control the whole fort from a top down camera. You place buildings, assign workers, gather resources, repair walls and set traps.
-4. Battle phase. A horn sounds, the wave spawns at the map edge, and you drop into direct control of your hero on the ground.
+4. Battle phase. A horn sounds, then a silence, then a whisper that stops when the player turns, the wave spawns at the map edge, and you drop into direct control of your hero on the ground.
 5. Aftermath. You loot, repair, spend gold, choose a boon, and prepare for the next wave.
 6. Repeat steps 3 to 5 with a shorter build timer and a harder wave, until wave 10, a boss wave, or the keep falls.
 7. Run ends. Victory at wave 10 gives a run summary, rewards and unlocks. Defeat when the keep falls gives a run summary, rewards at a lower rate, and unlocks at a slower rate.

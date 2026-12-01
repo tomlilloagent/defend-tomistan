@@ -35,7 +35,7 @@ Worker need: None to operate, but workers flee to the keep when enemies enter.
 Upgrade path: None in the MVP. A later version could add a keep upgrade that adds health or a small healing aura, for a high gold cost.
 Destruction effect: Run ends at once. There is no repair for a fallen keep.
 Placement notes: The keep site is fixed by the map generation, and it should be near open ground for farms, but not too close to an approach route. A keep that is too exposed makes the early game too hard, and a keep that is too sheltered makes the game too easy.
-Rewarding: Protecting the keep feels like protecting a home, not just a hit point bar. The keep should have a clear visual, with banners, a flag and a light at night.
+Rewarding: Protecting the keep feels like protecting a home, not just a hit point bar. The keep should have a clear visual, with banners, a flag and a light at night. A small pale star is carved above the gate, put there by the first builders, for luck. Nobody remembers who carved it. See Section 10 for The Pale.
 Challenging: Enemies target the keep once they are inside the fort, so a broken wall is not just a gap, it is a direct threat to the run.
 
 Houses

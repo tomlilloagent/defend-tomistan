@@ -139,11 +139,11 @@ Aftermath: The run is won, the player sees a victory screen, with a score, a tim
 Teaching point: A boss with War Cry and Ground Slam should be telegraphed, with a horn, a name banner and a health bar. The player should learn to move the hero away when the boss raises its axe, and to kill nearby enemies first so the boss cannot buff them.
 
 Wave modifiers, in detail
-Night
+Night, called Pale Night in flavour only, with the same effects
 Effect: Tower range minus 15 percent, archer range minus 10 percent, enemies harder to see, hero damage plus 10 percent.
 Chance: 50 percent in waves 6 to 9, as above.
 Counter: Build more towers, use a Striker hero who can kill enemies at close range, and use traps, which do not need range.
-Fog
+Fog, called Hollow Fog in flavour only, with the same effects
 Effect: Tower range minus 20 percent, archer range minus 10 percent, enemy vision reduced, so enemies walk slower for the first 10 seconds.
 Chance: 25 percent in waves 5 to 9, as above.
 Counter: Build more towers, use a Vanguard hero who can hold the gate, and use traps on narrow approaches.

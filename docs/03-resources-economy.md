@@ -16,7 +16,7 @@ There are four core resources, plus one faction resource per faction, plus renow
 2. Stone. Used for walls in the main, for gates, for towers, for the forge and for repairs.
 3. Food. Used to train units, to feed workers and soldiers each wave, and to buy from the merchant.
 4. Gold. Used to train units, to buy upgrades, to man towers, to buy from the merchant and to pay for boon choices that cost gold.
-5. Faction resource. Morale for Humans, mana for Elves, rune ore for Dwarves. Used for hero abilities, for the unique building and for the special unit. See Section 2 for each faction resource in detail.
+5. Faction resource. Morale for Humans, mana for Elves, rune ore for Dwarves. Used for hero abilities, for the unique building and for the special unit. See Section 2 for each faction resource in detail. In flavour, morale is holding against dread, mana is listening without losing yourself, and rune ore is carved from stone that remembers the pale star. Numbers stay as in Section 2. See Section 10 for The Pale.
 
 Starting resources
 Humans

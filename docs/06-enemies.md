@@ -70,7 +70,7 @@ Counter: Towers, archers, a Striker hero who can kill it at range, and a trap on
 Loot: 2 gold, 20 percent chance to drop 1 stone.
 Visual: Small green goblin, backpack with a bomb, flashing fuse, no armour.
 Goblin Shaman, small
-Job: Heal goblins and orcs nearby, and slow soldiers.
+Job: Heal goblins and orcs nearby, and slow soldiers. In flavour only, the fort calls shamans Listeners, because they listen to the pale star.
 First wave: Wave 4, small shaman only. A larger orc shaman appears in wave 6, see below.
 Health: 40 hit points.
 Damage: 3 damage per shot to soldiers, with a slow effect for 3 seconds.
@@ -176,7 +176,7 @@ Special ability 1, War Cry. Every 20 seconds, nearby orcs and goblins gain plus 
 Special ability 2, Ground Slam. Every 30 seconds, the boss slams the ground, dealing 30 damage in an area and stunning soldiers for 2 seconds. The player should move the hero away when the boss raises its axe, as a telegraph.
 Counter: A whole fort, with towers, traps, a Vanguard hero holding the gate, a Striker hero killing shamans first, and a Warden hero healing and repairing.
 Loot: 100 gold, 20 wood, 20 stone, 20 food, and a choice of 3 boons, as in Section 1. If the boss dies, the run is won.
-Visual: Very large dark green orc, much larger than a brute, large axe, heavy armour, crown, red cape.
+Visual: Very large dark green orc, much larger than a brute, large axe, heavy armour, crown, red cape, pale eyes. In flavour only, his second name is Grommash, Vessel of the Pale. He is still Grommash, and he is not The Pale itself. See Section 10 for The Pale.
 Wave 5 mini boss, Goblin King
 Job: Test the player in the mid game, with a swarm and a shaman.
 First wave: Wave 5 only, as a mini boss, not as the win condition.
@@ -189,7 +189,7 @@ Special ability 1, Call Swarm. Every 20 seconds, spawns 3 goblin grunts nearby.
 Special ability 2, Knife Throw. Every 8 seconds, throws a knife at a soldier or at the hero, dealing 10 damage.
 Counter: A Striker hero who can kill it at range, towers, archers, and a Vanguard hero holding the gate.
 Loot: 30 gold, 10 wood, 10 stone, and a choice of 3 boons, as in Section 1.
-Visual: Large green goblin, much larger than a grunt, crown, two knives, red cape.
+Visual: Large green goblin, much larger than a grunt, crown, two knives, red cape. In flavour only, his second name is Goblin King, the Pale Crown.
 Wave 7 mini boss, Orc Shaman Chief
 Job: Test the player in the late game, with healing and buffs.
 First wave: Wave 7 only, as a mini boss.

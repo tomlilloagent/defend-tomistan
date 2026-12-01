@@ -1,7 +1,7 @@
 Section 2 Factions
 
 Purpose
-This section expands the three factions from PLAN.md into full designs. It is docs only. No code is built here. It builds on Section 1, which set the run loop, the build phase, the battle phase, the aftermath, permadeath and meta progression. Factions are the first big replay choice in a run, and they should change how the whole run feels, not just the colour of the walls.
+This section expands the three factions from PLAN.md into full designs. It is docs only. No code is built here. It builds on Section 1, which set the run loop, the build phase, the battle phase, the aftermath, permadeath and meta progression. Factions are the first big replay choice in a run, and they should change how the whole run feels, not just the colour of the walls. All three factions are normal fantasy peoples, and all three are afraid of the same sky, in different ways. Humans pray to keep the pale star out of their dreams, Elves listen to trees that have started listening back, and Dwarves dug too deep and found rune ore that hums when the pale star is up. See Section 10 for The Pale.
 
 Design principles
 1. Clear identity. A player should be able to tell a faction from its fort at a glance, from its units, its hero, its buildings and its sound.
