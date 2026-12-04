@@ -202,7 +202,7 @@ Special ability 1, Mass Heal. Every 20 seconds, heals all nearby enemies for 50 
 Special ability 2, Fireball. Every 10 seconds, shoots a large fireball that deals 20 damage in an area.
 Counter: A Striker hero who can dash to it and kill it first, towers, archers, and a Vanguard hero who can hold the brutes while the Striker kills the chief.
 Loot: 40 gold, 10 wood, 10 stone, and a choice of 3 boons, as in Section 1.
-Visual: Large grey orc, staff with a large glowing stone, robes, crown, heavy armour.
+Visual: Large grey orc, staff with a large glowing stone, robes, crown, heavy armour. In flavour only, his second name is Orc Shaman Chief, the First Listener.
 
 Enemy AI, in detail
 Target selection
