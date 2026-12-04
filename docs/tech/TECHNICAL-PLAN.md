@@ -26,12 +26,13 @@ The MUST/MVP recommendations of both reviews are adopted. Where the reviews conf
 | 12 | **Tactical zoom at half speed, minimap, breach alerts** | §4.6, §8 | 02 §2.2 |
 | 13 | **Every battle is at night.** "Clear Sky" (the star is up, −15% tower range) is the modifier. Day, night and dawn lighting presets; **the star is the key light on Clear Sky nights** (other nights use dim moonlight) | §4.3 | 03 §4 opt. 3, §7 |
 | 14 | Modifiers: Clear Sky, Hollow Fog, Siege, Calm. Rain is cut. **(choice)** We use 02's list with 03's names, and "Overcast" just means no modifier. 02 cuts modifiers from the MVP, but the MVP keeps Clear Sky: it is one card field, and it is one of 03's top three fixes | §6.6 | 02 §5.3; 03 §4, §8 |
-| 15 | **Fort Ledger** built from a run event log. The last 20 runs and all wins are kept in localStorage, plus the **garrison count and a Roll of past garrisons**. The "what killed you" screen reads the same log | §6.7 | 03 §3a–b; 02 §8 |
-| 16 | **The Watch** ascension ladder. **(choice)** 02's Heat levels and 03's Watch are one system. It ships after 1.0 (03's timing); the hooks are in from S4 | §6.2, §14 | 03 §3e; 02 §6.5 |
+| 15 | **Fort Ledger** built from a run event log. The last 20 runs and all wins are kept in localStorage, plus a **frontier record** (one row per fort). **Rolling invasion:** each run is a new, procedurally named fort; the front advances one site per run, win or lose, and never changes enemy power. **Dispatches:** each victory sends one to the capital archive, carrying a player-chosen *lesson* (knowledge tiers Rumour → Observed → Understood: information and counter-item pool unlocks, never stats) and a lore fragment. Defeats send nothing. The "what killed you" screen reads the same log | §6.7 | `docs/NARRATIVE-DIRECTION.md` §4, §7, §8; 02 §8 |
+| 16 | **The Watch** ascension ladder. **(choice)** 02's Heat levels and 03's Watch are one system. It ships after 1.0 (03's timing); the hooks are in from S4. It also moves the star marker on the frontier map and gates 10 lore letters | §6.2, §14 | 03 §3e; 02 §6.5; NARRATIVE-DIRECTION §4.5 |
 | 17 | The whisper stops when the camera pans north. Whisper and music intensity follow the number of living Listeners. Sapper hum. Birds stop before the horn | §9 | 03 §7 |
 | 18 | Peak enemies ~60 in normal runs and ~150 in Endless/Watch. **The perf target stays at 300** as headroom | §1 | 02 tech notes |
 | 19 | The MVP proves hero + fort, placement and drafting, so it includes a small boon/blueprint draft and the threat draft | §14 | 02 §9 |
-| 20 | Meta progression: milestones unlock content; renown buys pool variety and charters; meta adds 0% stats | §6.2 | 02 §6.4 |
+| 20 | Meta progression: milestones unlock content; renown buys pool variety and charters; dispatch lessons unlock information and counter items; meta adds 0% stats | §6.2 | 02 §6.4; NARRATIVE-DIRECTION §7.2 |
+| 21 | **Names and premise:** late-antique frontier of the province of Tomistan against a migrating goblin/orc horde with Gothic-style names. Warlord Grommash → **Gaisawulfs the Unsleeping**; Goblin King → **Haimareiks, the Wagon King**; enemy display names per the narrative doc. Design keys are unchanged | data only | NARRATIVE-DIRECTION §5–6 |
 
 ---
 
@@ -83,7 +84,7 @@ WebGL2 is required. Without it the game shows a plain message.
 | GC pauses in battle | none > 4 ms |
 | Initial download | < 1.5 MB gz (JS < 450 KB); total < 6 MB without music |
 | Time to menu / run start | < 2.5 s / < 400 ms (map generation < 50 ms) |
-| localStorage | < 1 MB (Ledger archive ≤ ~60 KB) |
+| localStorage | < 1 MB (Ledger archive ≤ ~60 KB; dispatch archive and frontier record ≤ ~40 KB) |
 
 ---
 
@@ -206,13 +207,13 @@ During DAY, placement, upgrades and rebuilds complete **instantly**. Building is
 src/
   core/    rng, fmath, eventRing, pool, heap, schema, hash           (no deps)
   data/    rules factions heroes buildings units enemies templates nights modifiers
-           boons blueprints charters watch meta mapgen ledger strings
+           boons blueprints charters watch meta mapgen ledger lessons lore fortNames strings
            visual/ palette lighting meshes fx sfx                     (imports core/schema only)
   sim/     world tick commands phases dawn runLog grid flowfield pathLines astar spatial
            units movement combat projectiles status auras towers structures economy workers hero loot
            waves/ (director threats generate)  effects/ (modifiers hooks ops custom drafts)
            mapgen/ (generate barriers routes features validate)  snapshot hashState
-  meta/    save, migrations, renown, unlocks, ledger text + roll
+  meta/    save, migrations, renown, unlocks, ledger text, frontier record, dispatches + knowledge
   app/     state machine, loop, per-phase controllers
   render/  renderer quality camera palette lighting terrain static units projectiles particles
            bars numbers markers pathLines sky post picking
@@ -485,11 +486,12 @@ NIGHT → DEFEAT (keep HP 0, Last Stand spent)  ;  final NIGHT cleared → VICTO
 | State | Lives in | Persisted |
 |---|---|---|
 | **Run**: grid, units, structures, resources, keep HP, hero, sources, items held, chosen threats, RNG states, night, phase, `runLog` | `sim/world` | snapshot at DAWN and at the horn (§10) |
-| **Meta**: garrison count, renown, pool unlocks, milestones, charters, Watch reached, bestiary, settings | `meta/` | localStorage |
-| **Ledger archive**: Roll, last 20 pages, all wins | `meta/ledger` | own key |
+| **Meta**: front position (`year`, `site`), renown, pool unlocks, knowledge tiers, milestones, charters, Watch reached, settings | `meta/` | localStorage |
+| **Ledger archive**: frontier record, last 20 pages, all wins | `meta/ledger` | own key |
+| **Dispatch archive**: dispatches, replies seen, lore index | `meta/dispatch` | own key |
 | **Presentation**: camera, panels | render/ui/audio | never |
 
-A run is created from `(seed, faction, hero, charter, poolUnlocks, watchLevel, assist, dataVersion)`.
+A run is created from `(seed, faction, hero, charter, poolUnlocks, watchLevel, assist, biomeBand, dataVersion)`. `biomeBand` comes from the front position (Daily runs fix it by data). Knowledge tiers are presentation inputs only, except where an *Understood* lesson adds an item to `poolUnlocks`.
 
 - **Meta never adds stats** (02 §6.4). Milestones unlock factions and heroes. Renown unlocks *items into the draft pools* (boons, blueprints, map features, event cards), so a new player's smaller, curated pool is just a different `poolUnlocks`.
 - **Charters** (sidegrade loadouts), **Watch levels** and **Assist** (keep HP ×2, no renown) are **modifier sources** at run start, in the same pipeline as boons. The Watch level also drives render parameters (star size, tree tilt, keep carvings).
@@ -601,7 +603,7 @@ The card shows its routes (path lines), composition icons × counts, modifier an
 
 The same generator serves Daily, **Endless** (after the final night: budget +15% per night and a stacking modifier every 2 nights), the Watch and the balance runner.
 
-### 6.7 Run log, Fort Ledger and the Roll
+### 6.7 Run log, Fort Ledger, frontier map and dispatch archive
 
 - **`world.runLog`** is an append-only SoA (cap 4,096: `type, night, tick, a, b, v`) recording:
   - `nightCleared`, `structureLost` (kind, gap), `workerDied`, `heroFell`, `bossKilled`, `chestTaken`;
@@ -610,8 +612,10 @@ The same generator serves Daily, **Endless** (after the final night: budget +15%
 
   It is sim state, so **a replay reproduces the Ledger.**
 - **"What killed you"** (02 §8) shows a per-night breach timeline and the top keep-damage sources, both read from `runLog`.
-- **Ledger text** (`meta/ledger.js`, presentation side) picks 4–6 sentences from `data/ledger.js` templates (MVP ~10, later ~40) by priority (first, worst and last events win). It fills names in the faction voice and adds one defeat or victory line by cause. The result is a ~1–2 KB record: `{garrison, seed, date, faction, hero, nights, cause, text, facts}`.
-- **Garrison count and the Roll:** `meta.garrison` increments when a run starts ("Garrison XIII is called to Tomistan"). The Roll keeps one row per garrison (faction, commander, nights, cause; ~60 bytes, capped at 1,000). Full pages are kept for the last 20 runs plus all wins.
+- **Ledger text** (`meta/ledger.js`, presentation side) picks 4–6 sentences from `data/ledger.js` templates (MVP ~10, later ~40) by priority (first, worst and last events win). It fills names in the faction voice and adds one defeat or victory line by cause. The result is a ~1–2 KB record: `{year, site, fortName, seed, date, faction, hero, nights, cause, text, facts}`. Held forts get a sealed page; fallen forts a "recovered" variant (NARRATIVE-DIRECTION §8).
+- **Frontier map (the Tide):** `meta.front = {year, site}` (site 1–12 per Crossing). It advances by one when a run ends, **win or lose**, and never changes enemy power; it only selects the biome band and flavour. The **frontier record** keeps one row per fort `{year, site, fortName, faction, commander, nights, outcome, cause}` (~60 bytes, capped at 1,000). Fort names are presentation-only: `fortName(year, site)` hashes into data tables (type by band, invented roots, suffixes, a deny-list), never touching sim streams. Daily runs leave no row on the map.
+- **Dispatch archive (`dt.archive`, ≤ ~40 KB):** on VICTORY only, `meta/dispatch` composes `{n, year, site, fortName, date, faction, commander, lessonId, loreId, facts}` (~150 bytes; the text is regenerated from data, never stored). The victory screen offers **1 of up to 3 lessons** drawn from enemy types, bosses (only if killed) and conditions present in the `runLog`; the lore index advances automatically. Replies are keyed by dispatch count and flagged as seen.
+- **Knowledge tiers:** `meta.knowledge = {[enemyOrConditionId]: 0|1|2}` (Rumour, Observed, Understood). The UI reads tiers for tooltip numbers, counter tags on threat cards, "?"-group silhouettes and Latin/true boss names. A lesson that reaches *Understood* may add one item id to `poolUnlocks`. **No tier changes a number in the sim**, and the full threat preview never depends on tiers.
 - Later: lore fragments, bestiary thresholds and meta endings read the same counters and facts.
 
 ---
@@ -637,7 +641,7 @@ The generator uses the `map` stream only. It is **integer-only** (stable across 
 - The outer node is in its band and reachable. Inner resources are within their fairness bands. Features follow their rules, and the dormant route is valid.
 - On failure, retry with sub-seeds up to 8 times, then fall back to a hand-authored template. A 500-seed property test keeps failures < 1%.
 - The first run uses a fixed teaching seed: 1 route on nights 1–2 and pre-marked gaps (02 §8).
-- **Biomes later** are mapgen data profiles (noise, barrier materials, feature pool, palette row, props). Ruins of past garrisons (03 §7) become a later feature fed by the Roll.
+- **Biomes later** are mapgen data profiles (noise, barrier materials, feature pool, palette row, props). The front's band selects the profile (NARRATIVE-DIRECTION §4.2). Ruins of fallen forts become a later decoration feature fed by the frontier record.
 
 ---
 
@@ -648,7 +652,7 @@ The generator uses the `map` stream only. It is **integer-only** (stable across 
   - build menu (core kit + blueprints, drag-to-place walls) and inspector with stat breakdown;
   - dawn summary, **draft cards** (boon, blueprint, Pale Gift), **threat cards**, merchant;
   - settings and rebinding;
-  - **Ledger and Roll**, "what killed you", bestiary, meta (pool unlocks, charters).
+  - **Ledger**, "what killed you", **the Archive at Tomistan** (frontier map, dispatches and replies, Codex of the Road = bestiary with knowledge tiers), the victory **lesson choice** (1 of 3), meta (pool unlocks, charters).
 - **HUD binder:** resources, **persistent keep HP**, hero HP, cooldowns, night progress and the **Sound the Horn** button update via `bindText/bindStyle` at 10 Hz. It writes only on change and never reads layout.
 - **Minimap:** a 2D `<canvas>` (~180 px). Terrain, barriers and gaps are baked once per map. Structure states repaint on events. Units are drawn as dots at 10 Hz (above 150, one dot per occupied hash cell). It also shows the camera quad and alert pings. Click to pan. < 0.3 ms per update.
 - **Breach alerts:** `EV.ALERT` becomes a toast ("East gap: wall 30%") plus an **edge-of-screen arrow** at the clamped projection of the world position. At most 3 are shown and the newest wins. They never rely on colour alone.
@@ -686,9 +690,9 @@ The generator uses the `map` stream only. It is **integer-only** (stable across 
 
 ## 10. Save and meta
 
-- **Separate keys**, so one corrupt record cannot take down another: `dt.save` (meta), `dt.settings`, `dt.ledger` (the Roll, last 20 pages, all wins; ≤ ~60 KB), `dt.run` (suspended run).
-- **Versioned migrations:** pure `n → n+1` functions, each tested with a fixture. For example, v5 adds `garrison`, `pool`, `charters` and `watch`. A newer-than-build save is quarantined, not destroyed. An invalid save is salvaged (keep the valid parts, reset the rest, show a plain note).
-- Writes are atomic (write to `.tmp`, verify, swap) and keep a `.bak`. **Export/Import** as a base64 string includes the Ledger, because private mode and storage pressure wipe localStorage. `navigator.storage.persist()` is requested once.
+- **Separate keys**, so one corrupt record cannot take down another: `dt.save` (meta), `dt.settings`, `dt.ledger` (frontier record, last 20 pages, all wins; ≤ ~60 KB), `dt.archive` (dispatches, replies seen, lore index; ≤ ~40 KB), `dt.run` (suspended run).
+- **Versioned migrations:** pure `n → n+1` functions, each tested with a fixture. For example, v5 adds `front`, `knowledge`, `pool`, `charters` and `watch`. A newer-than-build save is quarantined, not destroyed. An invalid save is salvaged (keep the valid parts, reset the rest, show a plain note).
+- Writes are atomic (write to `.tmp`, verify, swap) and keep a `.bak`. **Export/Import** as a base64 string includes the Ledger and the dispatch archive, because private mode and storage pressure wipe localStorage. `navigator.storage.persist()` is requested once.
 - **Run snapshots** (< 1 ms, ~100–300 KB) are taken at **DAWN start and at the horn**, for **suspend-on-quit**.
   - The snapshot is **deleted on load**, so permadeath survives a closed tab.
   - Offers are deterministic, so re-entering DAWN shows the same cards and there is no scumming.
@@ -776,12 +780,12 @@ Assumes one full-time engineer plus a part-time designer/artist. With two engine
 |---|---|---|---|---|
 | **S0 Skeleton** | 0.5–1 | Pipeline end to end | Vite, lint boundaries, typecheck, Vitest, Pages deploy; fixed-step loop; rng streams; units SoA; event ring; commands; flow field with blocked barriers; instanced units; overlay | **500 boxes on a flow field around placeable blocks at 60 fps** on the target laptop; zero-alloc check; first golden in CI |
 | **S1 Find the fun** | 1–2 (by day 10–14) | Is hero + fort on a gapped map fun? | 1 gapped template (2 routes, pre-marked gaps); **untimed day, instant drag-to-place walls**, tower, gate; **live path lines**; **Sound the Horn**; greybox day/night presets; WASD hero, melee + 1 ability, **channelled repair**; goblins (30–150) breaching by cost; sappers with fuses; **persistent keep HP**, dawn repair, rubble; **tactical view at half speed**, basic alerts; 5 fixed nights | 5+ playtesters. Do players change the fort after a night? Do path lines change where they build? Does the hero have jobs without dominating? Do swarms read at night at 150? Is 30 Hz OK (A/B)? **Two or more "no" answers: stop and redesign before S2** |
-| **S2 MVP: roguelite loop** | 3–6 | Prove placement + hero + **drafting** | Gapped generator v1 (2–3 gaps, 2 routes + 1 dormant, 1 outer quarry, 2 features, validation, teaching seed); wood/stone/gold, auto-assigned workers, house/barracks caps; MVP buildings (keep, palisade→stone, gate, tower, spike trap, lumber camp, quarry, house, barracks/militia); **effect pipeline**; **12 boons + 3 blueprints** (hero-operated ballista, fire tower, outpost) in **alternating drafts**; **threat draft + budget generator**; Goblin, Archer, Orc, Sapper + elite chests; Goblin King on night 7; Clear Sky with the star key light; minimap and full alerts; **runLog, simple Ledger (~10 templates), garrison count, Roll**, "what killed you"; validation, snapshots, replays, bug report; headless runner + 3 policies; Preact HUD | A 7-night run from menu to Ledger (15–18 min). Blind playtesters pick different drafts and threats and report clearly different runs. A 1,000-seed sweep shows losses clustering mid-run and no hero-only wins. A test per boon; goldens in CI; no sim GC in battle |
+| **S2 MVP: roguelite loop** | 3–6 | Prove placement + hero + **drafting** | Gapped generator v1 (2–3 gaps, 2 routes + 1 dormant, 1 outer quarry, 2 features, validation, teaching seed); wood/stone/gold, auto-assigned workers, house/barracks caps; MVP buildings (keep, palisade→stone, gate, tower, spike trap, lumber camp, quarry, house, barracks/militia); **effect pipeline**; **12 boons + 3 blueprints** (hero-operated ballista, fire tower, outpost) in **alternating drafts**; **threat draft + budget generator**; Goblin Raider, Bowman, Orc Shieldman, Sapper + Crowned elite chests; Haimareiks the Wagon King on night 7; Clear Sky with the star key light; minimap and full alerts; **runLog, simple Ledger (~10 templates), frontier record, fort names, victory dispatch (8 lore fragments, knowledge tiers stored and shown in the Codex)**, "what killed you"; validation, snapshots, replays, bug report; headless runner + 3 policies; Preact HUD | A 7-night run from menu to Ledger (15–18 min). Blind playtesters pick different drafts and threats and report clearly different runs. A 1,000-seed sweep shows losses clustering mid-run and no hero-only wins. A test per boon; goldens in CI; no sim GC in battle |
 | **S3 Juice + perf** | 7–9 | Battles feel good; 10 nights | Vertex animation, particles, bars, numbers; first art pass (`art/ART-DIRECTION.md`); final lighting presets and keep lamp; audio engine, horn, birds, whisper with north-pan cut-off, Listener coupling, sapper hum; ~24 boons + Tier II + synergies; first 3 **Pale Gifts**; 10 nights + final boss | **300-enemy stress at 60 fps on Iris Xe**, < 100 draws; night readability check passes; sweeps show a 25–30 min win |
-| **S4 Depth** | 10–12 | Mid-game variety | Brute, Listener, wolf rider (auras, `gap[k]`); boss telegraph decals; Hollow Fog, Siege, Calm; event and merchant cards; ~10 blueprints, ~36 boons + 6 synergies; meta (milestones, renown pool unlocks, charters), save migrations, suspend-on-quit, settings and rebinding; Ledger with ~40 templates and win/loss variants; Watch hooks | Sweep meets the night curve for Humans across 3 policies; ~9 picks per run; suspend/resume round-trips |
-| **S5 Factions** | 13–15 | Replayability | Elves and Dwarves with distinct mechanics (Morale, living wood, runes); 3 heroes (Captain, Ranger, Engineer); faction palettes and voices; mapgen v2 (~8 features, biome hooks) | Each faction ≥ 2 viable policies; win-rate spread within band |
+| **S4 Depth** | 10–12 | Mid-game variety | Brute, Listener, wolf rider (auras, `gap[k]`); boss telegraph decals; Hollow Fog, Siege, Calm; event and merchant cards; ~10 blueprints, ~36 boons + 6 synergies; meta (milestones, renown pool unlocks, charters), save migrations, suspend-on-quit, settings and rebinding; Ledger with ~40 templates and win/loss variants; Archive UI (frontier map, lesson choice, tiers in tooltips and threat cards, *Understood* pool unlocks, replies, 24 lore fragments); Watch hooks | Sweep meets the night curve for Humans across 3 policies; ~9 picks per run; suspend/resume round-trips |
+| **S5 Factions** | 13–15 | Replayability | Elves and Dwarves with distinct mechanics (Morale, living wood, runes); 3 heroes (Captain, Ranger, Engineer); faction palettes and voices; mapgen v2 (~8 features, biome bands from the front; choose 1 of 2 forts; Winter Report) | Each faction ≥ 2 viable policies; win-rate spread within band |
 | **S6 Ship 1.0** | 16–18 | Quality | Accessibility (incl. colourblind at night), music layers, Daily Watch, Endless (cap 150), bestiary, onboarding, min-spec hardening, dynamic-resolution tuning | Min spec passes; 50-run crash-free soak; load < 2.5 s; Lighthouse ≥ 90 on the menu |
-| **S7 The Watch** (post-1.0) | +2–3 | Long tail | Watch I–X as data (one rule + one visual tell each), star/tree/carving parameters, lore fragments, bestiary thresholds, meta ending | Each level shows a win-rate step in sweeps; no level needs engine code |
+| **S7 The Watch** (post-1.0) | +2–3 | Long tail | Watch I–X as data (one rule + one visual tell each), star/tree/carving parameters and the star marker on the frontier map, Watch-gated lore letters, bestiary thresholds, meta ending | Each level shows a win-rate step in sweeps; no level needs engine code |
 
 Total: **~18 weeks to 1.0 for one engineer** (~13 with two), then 2–3 weeks for the Watch. The S1 go/no-go gate is the most important date in the plan.
 

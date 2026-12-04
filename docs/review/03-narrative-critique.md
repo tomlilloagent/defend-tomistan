@@ -1,5 +1,8 @@
 # Review 03: Narrative and Theme Critique
 
+> **Note (2026-12-04):** superseded in part by [`docs/NARRATIVE-DIRECTION.md`](../NARRATIVE-DIRECTION.md) per owner decision 2026-12-04.
+> The rolling-invasion premise, dispatches, frontier record and Gothic-style names replace this review's garrison count, the Roll and its renames; the voice guide (§6) still applies.
+
 Reviewer lens: narrative design for roguelites, where story has to work across repetition. Sources: `00-design-digest.md`, `10-cosmic-horror-theme.md` in full, `01`, `02`, and skims of `05`, `06`, `07`, `08`. Mechanics and tech are covered by other reviewers. This review touches them only where narrative depends on them. Effort tags: **S** is under a day of writing or data, **M** is a few days and needs a small system, **L** is a new system.
 
 ---
