@@ -8,10 +8,11 @@ The original docs (`PLAN.md`, `docs/01`–`10`) are left untouched as the histor
 
 | # | Document | What it is |
 |---|---|---|
-| 1 | **This file** | Executive summary, adopted decisions, open questions for the owner |
+| 1 | **This file** | Executive summary, owner decisions, adopted decisions, open questions |
 | 2 | [`00-design-digest.md`](00-design-digest.md) | A faithful ~6k-word digest of all 10 planning docs plus **43 cross-doc inconsistencies**. It's the shared base context for everything else. |
 | 3 | [`02-design-critique.md`](02-design-critique.md) | Game-design critique: core loop, economy, spatial puzzle, enemies and waves, roguelite structure, factions, onboarding, scope, a numbered change list, and a revised run structure with 12 sample boons |
-| 4 | [`03-narrative-critique.md`](03-narrative-critique.md) | Narrative critique: identity ("Tomistan"), story across runs (Fort Ledger), ludonarrative fit (Pale Gifts, the Watch), naming fixes, voice guide, sample copy |
+| 4 | [`03-narrative-critique.md`](03-narrative-critique.md) | Narrative critique: identity, story across runs (Fort Ledger), ludonarrative fit (Pale Gifts, the Watch), naming fixes, voice guide. *Superseded in part by `docs/NARRATIVE-DIRECTION.md`.* |
+| 4b | [`../NARRATIVE-DIRECTION.md`](../NARRATIVE-DIRECTION.md) | **Authoritative narrative direction** (after the owner's decisions): rolling invasion, dispatches to the capital, Gothic horde naming, imperial naming, copy |
 | 5 | [`../tech/TECHNICAL-PLAN.md`](../tech/TECHNICAL-PLAN.md) | **The authoritative engineering plan.** §0 lists the design decisions it assumes, §14 the roadmap, §15 the deviations from doc 09. |
 | 6 | [`../../art/ART-DIRECTION.md`](../../art/ART-DIRECTION.md) | Art-style decision record: 4 prototyped proposals compared side by side, with a recommendation and production rules |
 
@@ -27,11 +28,11 @@ The original docs (`PLAN.md`, `docs/01`–`10`) are left untouched as the histor
 2. **The roguelite layer is a +10% spreadsheet.** About 80 of the 103 boons are flat stat bumps or resource gifts, and they arrive about 3× faster than balance assumes. → About 36 **rule-changing, tagged boons** with synergies, **blueprint drafts** that add buildings for the run, **Pale Gifts** (curses with upside), and a **threat draft** that lets you pick the next night.
 3. **The run is too long, and the build phase is chores under a clock.** 45–60 min runs, a build timer that taxes clicking speed, food upkeep, worker micromanagement, tower manning. → **Untimed day with instant construction and a "Sound the Horn" button**, **keep HP that persists across nights**, a **25–30 min winning run**, and food, manning, worker micro and hero levels cut.
 
-**Narrative:** "never explain The Pale" is an asset, but "never explain" has drifted into "never develop". Story has to come through repetition. → **"Tomistan"**: each run is a new garrison at a fort that has fallen *N* times. A **Fort Ledger** chronicle is generated from each run. **Every battle happens at night**, with the star as the key light on Clear Sky nights. The Watch, an ascension ladder where the star draws nearer, comes later. Rename "Grommash" (it's lifted from Warcraft) and fix the name collisions.
+**Narrative:** "never explain The Pale" is an asset, but "never explain" has drifted into "never develop". Story has to come through repetition. → *(owner decision, see below)* **A rolling invasion**: each run is a new frontier fort of the province of **Tomistan** in the path of a migrating Gothic-style horde. A **Fort Ledger** chronicle is generated from each run. **Forts that hold send dispatches to the capital**, carrying lessons and lore about the invaders. **Every battle happens at night**, with the star as the key light on Clear Sky nights. The Watch, an ascension ladder where the star draws nearer, comes later. "Grommash" (lifted from Warcraft) becomes **Gaisawulfs the Unsleeping**, and the name collisions are fixed.
 
 **Tech:** Vite + plain JS with JSDoc type-checking, Three.js pinned, WebGL2. A **deterministic 30 Hz fixed-step sim** separated from rendering, with seeded RNG streams, which makes daily seeds and replays possible. Struct-of-arrays for units. **Flow fields** instead of per-agent A*. Everything repeated is instanced. One palette, vertex animation, about 50 draw calls in total. A **headless balance runner** (1,000 seeded runs in Node) and golden-replay tests. About 18 weeks to 1.0 for one engineer, with a hard **go/no-go "find the fun" playtest at week 2**.
 
-**Art:** four styles were prototyped on the same test scene. All four came in at 11–33 draw calls and 43–103k triangles, far under budget, so performance didn't decide it. **Recommended: "Pale Lantern"**, the fog-and-silhouette base of proposal 04 plus the vertex-AO and lantern-glow tricks of proposal 01. It is the cheapest renderer of the four, has the best theme fit, works with any camera, and is strongest at night, where every battle now takes place. The warm lantern pools against the cold star also echo the narrative review's "keep the lamp lit" motif. Runner-up: **03 Ember Pixel** (the most distinctive, but it forces orthographic cameras).
+**Art:** four styles were prototyped on the same test scene. All four came in at 11–33 draw calls and 43–103k triangles, far under budget, so performance didn't decide it. **The owner chose 01 Lantern Diorama**, and the other three proposals were removed. Lantern Diorama is a flat-shaded low-poly toy fort on a tabletop, with vertex colours only, baked AO, a glow channel for lantern pools, blob shadows, no textures and no shadow map. After a late-Roman frontier / Gothic horde pass, the prototype draws a castellum, a wagon laager and ~200 enemies in **17–20 draw calls and ~62k triangles**. The warm lantern pools against the cold star carry the game's motif: *the lamp says "still here"*.
 
 ## Decisions adopted by this review
 
@@ -48,10 +49,10 @@ The full table is in [`TECHNICAL-PLAN.md`](../tech/TECHNICAL-PLAN.md) §0. **Whe
 | Maps | Seeded, terrain-gapped (9–16 wall tiles in 3–4 gaps), 2–4 routes, validated by flow-field reachability |
 | Battle UX | Tactical zoom at half speed, minimap, breach alerts; the hero has jobs (sapper intercept, channelled repair, elite chests, ballista) |
 | Meta | Renown buys variety (pools, charters), never raw stats; the Watch ladder after 1.0 |
-| Narrative | "Tomistan", the garrison count, the Fort Ledger, the Roll of past garrisons, every battle at night, renames |
+| Narrative | Rolling invasion across the province of Tomistan, Fort Ledger, dispatches to the capital (lessons + lore, victories only), Gothic horde naming, every battle at night (see `docs/NARRATIVE-DIRECTION.md`) |
 | Tech | Vite + JS/JSDoc, deterministic 30 Hz sim, SoA units, flow fields, instancing, event ring, commands, Vitest, headless balance runner, GitHub Pages |
-| Art | "Pale Lantern" (04 + 01 techniques); Pale white reserved for the star, eyes and epic content |
-| MVP | Slice S2: 1 faction (Humans), 1 hero, 7 nights, 4 enemies + Goblin King, ~9 buildings, 12 boons + 3 blueprints, threat draft, simple Ledger |
+| Art | **Lantern Diorama** with a late-Roman frontier / Gothic horde vocabulary; Pale white reserved for the star, eyes and epic content (see `art/ART-DIRECTION.md`) |
+| MVP | Slice S2: 1 faction (Humans), 1 hero, 7 nights, 4 enemies + Haimareiks the Wagon King, ~9 buildings, 12 boons + 3 blueprints, threat draft, simple Ledger |
 
 ### Where the reviews disagree and how it was resolved
 
@@ -65,18 +66,28 @@ The full table is in [`TECHNICAL-PLAN.md`](../tech/TECHNICAL-PLAN.md) §0. **Whe
 | Threat draft start | From night 2 (§9) vs "from night 1 onward" (§11) | — | Night 1 is a fixed teaching threat; cards from DAWN 1 on (TECHNICAL-PLAN §6.1) |
 | Workers | May be visual-only walkers (tech notes) | — | Visible units that walk, flee and die, auto-assigned (TECHNICAL-PLAN §5.5) |
 
-## Open questions for the owner
+## Owner decisions (2026-12-04)
+
+These override the reviews wherever they differ.
+
+1. **Art: Lantern Diorama.** The other three proposals were cut. → `art/ART-DIRECTION.md`
+2. **Premise: a rolling invasion.** Each run is a new fort that hasn't yet fallen. → `docs/NARRATIVE-DIRECTION.md` §1, §4
+3. **The Fort Ledger is kept.** → NARRATIVE-DIRECTION §8
+4. **Dispatches:** forts that hold send lessons and lore about the invaders back to the capital. Forts that are overrun send nothing. Lessons give information and sidegrades, never raw stats. → NARRATIVE-DIRECTION §7, TECHNICAL-PLAN §6.7
+5. **Tone: the Gothic invasions of the late Roman Empire.** The defenders are an old empire's frontier; the horde is a migrating Gothic-style people driven south by the Pale. The warlord is **Gaisawulfs the Unsleeping**. → NARRATIVE-DIRECTION §5–6
+
+## Remaining open questions
 
 None of these block the S0/S1 work, and each has a recommended default.
 
-1. **Title and identity.** Default: *Tomistan* (see 03 §2, option A), with the lamp as the keep motif.
-2. **Art style sign-off.** Default: Pale Lantern. If you want the boldest look, choose 03 Ember Pixel and accept orthographic cameras in both phases.
-3. **Relaxing the "flavour only" rule** for Pale Gifts and the Watch. Default: yes, in those two places only (03 §4).
-4. **Faction scope for 1.0.** Default: all 3 factions with 1 hero each (3 heroes, not 9). Extra heroes come after 1.0.
-5. **Platform.** Default: desktop browser; mobile isn't a goal for v1 but isn't ruled out.
+1. **Title.** Default: *Defend Tomistan*. Tomistan is the frontier province and its capital, where the dispatches go.
+2. **Relaxing the "flavour only" rule** for Pale Gifts and the Watch. Default: yes, in those two places only (03 §4).
+3. **Faction scope for 1.0.** Default: all 3 factions with 1 hero each (3 heroes, not 9). Extra heroes come after 1.0.
+4. **Platform.** Default: desktop browser; mobile isn't a goal for v1 but isn't ruled out.
+5. **Front model.** Default: the front moves one fort per run, win or lose, and never makes enemies stronger (NARRATIVE-DIRECTION §4.1). The alternative is that victories hold the line and only losses move it.
 
 ## Recommended next steps
 
 1. **S0 skeleton (about 1 week):** Vite, CI, Pages deploy, fixed-step loop, RNG streams, flow field, 500 instanced boxes at 60 fps on an integrated GPU.
 2. **S1 "find the fun" greybox (by about day 14):** one gapped map, walls, towers and gate, path lines, the hero with repair and one ability, goblins and sappers, persistent keep HP, 5 nights. Run the **go/no-go playtest** in TECHNICAL-PLAN §14. Do not build content before this passes.
-3. In parallel, write the **S2 content tables**: 12 boons, 3 blueprints, 4 enemies + the Goblin King, ~10 Ledger templates. Rewrite the docs' flavour lines into the data, following the voice guide in 03 §6.
+3. In parallel, write the **S2 content tables**: 12 boons, 3 blueprints, 4 enemies + the Wagon King, ~10 Ledger templates. Rewrite the docs' flavour lines into the data, following the voice guide in 03 §6 and the naming in NARRATIVE-DIRECTION §5–6. Write the first ~10 dispatch lessons.
