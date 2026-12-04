@@ -1,0 +1,70 @@
+# Pre-production Review — Summary & Index
+
+Date: 2026-12-04. Scope: senior review of the planning docs (`PLAN.md`, `docs/01`–`10`), a technical plan for HTML/JS/Three.js, art-style proposals optimised for performance, and critical feedback on design and narrative aimed at a game that is **fun, engaging and replayable**.
+
+The original docs (`PLAN.md`, `docs/01`–`10`) are left untouched as the historical design record. Where this review disagrees with them, **the documents below supersede them**.
+
+## Read in this order
+
+| # | Document | What it is |
+|---|---|---|
+| 1 | **This file** | Executive summary, adopted decisions, open questions for the owner |
+| 2 | [`00-design-digest.md`](00-design-digest.md) | A faithful ~4k-word digest of all 10 planning docs plus **43 cross-doc inconsistencies**. It's the shared base context for everything else. |
+| 3 | [`02-design-critique.md`](02-design-critique.md) | Game-design critique: core loop, economy, spatial puzzle, enemies and waves, roguelite structure, factions, onboarding, scope, a numbered change list, and a revised run structure with 12 sample boons |
+| 4 | [`03-narrative-critique.md`](03-narrative-critique.md) | Narrative critique: identity ("Tomistan"), story across runs (Fort Ledger), ludonarrative fit (Pale Gifts, the Watch), naming fixes, voice guide, sample copy |
+| 5 | [`../tech/TECHNICAL-PLAN.md`](../tech/TECHNICAL-PLAN.md) | **The authoritative engineering plan.** §0 lists the design decisions it assumes, §14 the roadmap, §15 the deviations from doc 09. |
+| 6 | [`../../art/ART-DIRECTION.md`](../../art/ART-DIRECTION.md) | Art-style decision record: 4 prototyped proposals compared side by side, with a recommendation and production rules |
+
+(There is no `01-` file: the digest is `00`, and the numbering follows the original sections it reviews.)
+
+## Executive summary
+
+**The concept is good, and a small team can build it.** "Build by day, hold by night, one hero on the ground" is a proven two-beat rhythm. The Pale is a disciplined, cheap and memorable horror motif. The original tech instincts (low-poly, pooling, one light, grid) are sound.
+
+**The design as written is a feature list, not a game yet.** The three problems that matter most:
+
+1. **No spatial puzzle.** Walls sit on a fixed 12×12 edge, and routes are generic N/E/S/W. Every fort would look the same. (The wall ring is also 44 tiles, not 12.) → **Terrain-gapped procedural maps**: cliffs, water and forest leave 3–4 gaps to wall off. Contested outer resource nodes. **Live enemy path lines** while you build.
+2. **The roguelite layer is a +10% spreadsheet.** About 80 of the 103 boons are flat stat bumps, and they arrive about 3× faster than balance assumes. → About 36 **rule-changing, tagged boons** with synergies, **blueprint drafts** that add buildings for the run, **Pale Gifts** (curses with upside), and a **threat draft** that lets you pick the next night.
+3. **The run is too long, and the build phase is chores under a clock.** 45–60 min runs, a build timer that taxes clicking speed, food upkeep, worker micromanagement, tower manning. → **Untimed day with instant construction and a "Sound the Horn" button**, **keep HP that persists across nights**, a **25–30 min winning run**, and food, manning, worker micro and hero levels cut.
+
+**Narrative:** "never explain The Pale" is an asset, but "never explain" has drifted into "never develop". Story has to come through repetition. → **"Tomistan"**: each run is a new garrison at a fort that has fallen *N* times. A **Fort Ledger** chronicle is generated from each run. **Every battle happens at night**, with the star as the night's key light. The Watch, an ascension ladder where the star draws nearer, comes later. Rename "Grommash" (it's lifted from Warcraft) and fix the name collisions.
+
+**Tech:** Vite + plain JS with JSDoc type-checking, Three.js pinned, WebGL2. A **deterministic 30 Hz fixed-step sim** separated from rendering, with seeded RNG streams, which makes daily seeds and replays possible. Struct-of-arrays for units. **Flow fields** instead of per-agent A*. Everything repeated is instanced. One palette, vertex animation, about 50 draw calls in total. A **headless balance runner** (1,000 seeded runs in Node) and golden-replay tests. About 18 weeks to 1.0 for one engineer, with a hard **go/no-go "find the fun" playtest at week 2**.
+
+**Art:** four styles were prototyped on the same test scene. All four came in at 11–33 draw calls and 43–103k triangles, far under budget, so performance didn't decide it. **Recommended: "Pale Lantern"**, the fog-and-silhouette base of proposal 04 plus the vertex-AO and lantern-glow tricks of proposal 01. It is the cheapest renderer of the four, has the best theme fit, works with any camera, and is strongest at night, where every battle now takes place. The warm lantern pools against the cold star also echo the narrative review's "keep the lamp lit" motif. Runner-up: **03 Ember Pixel** (the most distinctive, but it forces orthographic cameras).
+
+## Decisions adopted by this review
+
+The full table is in `TECHNICAL-PLAN.md` §0. Headlines:
+
+| Area | Decision |
+|---|---|
+| Run shape | DAWN → DAY → NIGHT × 10 nights (MVP: 7). A win takes 25–30 min; a loss 10–18 min |
+| Day | Untimed, instant construction, Sound-the-Horn, live path lines |
+| Persistence | Keep HP carries across nights. Structures are intact, damaged or rubble; free dawn repair; one Last Stand |
+| Cuts | Food/upkeep, tower manning, worker micro (auto-assign), direct gathering, hero levels, resource-gift boons |
+| Drafts | Alternating boon and blueprint drafts at dawn; Pale Gifts; a threat draft (1 of 2 night cards); events and the merchant become night cards |
+| Waves | Budget-based generator over seeded streams; modifiers: Clear Sky, Hollow Fog, Siege, Calm |
+| Maps | Seeded, terrain-gapped (9–16 wall tiles in 3–4 gaps), 2–4 routes, validated by flow-field reachability |
+| Battle UX | Tactical zoom at half speed, minimap, breach alerts; the hero has jobs (sapper intercept, channelled repair, elite chests, ballista) |
+| Meta | Renown buys variety (pools, charters), never raw stats; the Watch ladder after 1.0 |
+| Narrative | "Tomistan", the garrison count, the Fort Ledger, the Roll of past garrisons, every battle at night, renames |
+| Tech | Vite + JS/JSDoc, deterministic 30 Hz sim, SoA units, flow fields, instancing, event ring, commands, Vitest, headless balance runner, GitHub Pages |
+| Art | "Pale Lantern" (04 + 01 techniques); Pale white reserved for the star, eyes and epic content |
+| MVP | Slice S2: 1 faction (Humans), 1 hero, 7 nights, 4 enemies + Goblin King, ~9 buildings, 12 boons + 3 blueprints, threat draft, simple Ledger |
+
+## Open questions for the owner
+
+None of these block the S0/S1 work, and each has a recommended default.
+
+1. **Title and identity.** Default: *Tomistan* (see 03 §2, option A), with the lamp as the keep motif.
+2. **Art style sign-off.** Default: Pale Lantern. If you want the boldest look, choose 03 Ember Pixel and accept orthographic cameras in both phases.
+3. **Relaxing the "flavour only" rule** for Pale Gifts and the Watch. Default: yes, in those two places only (03 §4).
+4. **Faction scope for 1.0.** Default: all 3 factions with 1 hero each (3 heroes, not 9). Extra heroes come after 1.0.
+5. **Platform.** Default: desktop browser; mobile isn't a goal for v1 but isn't ruled out.
+
+## Recommended next steps
+
+1. **S0 skeleton (about 1 week):** Vite, CI, Pages deploy, fixed-step loop, RNG streams, flow field, 500 instanced boxes at 60 fps on an integrated GPU.
+2. **S1 "find the fun" greybox (by about day 14):** one gapped map, walls, towers and gate, path lines, the hero with repair and one ability, goblins and sappers, persistent keep HP, 5 nights. Run the **go/no-go playtest** in TECHNICAL-PLAN §14. Do not build content before this passes.
+3. In parallel, write the **S2 content tables**: 12 boons, 3 blueprints, 4 enemies + the Goblin King, ~10 Ledger templates. Rewrite the docs' flavour lines into the data, following the voice guide in 03 §6.

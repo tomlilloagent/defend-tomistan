@@ -239,7 +239,7 @@ This resolves digest §12 #36: render **may read data**. What is enforced is *wh
 
 ## 4. Rendering
 
-**Art direction: see art/ART-DIRECTION.md (chosen style).** The art decision is being made separately. Rendering here is style-agnostic except for three things already decided: the palette texture, instancing everywhere, and procedural vertex animation for units. Style choices (shading details, outlines, a low-resolution look, screen treatment) fit into the material and final-pass hooks below without architectural change.
+**Art direction: see `art/ART-DIRECTION.md`.** Recommended style: **"Pale Lantern"**. Its base is proposal 04 Pale Silhouette: one shared custom shader with hemisphere light, a two-tone key light and a rim toward the Pale; the sky gradient doubles as the fog colour; no shadow map; instanced blob shadows. On top of that sit the lighting tricks from proposal 01 Lantern Diorama: fake ambient occlusion baked into vertex colours, and a glow channel for windows, braziers and lantern light pools. The prototypes measured 11–17 draw calls and ~45–50k triangles for the shared test scene. The techniques below stay style-agnostic, so the runner-up (03 Ember Pixel, which needs orthographic cameras) could still be adopted, using only the final-pass hook and a camera change.
 
 ### 4.1 Approach and colour
 
