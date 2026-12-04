@@ -542,6 +542,7 @@ function loop(){
   renderer.info.reset(); renderer.render(scene,camera);
   frame++;
   if(frame>=3){ window.__stats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+    if(!window.__parts){window.__parts={};let n=0;scene.traverse(o=>{if(!o.isMesh||!o.visible)return;const t=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;window.__parts[(o.isInstancedMesh?'inst':'mesh')+(n++)]=[t,o.isInstancedMesh?o.count:1,t*(o.isInstancedMesh?o.count:1)];});}
     document.getElementById('tag').textContent=`01 Lantern Diorama${NIGHT?' · night':''} · ${window.__stats.calls} calls · ${(window.__stats.triangles/1000).toFixed(1)}k tris`; }
   requestAnimationFrame(loop);
 }
