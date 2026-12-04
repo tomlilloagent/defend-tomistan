@@ -239,7 +239,7 @@ This resolves digest §12 #36: render **may read data**. What is enforced is *wh
 
 ## 4. Rendering
 
-**Art direction: see `art/ART-DIRECTION.md`.** Recommended style: **"Pale Lantern"**. Its base is proposal 04 Pale Silhouette: one shared custom shader with hemisphere light, a two-tone key light and a rim toward the Pale; the sky gradient doubles as the fog colour; no shadow map; instanced blob shadows. On top of that sit the lighting tricks from proposal 01 Lantern Diorama: fake ambient occlusion baked into vertex colours, and a glow channel for windows, braziers and lantern light pools. The prototypes measured 11–17 draw calls and ~45–50k triangles for the shared test scene. The techniques below stay style-agnostic, so the runner-up (03 Ember Pixel, which needs orthographic cameras) could still be adopted, using only the final-pass hook and a camera change.
+**Art direction: see `art/ART-DIRECTION.md`.** Adopted style (owner decision, 2026-12-04): **Lantern Diorama**. Flat-shaded low-poly built from code primitives, coloured by vertex colours from one palette, with **no textures**. A single shared Lambert-based material carries an extra **glow channel** that drives enemy eyes, warm windows, braziers and baked **lantern light pools**. Static geometry gets **fake ambient occlusion baked into vertex colours**. Units get **instanced blob shadows**. There is **no shadow map** and no post-processing. Setting: late-Roman frontier castella against a migrating Gothic-style horde (see `docs/NARRATIVE-DIRECTION.md`). The prototype (`art/proposals/01-lantern-diorama/`) measured 14–17 draw calls and ~49k triangles for the shared test scene with ~200 enemies; the numbers after the late-Roman pass are in the art direction. The techniques below assume this style.
 
 ### 4.1 Approach and colour
 
@@ -279,7 +279,7 @@ There is exactly one `DirectionalLight` (the key) and one `HemisphereLight`. The
 - **The keep lamp** is the one warm light at night: an emissive cell plus an additive ground decal. When the keep falls the lamp goes out, and that is the last frame before the Ledger.
 - **Explosion flash:** a 0.1 s radial ambient bump via `uFlash` plus a sprite. It is not a light.
 
-**Shadows:** Pale Lantern uses no shadow map: static geometry gets baked vertex AO (art direction). **Optional fallback, off by default** (e.g. for a style with cast shadows): static casters (buildings, walls, barriers, trees) render into a 2048² map (1024² on Low) fitted to the 48×48 map. `shadowMap.autoUpdate = false`. The map is re-rendered only when a structure changes visible state or a preset transition ends, at most once per frame, so instant DAY placement coalesces. **Battle frames do no shadow pass.** Units get **blob shadows**: one instanced ellipse per unit in a single draw.
+**Shadows:** Lantern Diorama uses no shadow map: static geometry gets baked vertex AO (art direction). **Optional fallback, off by default** (e.g. for a style with cast shadows): static casters (buildings, walls, barriers, trees) render into a 2048² map (1024² on Low) fitted to the 48×48 map. `shadowMap.autoUpdate = false`. The map is re-rendered only when a structure changes visible state or a preset transition ends, at most once per frame, so instant DAY placement coalesces. **Battle frames do no shadow pass.** Units get **blob shadows**: one instanced ellipse per unit in a single draw.
 
 ### 4.4 Instancing and units
 
