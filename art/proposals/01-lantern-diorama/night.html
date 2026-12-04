@@ -163,7 +163,7 @@ scene.fog = NIGHT ? new THREE.Fog('#0c1120', 44, 80) : new THREE.Fog('#b9c7bd', 
 const camera = new THREE.PerspectiveCamera(30, innerWidth/innerHeight, 1, 400);
 const TILT = THREE.MathUtils.degToRad(54), DIST = 50, TGT = new THREE.Vector3(0.4, -0.6, 0.6);
 camera.position.set(TGT.x, TGT.y + Math.sin(TILT)*DIST, TGT.z + Math.cos(TILT)*DIST);
-camera.lookAt(TGT);
+camera.lookAt(TGT); camera.updateMatrixWorld();
 
 // lights: hemisphere + one directional, NO shadow maps
 const hemi = new THREE.HemisphereLight(NIGHT?'#6272a8':'#eef0ff', NIGHT?'#1d1d2c':'#6d5f48', NIGHT?1.25:1.9);
@@ -270,7 +270,8 @@ function gate(x,z){
     fort.add(BOX(.98,1.35,.1),T(x-.5,0,z+s*.55,s*0.9),C.wood,FO);
   }
   fort.add(BOX(.95,.45,3.7),T(x,1.55,z),C.stoneDark,{...FO,ao:1});
-  fort.add(PRISM(1.15,.42,3.9),T(x,2.0,z),C.roofRed,{...FO,ao:.85,base:2});
+  for(const s of [-1,1]) fort.add(PYR(1.15,.75),T(x,2.1,z+s*1.4),C.roofRed,{...FO,ao:1});
+  for(let k=-2;k<=2;k++) if(k) fort.add(BOX(.22,.22,.26),T(x+.3,2.0,z+k*.32),C.stone,{...FO,ao:1});
   // banner over the gate
   fort.add(BOX(.05,.7,.5),T(x+.52,1.0,z),C.banner,{...FO,ao:.9});
 }
