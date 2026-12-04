@@ -9,7 +9,7 @@ The original docs (`PLAN.md`, `docs/01`–`10`) are left untouched as the histor
 | # | Document | What it is |
 |---|---|---|
 | 1 | **This file** | Executive summary, adopted decisions, open questions for the owner |
-| 2 | [`00-design-digest.md`](00-design-digest.md) | A faithful ~4k-word digest of all 10 planning docs plus **43 cross-doc inconsistencies**. It's the shared base context for everything else. |
+| 2 | [`00-design-digest.md`](00-design-digest.md) | A faithful ~6k-word digest of all 10 planning docs plus **43 cross-doc inconsistencies**. It's the shared base context for everything else. |
 | 3 | [`02-design-critique.md`](02-design-critique.md) | Game-design critique: core loop, economy, spatial puzzle, enemies and waves, roguelite structure, factions, onboarding, scope, a numbered change list, and a revised run structure with 12 sample boons |
 | 4 | [`03-narrative-critique.md`](03-narrative-critique.md) | Narrative critique: identity ("Tomistan"), story across runs (Fort Ledger), ludonarrative fit (Pale Gifts, the Watch), naming fixes, voice guide, sample copy |
 | 5 | [`../tech/TECHNICAL-PLAN.md`](../tech/TECHNICAL-PLAN.md) | **The authoritative engineering plan.** §0 lists the design decisions it assumes, §14 the roadmap, §15 the deviations from doc 09. |
@@ -24,10 +24,10 @@ The original docs (`PLAN.md`, `docs/01`–`10`) are left untouched as the histor
 **The design as written is a feature list, not a game yet.** The three problems that matter most:
 
 1. **No spatial puzzle.** Walls sit on a fixed 12×12 edge, and routes are generic N/E/S/W. Every fort would look the same. (The wall ring is also 44 tiles, not 12.) → **Terrain-gapped procedural maps**: cliffs, water and forest leave 3–4 gaps to wall off. Contested outer resource nodes. **Live enemy path lines** while you build.
-2. **The roguelite layer is a +10% spreadsheet.** About 80 of the 103 boons are flat stat bumps, and they arrive about 3× faster than balance assumes. → About 36 **rule-changing, tagged boons** with synergies, **blueprint drafts** that add buildings for the run, **Pale Gifts** (curses with upside), and a **threat draft** that lets you pick the next night.
+2. **The roguelite layer is a +10% spreadsheet.** About 80 of the 103 boons are flat stat bumps or resource gifts, and they arrive about 3× faster than balance assumes. → About 36 **rule-changing, tagged boons** with synergies, **blueprint drafts** that add buildings for the run, **Pale Gifts** (curses with upside), and a **threat draft** that lets you pick the next night.
 3. **The run is too long, and the build phase is chores under a clock.** 45–60 min runs, a build timer that taxes clicking speed, food upkeep, worker micromanagement, tower manning. → **Untimed day with instant construction and a "Sound the Horn" button**, **keep HP that persists across nights**, a **25–30 min winning run**, and food, manning, worker micro and hero levels cut.
 
-**Narrative:** "never explain The Pale" is an asset, but "never explain" has drifted into "never develop". Story has to come through repetition. → **"Tomistan"**: each run is a new garrison at a fort that has fallen *N* times. A **Fort Ledger** chronicle is generated from each run. **Every battle happens at night**, with the star as the night's key light. The Watch, an ascension ladder where the star draws nearer, comes later. Rename "Grommash" (it's lifted from Warcraft) and fix the name collisions.
+**Narrative:** "never explain The Pale" is an asset, but "never explain" has drifted into "never develop". Story has to come through repetition. → **"Tomistan"**: each run is a new garrison at a fort that has fallen *N* times. A **Fort Ledger** chronicle is generated from each run. **Every battle happens at night**, with the star as the key light on Clear Sky nights. The Watch, an ascension ladder where the star draws nearer, comes later. Rename "Grommash" (it's lifted from Warcraft) and fix the name collisions.
 
 **Tech:** Vite + plain JS with JSDoc type-checking, Three.js pinned, WebGL2. A **deterministic 30 Hz fixed-step sim** separated from rendering, with seeded RNG streams, which makes daily seeds and replays possible. Struct-of-arrays for units. **Flow fields** instead of per-agent A*. Everything repeated is instanced. One palette, vertex animation, about 50 draw calls in total. A **headless balance runner** (1,000 seeded runs in Node) and golden-replay tests. About 18 weeks to 1.0 for one engineer, with a hard **go/no-go "find the fun" playtest at week 2**.
 
@@ -35,7 +35,7 @@ The original docs (`PLAN.md`, `docs/01`–`10`) are left untouched as the histor
 
 ## Decisions adopted by this review
 
-The full table is in `TECHNICAL-PLAN.md` §0. Headlines:
+The full table is in [`TECHNICAL-PLAN.md`](../tech/TECHNICAL-PLAN.md) §0. **Where 02 and 03 disagree with each other (or with this summary), TECHNICAL-PLAN §0 is the resolution**; the critiques are left as written review opinions. Headlines:
 
 | Area | Decision |
 |---|---|
@@ -52,6 +52,18 @@ The full table is in `TECHNICAL-PLAN.md` §0. Headlines:
 | Tech | Vite + JS/JSDoc, deterministic 30 Hz sim, SoA units, flow fields, instancing, event ring, commands, Vitest, headless balance runner, GitHub Pages |
 | Art | "Pale Lantern" (04 + 01 techniques); Pale white reserved for the star, eyes and epic content |
 | MVP | Slice S2: 1 faction (Humans), 1 hero, 7 nights, 4 enemies + Goblin King, ~9 buildings, 12 boons + 3 blueprints, threat draft, simple Ledger |
+
+### Where the reviews disagree and how it was resolved
+
+| Topic | 02 Design critique | 03 Narrative critique | Resolution (TECHNICAL-PLAN §0) |
+|---|---|---|---|
+| Night and modifiers | "Night" stays a modifier; list Night, Fog, Siege, Calm (§10, §11) | Every battle at night; old "night" modifier becomes "Clear Sky"; the others become Overcast (none), Hollow Fog, Rain (§4 opt. 3) | Every battle at night. Modifiers Clear Sky, Hollow Fog, Siege, Calm; Overcast = no modifier; Rain cut (#13, #14) |
+| Modifiers in the MVP | Cut all modifiers (§9) | Clear Sky + lighting presets are MVP (§8 #3) | MVP keeps Clear Sky only (#14) |
+| Ascension ladder | Heat 1–10 in v1.0 (§6.5, §9) | The Watch, after launch (§3e) | One system, the Watch, after 1.0; hooks from S4 (#16) |
+| Peak enemies | ~45 normal / ~120 Heat (§11) vs ~60 / ~150 (tech notes) | — | ~60 normal, ~150 Endless/Watch; perf target 300 (#18) |
+| Heroes for 1.0 | 3 heroes (§7.2, §9) | Name and voice all nine (§5, §8 #9) | 3 heroes for 1.0; the rest after launch (TECHNICAL-PLAN §14 S5) |
+| Threat draft start | From night 2 (§9) vs "from night 1 onward" (§11) | — | Night 1 is a fixed teaching threat; cards from DAWN 1 on (TECHNICAL-PLAN §6.1) |
+| Workers | May be visual-only walkers (tech notes) | — | Visible units that walk, flee and die, auto-assigned (TECHNICAL-PLAN §5.5) |
 
 ## Open questions for the owner
 

@@ -24,7 +24,7 @@ The MUST/MVP recommendations of both reviews are adopted. Where the reviews conf
 | 10 | **Terrain-gapped maps:** cliffs, water, forest and ruins leave 3–4 gaps, 9–16 wall tiles in total. Build radius ~10. 2–4 routes tied to gaps, one possibly dormant. Contested outer resource nodes and terrain features | §7 | 02 §4.2 |
 | 11 | One weighted flow field plus a wall-seeker variant. **Live path-line preview** | §5.2 | 02 §4.3 |
 | 12 | **Tactical zoom at half speed, minimap, breach alerts** | §4.6, §8 | 02 §2.2 |
-| 13 | **Every battle is at night.** "Clear Sky" (the star is up, −15% tower range) is the modifier. Day, night and dawn lighting presets; **the star is the night key light** | §4.3 | 03 §4 opt. 3, §7 |
+| 13 | **Every battle is at night.** "Clear Sky" (the star is up, −15% tower range) is the modifier. Day, night and dawn lighting presets; **the star is the key light on Clear Sky nights** (other nights use dim moonlight) | §4.3 | 03 §4 opt. 3, §7 |
 | 14 | Modifiers: Clear Sky, Hollow Fog, Siege, Calm. Rain is cut. **(choice)** We use 02's list with 03's names, and "Overcast" just means no modifier. 02 cuts modifiers from the MVP, but the MVP keeps Clear Sky: it is one card field, and it is one of 03's top three fixes | §6.6 | 02 §5.3; 03 §4, §8 |
 | 15 | **Fort Ledger** built from a run event log. The last 20 runs and all wins are kept in localStorage, plus the **garrison count and a Roll of past garrisons**. The "what killed you" screen reads the same log | §6.7 | 03 §3a–b; 02 §8 |
 | 16 | **The Watch** ascension ladder. **(choice)** 02's Heat levels and 03's Watch are one system. It ships after 1.0 (03's timing); the hooks are in from S4 | §6.2, §14 | 03 §3e; 02 §6.5 |
@@ -55,8 +55,8 @@ The MUST/MVP recommendations of both reviews are adopted. Where the reviews conf
 
 | Tier | Reference | Preset | Target |
 |---|---|---|---|
-| **Target** | Intel Iris Xe / Apple M1, 8 GB, latest two versions of major browsers | 1080p "Medium" (render scale 0.85, 2048 static shadow map, MSAA 4x) | 60 fps at 300 enemies; 1% low ≥ 50 |
-| **Min spec** | Intel UHD 620, 8 GB | "Low" (scale 0.6, 1024 shadows, no MSAA, half particles) | 60 fps at ≤ 150 enemies (all designed content), ≥ 40 at 300 |
+| **Target** | Intel Iris Xe / Apple M1, 8 GB, latest two versions of major browsers | 1080p "Medium" (render scale 0.85, MSAA 4x; optional 2048 static shadow map) | 60 fps at 300 enemies; 1% low ≥ 50 |
+| **Min spec** | Intel UHD 620, 8 GB | "Low" (scale 0.6, optional 1024 shadows, no MSAA, half particles) | 60 fps at ≤ 150 enemies (all designed content), ≥ 40 at 300 |
 | **High** | Discrete GPU, 2018+ | Native DPR ≤ 2 | 60+ fps |
 
 WebGL2 is required. Without it the game shows a plain message.
@@ -256,7 +256,7 @@ One `WebGLRenderer`, one scene, one perspective camera with a low FOV (~30–35�
 
 | Material | Used by | Notes |
 |---|---|---|
-| `worldLit` (Lambert + `onBeforeCompile` for emissive and flash) | terrain, barriers, buildings, walls, rubble, props | Receives the static shadow map |
+| `worldLit` (Lambert + `onBeforeCompile` for emissive and flash) | terrain, barriers, buildings, walls, rubble, props | Receives the optional static shadow map (§4.3) |
 | `unitMat` (custom, instanced) | units, hero | Procedural animation, fog, blob shadow |
 | `fxAdditive` / `fxAlpha` | particles, trails, telegraph decals | Atlas |
 | `overlay` (unlit) | HP bars, numbers, ghost, path lines, rings | |
@@ -271,15 +271,15 @@ There is exactly one `DirectionalLight` (the key) and one `HemisphereLight`. The
 |---|---|---|
 | **Day** | DAY (building) | Warm, high sun; star faint |
 | **Night** ("Overcast", default battle) | every NIGHT | Dim, cool moonlight through cloud. It is tuned for readability first (an S1 playtest question) |
-| **Clear Sky** | NIGHT with that modifier | **The star is the key light**: the directional light sits at the star's fixed northern position, cold and low. Shadows fall south, away from the star, which feels wrong without the player knowing why. Banners stop moving |
+| **Clear Sky** | NIGHT with that modifier | **The star is the key light**: the directional light sits at the star's fixed northern position, cold and low. Shadows and rim light fall south, away from the star, which feels wrong without the player knowing why. Banners stop moving |
 | **Hollow Fog** | NIGHT with that modifier | Night key, dense fog scrolled against the wind (§16) |
 | **Dawn** | DAWN | Low warm light from the east; the star is still visible |
 
-- Transitions are 1–2 s uniform lerps plus **one** shadow re-render at the end.
+- Transitions are 1–2 s uniform lerps, plus **one** shadow re-render at the end if the optional shadow map is on.
 - **The keep lamp** is the one warm light at night: an emissive cell plus an additive ground decal. When the keep falls the lamp goes out, and that is the last frame before the Ledger.
 - **Explosion flash:** a 0.1 s radial ambient bump via `uFlash` plus a sprite. It is not a light.
 
-**Shadows:** static casters (buildings, walls, barriers, trees) render into a 2048² map (1024² on Low) fitted to the 48×48 map. `shadowMap.autoUpdate = false`. The map is re-rendered only when a structure changes visible state or a preset transition ends, at most once per frame, so instant DAY placement coalesces. **Battle frames do no shadow pass.** Units get **blob shadows**: one instanced ellipse per unit in a single draw.
+**Shadows:** Pale Lantern uses no shadow map: static geometry gets baked vertex AO (art direction). **Optional fallback, off by default** (e.g. for a style with cast shadows): static casters (buildings, walls, barriers, trees) render into a 2048² map (1024² on Low) fitted to the 48×48 map. `shadowMap.autoUpdate = false`. The map is re-rendered only when a structure changes visible state or a preset transition ends, at most once per frame, so instant DAY placement coalesces. **Battle frames do no shadow pass.** Units get **blob shadows**: one instanced ellipse per unit in a single draw.
 
 ### 4.4 Instancing and units
 
@@ -295,7 +295,7 @@ There is exactly one `DirectionalLight` (the key) and one `HemisphereLight`. The
 | Markers (ghost, rings, boss telegraph decals) + **path lines** | instanced | ~6 |
 | Sky dome, star, moon | | 3 |
 
-That totals **~48 draws**, plus 0–2 for a dirty shadow pass, which leaves lots of room under the 150 cap for the art direction. The minimap is a DOM canvas and costs no WebGL draws.
+That totals **~48 draws**, plus 0–2 for a dirty shadow pass if the optional map is on, which leaves lots of room under the 150 cap for the art direction. The minimap is a DOM canvas and costs no WebGL draws.
 
 **Unit instance data:** no `Matrix4` per unit. `iPosYaw` (position + packed facing), `iAnim` (state, stateTime, phase, hitFlash) and `iMisc` (scale, palette row, deathT, status bits) are `DynamicDrawUsage` attributes that the vertex shader composes. The CPU copies ~15 KB per frame from the alive list. `frustumCulled = false` on swarm meshes.
 
@@ -796,7 +796,7 @@ Total: **~18 weeks to 1.0 for one engineer** (~13 with two), then 2–3 weeks fo
 | A* per enemy group; walls are blocked tiles | Shared flow fields; structures passable at breach cost; barriers blocked; A* only for hero click-to-move and workers | O(1) per agent; emergent weak points; feeds path lines |
 | Tile "stores one value"; render imports state only | Layered grid; render reads sim and data, writes nothing | Digest §12 #36 |
 | ~50 pooled enemy meshes | Instanced per archetype; ~60 typical, ~150 Endless, 300 perf target | Draw calls are the cost, not meshes |
-| Dynamic sun shadows, day battles, light flash | Static shadow map + blobs; every battle at night with the star as key light; uniform flash, no runtime lights | Near-zero cost; the central image on screen every night |
+| Sun-only shadows, day battles, light flash | Baked vertex AO + blob shadows (optional static shadow map); every battle at night with the star as key light; uniform flash, no runtime lights | Near-zero cost; the central image on screen every night |
 | FPS < 30 → cut effects | Dynamic resolution, then particles; spawns queued, never cut | Smooth and fair |
 | Timed build, construction timers, panels pause the timer | Untimed day, instant construction, Sound the Horn | 02 §2.3 |
 | No mid-run save | Snapshots at DAWN and horn, deleted on load | A closed tab should not end a run |

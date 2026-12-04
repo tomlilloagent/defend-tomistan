@@ -20,7 +20,7 @@ Each proposal renders the **same** test scene: 24×24 tiles, a fort, ~60 trees a
 | Camera constraints | None | Hatching is screen-space, so it "swims" when the camera moves | **Orthographic, 45°/90° snaps, stepped zoom** | Needs deliberate horizon/fog band design |
 | Self-scores: Perf / Read / Cost / Distinct / Theme | 5/4/5/3/4 | 4/4/5/4/4 | 5/4/5/5/4 | 5/4/5/4/5 |
 
-All four came in an order of magnitude under the draw-call budget of 150 and well under 300k triangles. **Performance doesn't separate them.** What does separate them is camera freedom, readability in battle, and how well each look carries the theme.
+All four came in an order of magnitude under the draw-call budget of 150 and well under the 400k-triangle budget (tech plan §1.5). **Performance doesn't separate them.** What does separate them is camera freedom, readability in battle, and how well each look carries the theme.
 
 ## Recommendation: 04 Pale Silhouette as the base, with 01's lighting tricks ("Pale Lantern")
 
@@ -44,8 +44,8 @@ All four came in an order of magnitude under the draw-call budget of 150 and wel
 1. **One material family.** One custom `ShaderMaterial` (or `onBeforeCompile` on `MeshLambertMaterial`) per render class: static, instanced unit and FX. Colour comes from vertex colours or a 1-D palette texture row (see tech plan §4). Uniforms cover the day/dusk/night/dawn presets, the Pale direction, fog and faction palette row.
 2. **Palette, not textures.** Each faction gets one accent: Humans banner red, Elves verdigris green, Dwarves forge amber. Enemies are always low-value and desaturated. **Pale white (#E8EEF5-ish) is reserved** for the star, enemy eyes, epic boons and Pale Gifts. Nothing else may use it, UI included.
 3. **Value hierarchy at strategy zoom:** player light sources > enemy eyes > player structures > terrain > enemies' bodies > fog. Check every new asset in a greyscale screenshot.
-4. **Geometry budgets** (triangles): goblin ≤ 150, orc/brute ≤ 300, hero ≤ 400, tree ≤ 80, wall segment ≤ 120, building ≤ 600, boss ≤ 1,500. Everything repeated goes through `InstancedMesh`. Animation is vertex-shader hop, lean and squash only; no skeletons.
-5. **Theme tells**, always on: trees lean toward the Pale; the north of every map is foggier and less saturated; fog drifts against the wind (scrolled noise in the fog term); the star is a sky-dome sprite with a halo, and at night it's the **key light**, so shadows and rim light fall away from it. That resolves the digest's "shadows toward the star" conflict for free.
+4. **Geometry budgets** (triangles; style targets, tighter than the hard CI caps in tech plan §11): goblin ≤ 150, orc/brute ≤ 300, hero ≤ 400, tree ≤ 80, wall segment ≤ 120, building ≤ 600, boss ≤ 1,500. Everything repeated goes through `InstancedMesh`. Animation is vertex-shader hop, lean and squash only; no skeletons.
+5. **Theme tells**, always on: trees lean toward the Pale; the north of every map is foggier and less saturated; fog drifts against the wind (scrolled noise in the fog term); the star is a sky-dome sprite with a halo, and on Clear Sky nights it's the **key light** (tech plan §4.3), so shadows and rim light fall away from it. That resolves the digest's "shadows toward the star" conflict for free.
 6. **Night readability guardrails:** units get half the fog of scenery; enemy eyes get a per-instance brightness boost at distance; elites/bosses get a pale rim; damage flashes are warm white, never Pale white. For dense crowds, add a subtle per-instance tint jitter so blobs separate.
 7. **Horizon:** the build camera never shows the true horizon. Map edges dissolve into a fog band, and the star is drawn on the sky backdrop above it (as in prototype 04). Design camera limits so this always holds.
 
@@ -53,7 +53,7 @@ All four came in an order of magnitude under the draw-call budget of 150 and wel
 
 - Night clumping with 150+ enemies at the battle camera. Tune eye brightness, rim and tint jitter.
 - Fog waves ("Hollow Fog") versus readability. The modifier must reduce *range*, not the player's ability to see their own fort.
-- Whether lantern pools should be gameplay (e.g. towers' light radius = vision or accuracy). It's a strong candidate; see the design review on night as the default fiction.
+- Whether lantern pools should be gameplay (e.g. towers' light radius = vision or accuracy). It's a strong candidate; see the narrative review (03 §4, option 3) on night as the default fiction.
 - A 1080p measurement on a real integrated GPU (the prototypes were only measured in software GL).
 
 ## Files
@@ -65,4 +65,4 @@ All four came in an order of magnitude under the draw-call budget of 150 and wel
 | 03 Ember Pixel | [README](proposals/03-ember-pixel/README.md) | `proposals/03-ember-pixel/index.html` (`?px=N`) |
 | 04 Pale Silhouette | [README](proposals/04-pale-silhouette/README.md) | `proposals/04-pale-silhouette/index.html` |
 
-The prototypes load Three.js r0.187 from unpkg through an import map. Serve the folder over HTTP (for example `npx serve art/proposals`) rather than opening it with `file://`. `tools/shot.js` reproduces the screenshots headlessly.
+The prototypes load Three.js 0.187.0 (r187) from unpkg through an import map. Serve the folder over HTTP (for example `npx serve art/proposals`) rather than opening it with `file://`. `tools/shot.js` reproduces the screenshots headlessly.
