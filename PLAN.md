@@ -52,3 +52,4 @@ Milestones
 
 Status
 Plan written November 30 2026. Repo and code to follow.
+December 4 2026: pre-production review completed. See docs/review/README.md. The review changes several decisions in this plan (run structure, build timer, economy, boons, maps, MVP scope), and docs/tech/TECHNICAL-PLAN.md supersedes the Three.js tech plan above.

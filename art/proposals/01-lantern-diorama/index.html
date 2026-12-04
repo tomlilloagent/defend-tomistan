@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>01 Lantern Diorama - Defend Tomistan art prototype (late-Roman frontier pass)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;font-family:Georgia,'Palatino Linotype',serif}
+  body{background:radial-gradient(ellipse at 50% 10%,#e9e4d2 0%,#c9d3c6 45%,#93a9a6 100%)}
+  body.night{background:radial-gradient(ellipse at 38% 4%,#26304f 0%,#121829 45%,#06080d 100%)}
+  body.clear{background:radial-gradient(ellipse at 34% 4%,#34406a 0%,#141b31 45%,#06080d 100%)}
+  canvas{display:block}
+  /* HUD mock: chunky carved-wood plank chips, same palette as the world */
+  .hud{position:fixed;left:14px;top:12px;display:flex;gap:6px;pointer-events:none}
+  .chip{background:#5e3b24;border:3px solid #3a2416;border-radius:7px;box-shadow:0 3px 0 #2a1a10,inset 0 2px 0 #8a5a36;
+        color:#f3e3c0;padding:4px 10px 4px 8px;font-size:15px;font-weight:bold;display:flex;align-items:center;gap:6px}
+  .dot{width:12px;height:12px;border-radius:3px;border:2px solid #2a1a10}
+  /* phase banner = an imperial dispatch: plank with a red wax seal */
+  .wave{position:fixed;right:14px;top:12px;background:#5e3b24;border:3px solid #3a2416;border-radius:7px;
+        box-shadow:0 3px 0 #2a1a10,inset 0 2px 0 #8a5a36;color:#f3e3c0;padding:5px 12px 5px 36px;font-size:15px;font-weight:bold;pointer-events:none;letter-spacing:.04em}
+  .wave::before{content:'';position:absolute;left:8px;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;
+        background:radial-gradient(circle at 40% 35%,#c8503c 0%,#9a2f24 60%,#6e1f18 100%);box-shadow:0 0 0 2px #2a1a10,inset 0 0 0 3px #b8443a}
+  body.night .wave{background:#3b2a20;border-color:#21160f;box-shadow:0 3px 0 #120c08,inset 0 2px 0 #5e4330}
+  body.night .chip{background:#4a3020;box-shadow:0 3px 0 #1a100a,inset 0 2px 0 #6e4a30}
+  .tag{position:fixed;left:14px;bottom:10px;color:#2a2a2a;font:12px monospace;opacity:.7;pointer-events:none}
+  body.night .tag{color:#c9cbd6}
+</style>
+</head>
+<body>
+<div class="hud">
+  <div class="chip"><span class="dot" style="background:#8a5a36"></span>Wood 142</div>
+  <div class="chip"><span class="dot" style="background:#b9b0a1"></span>Stone 87</div>
+  <div class="chip"><span class="dot" style="background:#e0b24a"></span>Gold 230</div>
+  <div class="chip"><span class="dot" style="background:#b8332b"></span>Morale 40</div>
+</div>
+<div class="wave" id="wave">Day VII</div>
+<div class="tag" id="tag">01 Lantern Diorama</div>
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.187.0/build/three.module.js" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+
+// presets: day (default) · ?night=1 / #night = ordinary night (dim moonlight) · ?sky=clear / #clear = Clear Sky night (the Pale is the key light)
+const CLEAR = !!window.CLEAR || /[?&]sky=clear/.test(location.search) || /clear/.test(location.hash);
+const NIGHT = CLEAR || !!window.NIGHT || /[?&]night=1/.test(location.search) || /night/.test(location.hash);
+if (NIGHT) { document.body.classList.add('night'); document.getElementById('wave').textContent = CLEAR ? 'Night VII — Clear Sky' : 'Night VII — Moonlit'; }
+if (CLEAR) document.body.classList.add('clear');
+
+// ---------- deterministic helpers ----------
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rand = mulberry32(20261204);
+const R = (a,b)=>a+(b-a)*rand();
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sm=t=>t*t*(3-2*t);
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+// ---------- THE palette (single source; everything is vertex colour) ----------
+const PAL = {
+  grassA:'#86ad55', grassB:'#77a14c', grassC:'#94b95f', grassDark:'#5b8540', court:'#b0a774',
+  dirt:'#bd935f', dirtDark:'#946d47', earth1:'#7a5538', earth2:'#5a3f2b', bedrock:'#4b4744', ditch:'#6b5a3a',
+  road:'#a8a191', roadDark:'#8b8475',
+  stone:'#c2b8a5', stoneDark:'#958b7c', brick:'#a65a40', plaster:'#e2d1aa', wood:'#8a5a36', woodDark:'#5e3b24',
+  roofRed:'#b8543c', roofRidge:'#8f3d2c', thatch:'#d4a957',
+  leaf:'#5a9443', leafDark:'#3f7639', pine:'#356a4b', trunk:'#6a4630',
+  field:'#9c6f42', crop:'#dcbc4c', cropGreen:'#9cbf4c',
+  // imperial (Humans)
+  impRed:'#b8332b', gold:'#e0b24a', bronze:'#b98a45', mail:'#8b9298', tunic:'#c4b28b', crimson:'#9e2f28', skin:'#e6b68a', cape:'#c43a2e',
+  // horde
+  goblin:'#8fae3c', goblinDark:'#5b7029', leather:'#7a5232', orc:'#6d7f55', orcDark:'#3f4a36', orcArmor:'#4f4944',
+  woad:'#4d4f8c', hide:'#9a7a52', fur:'#6b5a48', soot:'#2f2a28', wagon:'#7a6248', cover:'#bba67a', wolf:'#6a6560', wolfDark:'#3f3b38',
+  bone:'#d6c9a4', metal:'#a5adb2',
+  rock:'#a39e94', lantern:'#ffbf5e', ember:'#d9772e', windowDark:'#3a2a22',
+  pale:'#eef2ff' // reserved: star, enemy eyes, epic glow ONLY
+};
+const C = {}; for (const k in PAL) C[k] = new THREE.Color(PAL[k]);
+
+// ---------- layout ----------
+const X0=-7.5, X1=1.5, Z0=-4.5, Z1=4.5, CXc=(X0+X1)/2;   // castellum curtain wall (gate on the east wall)
+const LAAG={x:9.0,z:7.7,r:1.9};                            // horde wagon-laager at the board edge
+const SIG={x:-9.4,z:-8.4};                                 // signal tower on a hill
+function hash(a,b){let n=Math.imul(a,374761393)+Math.imul(b,668265263)^1337;n=Math.imul(n^(n>>>13),1274126177);return((n^(n>>>16))>>>0)/4294967296;}
+function vnoise(x,z){const xi=Math.floor(x),zi=Math.floor(z),u=sm(x-xi),v=sm(z-zi);
+  return lerp(lerp(hash(xi,zi),hash(xi+1,zi),u),lerp(hash(xi,zi+1),hash(xi+1,zi+1),u),v);}
+const rectD=(x,z,x0,z0,x1,z1)=>Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1));
+function ditchK(x,z){ // fossa around N, E, S sides; causeway where the road crosses
+  if(x<X0-0.3) return 0; if(x>X1&&Math.abs(z)<1.1) return 0;
+  const d=rectD(x,z,X0,Z0,X1,Z1); return (d>1.65&&d<2.35)?Math.sin((d-1.65)/0.7*Math.PI):0;}
+function H(x,z){
+  let n = vnoise(x*0.16+3.1,z*0.16+7.7)*1.0 + vnoise(x*0.42+11,z*0.42)*0.35 - 0.62;
+  let k = sm(clamp(rectD(x,z,-11.6,-5.4,2.8,5.4)/3.2,0,1));
+  if (x>2) k *= lerp(0.3,1,sm(clamp((Math.abs(z)-0.6)/2.5,0,1)));              // road bed
+  k *= lerp(0.2,1,sm(clamp((Math.hypot(x-LAAG.x,z-LAAG.z)-1.8)/2,0,1)));       // laager ground
+  let h=n*0.9*k;
+  const ds=Math.hypot(x-SIG.x,z-SIG.z); h=lerp(h,0.8,sm(clamp(1-(ds-1.0)/2.3,0,1))); // flat-topped hill
+  return h-0.32*ditchK(x,z);
+}
+
+// ---------- lanterns: static warm light baked into vertex glow ----------
+const LANTERNS = [
+  {x:2.75,z:-.95,y:1.1,r:2.5,k:1.0},{x:2.75,z:.95,y:1.1,r:2.5,k:1.0},           // gate torches
+  {x:-2.15,z:0,y:1.6,r:3.6,k:1.2},                                                // principia lamp (the keep lamp)
+  {x:.2,z:-1.25,y:.8,r:1.7,k:.75},{x:.2,z:1.25,y:.8,r:1.7,k:.75},              // barracks doors
+  {x:X1,z:Z0,y:1.8,r:2.4,k:.5},{x:X1,z:Z1,y:1.8,r:2.4,k:.5},{x:X0,z:Z0,y:1.8,r:2.2,k:.4},{x:X0,z:Z1,y:1.8,r:2.2,k:.4},
+  {x:CXc,z:Z0-.6,y:1.7,r:2.2,k:.45},{x:CXc,z:Z1+.6,y:1.7,r:2.2,k:.45},
+  {x:-5.6,z:-2.45,y:.7,r:1.6,k:.6},{x:-9.6,z:-1.05,y:.6,r:1.7,k:.6},
+  {x:SIG.x+.75,z:SIG.z+.55,y:2.0,r:3.0,k:1.1},                                  // signal-tower beacon
+  {x:LAAG.x+.4,z:LAAG.z-.45,y:.35,r:1.6,k:.3},                                           // horde camp fire (dimmer than any player light)
+];
+function warmAt(x,y,z){let s=0;for(const L of LANTERNS){const d=Math.hypot(x-L.x,z-L.z,(y-L.y)*0.45);if(d<L.r){const f=1-d/L.r;s+=L.k*f*f;}}return Math.min(s,1.2);}
+
+// ---------- AO occluders for the ground (baked into terrain vertex colour) ----------
+const OCC = [];
+const occRect=(x0,z0,x1,z1,s=.55,sp=.9)=>OCC.push({t:'r',x0:Math.min(x0,x1),z0:Math.min(z0,z1),x1:Math.max(x0,x1),z1:Math.max(z0,z1),s,sp});
+const occCirc=(x,z,r,s=.45,sp=.8)=>OCC.push({t:'c',x,z,r,s,sp});
+function aoAt(x,z){let a=0;for(const o of OCC){let d;
+  if(o.t==='r'){const dx=Math.max(o.x0-x,0,x-o.x1),dz=Math.max(o.z0-z,0,z-o.z1);d=Math.hypot(dx,dz);}
+  else d=Math.max(0,Math.hypot(x-o.x,z-o.z)-o.r);
+  if(d<o.sp){const f=1-d/o.sp;a+=o.s*f*f;}}
+  return 1-Math.min(a,0.6);}
+
+// ---------- geometry builder: merges primitives into one non-indexed, flat, vertex-coloured buffer ----------
+const _n=new THREE.Vector3(), _e1=new THREE.Vector3(), _e2=new THREE.Vector3();
+class B {
+  constructor(){this.p=[];this.c=[];this.g=[];}
+  add(geo, m, color, o={}){
+    const g = geo.index ? geo.toNonIndexed() : geo.clone(); if(m) g.applyMatrix4(m);
+    const a=g.attributes.position.array, col=(color instanceof THREE.Color)?color:new THREE.Color(color);
+    const ao=o.ao??0.62, aoH=o.aoH??0.9, base=o.base??0, gl=o.glow||[0,0,0], jit=o.jit??0.07;
+    for(let i=0;i<a.length;i+=9){
+      const j=1+(rand()-0.5)*jit;
+      for(let k=0;k<3;k++){const x=a[i+k*3],y=a[i+k*3+1],z=a[i+k*3+2];
+        let f=ao+(1-ao)*sm(clamp((y-base)/aoH,0,1));
+        this.p.push(x,y,z); this.c.push(col.r*f*j,col.g*f*j,col.b*f*j);
+        this.g.push(gl[0],gl[1],gl[2]+(o.bake?warmAt(x,y,z)*0.55:0));}
+    }
+    g.dispose(); return this;
+  }
+  tri(a,b,c,col,glow=[0,0,0],cols){
+    for(const [i,v] of [a,b,c].entries()){this.p.push(v[0],v[1],v[2]);const cc=cols?cols[i]:col;this.c.push(cc.r,cc.g,cc.b);this.g.push(...(Array.isArray(glow[0])?glow[i]:glow));}
+  }
+  quad(a,b,c,d,col,n){
+    _e1.set(b[0]-a[0],b[1]-a[1],b[2]-a[2]);_e2.set(c[0]-a[0],c[1]-a[1],c[2]-a[2]);_n.crossVectors(_e1,_e2);
+    if(_n.dot(n)>=0){this.tri(a,b,c,col);this.tri(a,c,d,col);}else{this.tri(a,c,b,col);this.tri(a,d,c,col);}
+  }
+  geo(){const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(this.p,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(this.c,3));
+    g.setAttribute('glow',new THREE.Float32BufferAttribute(this.g,3));
+    g.computeVertexNormals(); g.computeBoundingSphere(); return g;}
+}
+const T=(x=0,y=0,z=0,ry=0,sx=1,sy=1,sz=1,rx=0,rz=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz,'YXZ')),new THREE.Vector3(sx,sy,sz));
+const BOX=(w,h,d)=>new THREE.BoxGeometry(w,h,d).translate(0,h/2,0);
+const CYL=(rt,rb,h,s=6)=>new THREE.CylinderGeometry(rt,rb,h,s).translate(0,h/2,0);
+const CONE=(r,h,s=6)=>new THREE.ConeGeometry(r,h,s).translate(0,h/2,0);
+const PYR=(w,h)=>new THREE.ConeGeometry(w*Math.SQRT1_2,h,4).rotateY(Math.PI/4).translate(0,h/2,0);
+const PRISM=(w,h,l)=>{const g=new THREE.CylinderGeometry(1,1,l,3).rotateX(-Math.PI/2);g.translate(0,0.5,0);g.scale(w/1.732,h/1.5,1);return g;}; // ridge along z
+const HALFTUBE=(r,l,s=6)=>new THREE.CylinderGeometry(r,r,l,s,1,false,0,Math.PI).rotateZ(Math.PI/2);                  // wagon cover, axis along x
+const ICO=(r)=>new THREE.IcosahedronGeometry(r,0);
+const DOD=(r)=>new THREE.DodecahedronGeometry(r,0);
+const DISC=(r,t,s)=>CYL(r,r,t,s); // shields: rotate rx=PI/2 to face +z
+
+// ---------- the ONE lit material (Lambert + vertex colours + glow channel) ----------
+const U = { uPale:{value:C.pale.clone()}, uWarm:{value:new THREE.Color('#ffae55')},
+  uPaleK:{value:NIGHT?1.5:0.35}, uWarmK:{value:NIGHT?1.0:0.0}, uTime:{value:0} };
+const MAT = new THREE.MeshLambertMaterial({vertexColors:true, flatShading:true});
+MAT.onBeforeCompile = s => {
+  Object.assign(s.uniforms, U);
+  s.vertexShader = 'attribute vec3 glow;\nvarying vec3 vGlow;\n' + s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vGlow = glow;');
+  s.fragmentShader = 'uniform vec3 uPale; uniform vec3 uWarm; uniform float uPaleK; uniform float uWarmK; uniform float uTime;\nvarying vec3 vGlow;\n' +
+    s.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+      float flick = 0.92 + 0.08*sin(uTime*7.0 + vGlow.z*13.0);
+      totalEmissiveRadiance += uPale * vGlow.x * uPaleK
+                             + uWarm * vGlow.y * uWarmK * flick
+                             + diffuseColor.rgb * uWarm * vGlow.z * uWarmK * 2.4 * flick;`);
+};
+
+// ---------- scene, camera, renderer ----------
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true, powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.info.autoReset = false;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.fog = CLEAR ? new THREE.Fog('#0d1326', 48, 88) : NIGHT ? new THREE.Fog('#0c1120', 44, 80) : new THREE.Fog('#b9c7bd', 50, 95);
+
+const camera = new THREE.PerspectiveCamera(30, innerWidth/innerHeight, 1, 400);
+const TILT = THREE.MathUtils.degToRad(54), DIST = 50, TGT = new THREE.Vector3(0.4, -0.6, 0.6);
+camera.position.set(TGT.x, TGT.y + Math.sin(TILT)*DIST, TGT.z + Math.cos(TILT)*DIST);
+camera.lookAt(TGT); camera.updateMatrixWorld();
+
+// lights: hemisphere + one directional, NO shadow maps. Presets are just colours/intensities/direction.
+const LIGHT = CLEAR ? {sky:'#56649a',gnd:'#16172a',hk:1.05,key:'#cfd9ff',kk:1.15,pos:[-9,7,-11]}   // key = the Pale star (NW, low, cold)
+            : NIGHT ? {sky:'#55649a',gnd:'#1a1b29',hk:1.05,key:'#9eb0dc',kk:.5,pos:[6,14,2]}        // key = dim moon through cloud (east, high)
+            :         {sky:'#eef0ff',gnd:'#6d5f48',hk:1.9, key:'#fff0d2',kk:2.4,pos:[-7,10,6]};     // key = sun
+scene.add(new THREE.HemisphereLight(LIGHT.sky, LIGHT.gnd, LIGHT.hk));
+const sun = new THREE.DirectionalLight(LIGHT.key, LIGHT.kk); sun.position.set(...LIGHT.pos); scene.add(sun);
+
+// ---------- terrain + diorama base (1 draw call) ----------
+const segD=(x,z,ax,az,bx,bz)=>{const vx=bx-ax,vz=bz-az,t=clamp(((x-ax)*vx+(z-az)*vz)/(vx*vx+vz*vz),0,1);return Math.hypot(x-ax-vx*t,z-az-vz*t);};
+let terrain;
+{
+  const b = new B(), N=48, S=24, st=S/N, half=S/2;
+  const hv=[]; for(let i=0;i<=N;i++){hv[i]=[];for(let j=0;j<=N;j++)hv[i][j]=H(-half+i*st,-half+j*st);}
+  const V=(i,j)=>[-half+i*st,hv[i][j],-half+j*st];
+  const inCast=(x,z)=>x>X0&&x<X1&&z>Z0&&z<Z1;
+  const onRoad=(x,z)=>Math.abs(z)<1.0&&x>-2.6&&x<12.1;                    // imperial road + via principalis, paved
+  const faceCol=(x,z)=>{
+    if(onRoad(x,z)){const h=hash(Math.floor(x*2),Math.floor(z*2+.01)); return h>.55?C.road:h>.2?C.road.clone().lerp(C.roadDark,.5):C.roadDark;}
+    if(x>-10.9&&x<-8.4&&z>-.3&&z<3.0) return C.field;
+    const n=vnoise(x*0.7+50,z*0.7);
+    if(inCast(x,z)) return n>.62?C.dirt.clone().lerp(C.court,.5):C.court;
+    if(segD(x,z,-9.45,-3,SIG.x+.2,SIG.z+1.2)<.3) return C.dirt.clone().lerp(C.dirtDark,.3);  // track to the signal tower
+    const dl=Math.hypot(x-LAAG.x,z-LAAG.z); if(dl<2.6+n*.5) return C.grassDark.clone().lerp(C.dirtDark,.35+n*.4);  // churned camp ground
+    if (x>3.3) { const t=clamp((x-3.3)/4,0,1); const base=n>.5?C.grassB:C.grassA; return base.clone().lerp(C.dirt,0.3*(1-t)+0.12); }
+    return n<.33?C.grassB:(n>.7?C.grassC:C.grassA);
+  };
+  const vglow=v=>[0,0,warmAt(v[0],v[1],v[2])*0.75];
+  for(let i=0;i<N;i++)for(let j=0;j<N;j++){
+    const a=V(i,j),bb=V(i+1,j),c=V(i+1,j+1),d=V(i,j+1);
+    const tris=((i+j)&1)?[[a,d,bb],[bb,d,c]]:[[a,d,c],[a,c,bb]];
+    for(const t of tris){const cx=(t[0][0]+t[1][0]+t[2][0])/3,cz=(t[0][2]+t[1][2]+t[2][2])/3;
+      const fc=faceCol(cx,cz).clone().multiplyScalar(1+(rand()-.5)*0.06);
+      const dcol=v=>{const dk=ditchK(v[0],v[2]); return (dk>0&&!onRoad(cx,cz)&&!inCast(cx,cz))?fc.clone().lerp(C.ditch,clamp(dk*1.3,0,1)):fc;}; // ditch blended per vertex
+      b.tri(t[0],t[1],t[2],null,t.map(vglow),t.map(dcol));}
+  }
+  const bands=[[0.14,C.grassDark],[-0.7,C.earth1],[-1.45,C.earth2],[-2.1,C.bedrock]];
+  const edge=(pts,n)=>{for(let k=0;k<pts.length-1;k++){const p=pts[k],q=pts[k+1];let tp=p[1],tq=q[1];
+      for(let bi=0;bi<bands.length;bi++){const [y,col]=bands[bi];const yp=bi===0?tp-y:y,yq=bi===0?tq-y:y;
+        const c2=col.clone().multiplyScalar(1+(rand()-.5)*.08);
+        b.quad([p[0],tp,p[2]],[q[0],tq,q[2]],[q[0],yq,q[2]],[p[0],yp,p[2]],c2,n);tp=yp;tq=yq;}}};
+  const s1=[],s2=[],s3=[],s4=[];for(let k=0;k<=N;k++){s1.push(V(k,N));s2.push(V(k,0));s3.push(V(0,k));s4.push(V(N,k));}
+  edge(s1,new THREE.Vector3(0,0,1));edge(s2,new THREE.Vector3(0,0,-1));edge(s3,new THREE.Vector3(-1,0,0));edge(s4,new THREE.Vector3(1,0,0));
+  terrain=new THREE.Mesh(b.geo(), MAT); scene.add(terrain);
+}
+
+// ---------- static world: castellum, road, signal tower, horde laager (merged: 1 draw call) ----------
+const fort = new B();
+const FO = {bake:true};
+const put=(g,x,y,z,ry,col,o={})=>fort.add(g,T(x,y,z,ry),col,{...FO,...o});
+const brickCol=C.brick.clone();
+function stoneWall(x0,z0,x1,z1,dmgFrom=-1,dmgTo=-1){
+  const L=Math.hypot(x1-x0,z1-z0), ang=Math.atan2(x1-x0,z1-z0), n=Math.max(1,Math.round(L/1.0));
+  const dx=(x1-x0)/n, dz=(z1-z0)/n, seg=L/n, Hh=1.3;
+  occRect(x0,z0,x1,z1,.6,1.1);
+  for(let i=0;i<n;i++){
+    const cx=x0+dx*(i+.5), cz=z0+dz*(i+.5);
+    const dmg = i>=dmgFrom && i<=dmgTo;
+    const h = dmg ? (i===dmgFrom?0.8:0.55) : Hh;
+    const col = (i%2?C.stone:C.stone.clone().lerp(C.stoneDark,.25)).clone();
+    if(dmg) col.lerp(C.stoneDark,.55).multiplyScalar(.85);
+    put(BOX(0.8,0.22,seg+0.02),cx,0,cz,ang,C.stoneDark);
+    put(BOX(0.6,h,seg),cx,0,cz,ang,col);
+    for(const by of [.42,.86]) if(by+.07<h) put(BOX(0.625,0.08,seg),cx,by,cz,ang,brickCol,{ao:1});   // late-Roman tile lacing courses
+    if(!dmg){
+      let px=Math.cos(ang)*0.24, pz=-Math.sin(ang)*0.24;                        // parapet on the outer face only
+      if((cx-CXc)*px+cz*pz<0){px=-px;pz=-pz;}
+      const m=Math.max(1,Math.round(seg/0.5));
+      for(let k=0;k<m;k+=2){const t=(k+.5)/m-.5; const ox=Math.sin(ang)*t*seg, oz=Math.cos(ang)*t*seg;
+        put(BOX(0.13,0.26,0.27),cx+ox+px,h,cz+oz+pz,ang,C.stone,{ao:1});}
+      put(BOX(0.13,0.08,seg),cx+px,h,cz+pz,ang,C.stone,{ao:1});
+    } else for(let k=0;k<5;k++) put(DOD(R(.12,.22)),cx+R(-.7,.7),0.08,cz+R(-.7,.7),R(0,6),C.stoneDark);
+  }
+}
+function winOn(x,y,z,nx,nz,g=.9){put(BOX(.2,.32,.06),x,y,z,Math.atan2(nx,nz),C.windowDark,{glow:[0,g,0],ao:1});
+  put(PRISM(.2,.1,.06),x,y+.32,z,Math.atan2(nx,nz)+Math.PI/2,C.windowDark,{glow:[0,g,0],ao:1});}   // round-headed (arched) read
+function towerSq(x,z,nx,nz){ // projecting interval tower, red tile pyramid roof
+  const cx=x+nx*.35, cz=z+nz*.35, w=1.25, h=2.3;
+  occRect(cx-w/2,cz-w/2,cx+w/2,cz+w/2,.6,1.1);
+  put(BOX(w+.14,.24,w+.14),cx,0,cz,0,C.stoneDark);
+  put(BOX(w,h,w),cx,0,cz,0,C.stone,{aoH:1.4});
+  for(const by of [.55,1.2]) put(BOX(w+.03,.08,w+.03),cx,by,cz,0,brickCol,{ao:1});
+  put(BOX(w+.16,.14,w+.16),cx,h,cz,0,C.stoneDark,{ao:1});
+  put(PYR(w+.5,.95),cx,h+.14,cz,0,C.roofRed,{ao:.8,base:h,aoH:1});
+  put(BOX(.12,.12,.12),cx,h+1.04,cz,0,C.roofRidge,{ao:1});
+  winOn(cx+nx*(w/2+.02),1.5,cz+nz*(w/2+.02),nx,nz);
+  winOn(cx+nz*(w/2+.02),1.5,cz+nx*(w/2+.02),nz,nx,.6);
+}
+function towerRound(x,z){ // corner tower
+  occCirc(x,z,.95,.6,1.2);
+  put(CYL(1.0,1.04,.24,8),x,0,z,Math.PI/8,C.stoneDark);
+  put(CYL(.9,.95,2.4,8),x,0,z,Math.PI/8,C.stone,{aoH:1.4});
+  for(const by of [.55,1.25]) put(CYL(.93,.95,.08,8),x,by,z,Math.PI/8,brickCol,{ao:1});
+  put(CYL(1.02,1.0,.14,8),x,2.4,z,Math.PI/8,C.stoneDark,{ao:1});
+  put(CONE(1.22,1.1,8),x,2.54,z,Math.PI/8,C.roofRed,{ao:.8,base:2.4,aoH:1});
+  const ox=Math.sign(x-CXc), oz=Math.sign(z);
+  winOn(x+ox*.66,1.55,z+oz*.66,ox*.707,oz*.707);
+}
+function gatehouse(x,z){ // twin projecting towers + roofed gallery over the passage
+  for(const s of [-1,1]){
+    const tz=z+s*1.5, tx=x+.35;
+    occRect(tx-.7,tz-.6,tx+.7,tz+.6,.6,1.1);
+    put(BOX(1.55,.24,1.3),tx,0,tz,0,C.stoneDark);
+    put(BOX(1.4,2.55,1.15),tx,0,tz,0,C.stone,{aoH:1.4});
+    for(const by of [.55,1.25]) put(BOX(1.43,.08,1.18),tx,by,tz,0,brickCol,{ao:1});
+    put(BOX(1.55,.14,1.3),tx,2.55,tz,0,C.stoneDark,{ao:1});
+    put(PYR(1.75,.9),tx,2.69,tz,0,C.roofRed,{ao:.8,base:2.55,aoH:1});
+    winOn(tx+.72,1.75,tz,1,0);
+    // imperial banners on the outer faces
+    put(BOX(.05,.85,.5),tx+.74,.75,tz,0,C.impRed,{ao:.9});
+    put(BOX(.06,.07,.58),tx+.74,1.6,tz,0,C.gold,{ao:1});
+    put(BOX(.055,.08,.5),tx+.745,.9,tz,0,C.gold,{ao:1});
+    // torches flanking the passage
+    put(BOX(.07,.3,.07),x+1.12,.95,z+s*.95,0,C.woodDark,{ao:1});
+    put(CONE(.1,.24,5),x+1.12,1.25,z+s*.95,0,C.lantern,{glow:[0,1,0],ao:1,bake:false});
+    // open doors
+    put(BOX(.9,1.3,.1),x-.35,0,z+s*.5,s*0.95,C.wood);
+  }
+  put(BOX(1.1,.9,2.0),x+.4,1.45,z,0,C.stone,{ao:.9});              // gallery over the passage
+  put(BOX(1.13,.08,2.0),x+.4,1.45,z,0,brickCol,{ao:1});             // arch springing course
+  for(const k of [-.5,0,.5]) winOn(x+.97,1.68,z+k,1,0,.8);
+  for(let k=-2;k<=2;k++) put(BOX(.22,.24,.24),x+.86,2.35,z+k*.42,0,C.stone,{ao:1});  // open fighting platform: the passage stays readable
+  put(BOX(.1,.24,2.0),x-.06,2.35,z,0,C.stone,{ao:1});
+}
+function principia(x,z){ // HQ = the keep; temple-front facing the gate, the keep lamp in its forecourt
+  occRect(x-1.6,z-1.8,x+1.9,z+1.8,.65,1.3);
+  put(BOX(3.5,.3,3.7),x+.15,0,z,0,C.stoneDark);
+  put(BOX(2.3,.8,3.2),x-.2,0,z,0,C.stone,{aoH:.8});
+  put(BOX(2.25,1.2,3.15),x-.2,.8,z,0,C.plaster,{ao:.85,aoH:.6,base:.8});
+  put(BOX(2.32,.09,3.22),x-.2,.8,z,0,brickCol,{ao:1});
+  put(PRISM(3.45,1.15,3.5),x+.15,2.0,z,Math.PI/2,C.roofRed,{ao:.8,base:2.0,aoH:1}); // ridge east-west: pediment faces the gate
+  put(BOX(3.5,.1,.12),x+.15,3.13,z,0,C.roofRidge,{ao:1});
+  put(BOX(.25,.16,3.5),x+1.85,1.86,z,0,C.stone,{ao:1});                             // entablature
+  for(const k of [-1.35,-.45,.45,1.35]) put(CYL(.1,.12,1.6,6),x+1.7,.3,z+k,0,C.stone.clone().multiplyScalar(1.05),{ao:.8,aoH:.6});
+  // apse (shrine of the standards) on the back
+  put(CYL(.95,.95,1.7,8),x-1.3,0,z,Math.PI/8,C.plaster,{aoH:.9});
+  put(CONE(1.08,.8,8),x-1.3,1.7,z,Math.PI/8,C.roofRed,{ao:.85,base:1.7,aoH:.8});
+  // door + windows facing east
+  put(BOX(.1,1.1,.75),x+.96,.3,z,0,C.woodDark,{ao:1});
+  for(const k of [-.95,.95]) winOn(x+.96,1.2,z+k,1,0);
+  for(const k of [-.9,0,.9]) for(const s of [-1,1]) winOn(x-.2+k*.8,1.25,z+s*1.6,0,s,.7);
+  // forecourt: the keep lamp (tripod brazier) + two vexilla standards
+  const lx=-2.15;
+  put(CYL(.2,.25,.12,6),lx,0,z,0,C.stoneDark);
+  for(let k=0;k<3;k++){const a=k/3*Math.PI*2; put(BOX(.05,1.25,.05),lx+Math.cos(a)*.14,0,z+Math.sin(a)*.14,0,C.bronze,{ao:1});}
+  put(CYL(.3,.16,.2,7),lx,1.22,z,0,C.bronze,{ao:1});
+  put(CONE(.24,.42,6),lx,1.38,z,0,C.lantern,{glow:[0,1.2,0],ao:1,bake:false});
+  for(const s of [-1,1]){
+    put(BOX(.05,1.9,.05),lx+.15,0,z+s*.85,0,C.woodDark,{ao:1});
+    put(BOX(.05,.05,.5),lx+.15,1.68,z+s*.85,0,C.gold,{ao:1});
+    put(BOX(.03,.55,.46),lx+.15,1.12,z+s*.85,0,C.impRed,{ao:.9});
+    put(BOX(.035,.06,.46),lx+.15,1.2,z+s*.85,0,C.gold,{ao:1});
+    put(CONE(.06,.16,4),lx+.15,1.9,z+s*.85,0,C.gold,{ao:1});
+  }
+}
+function barracks(x,z,len,doorSide){ // long contubernium block, red tile gable roof
+  occRect(x-len/2,z-.42,x+len/2,z+.42,.55,1.0);
+  put(BOX(len+.1,.14,.9),x,0,z,0,C.stoneDark);
+  put(BOX(len,.85,.78),x,0,z,0,C.plaster,{aoH:.7});
+  put(BOX(len+.02,.07,.8),x,.35,z,0,brickCol,{ao:1});
+  put(PRISM(1.15,.55,len+.25),x,.85,z,Math.PI/2,C.roofRed,{ao:.85,base:.85,aoH:.55});
+  put(BOX(len+.25,.07,.08),x,1.38,z,0,C.roofRidge,{ao:1});
+  const n=Math.round(len/.6);
+  for(let k=0;k<n;k++){const px=x-len/2+(k+.5)*len/n;
+    put(BOX(.2,.46,.06),px,0,z+doorSide*.4,0,C.woodDark,{ao:1,glow:[0,(k%3===1)?.7:0,0]});}
+}
+function horreum(x,z){ // granary: buttressed, raised floor, louvres
+  occRect(x-1.3,z-.7,x+1.3,z+.7,.55,1.0);
+  put(BOX(2.6,.35,1.35),x,0,z,0,C.stoneDark);
+  put(BOX(2.4,1.15,1.15),x,.35,z,0,C.stone,{aoH:1});
+  for(let k=0;k<5;k++){const px=x-1.0+k*.5; for(const s of [-1,1]) put(BOX(.16,.95,.22),px,.0,z+s*.66,0,C.stoneDark,{aoH:.8});
+    put(BOX(.18,.12,.06),px+.25,.85,z+.58,0,C.windowDark,{ao:1});}
+  put(PRISM(1.6,.6,2.8),x,1.5,z,Math.PI/2,C.roofRed,{ao:.85,base:1.5,aoH:.6});
+  put(BOX(.4,.6,.06),x,.35,z+.58,0,C.woodDark,{ao:1,glow:[0,.5,0]});
+}
+function palisade(x0,z0,x1,z1){
+  const L=Math.hypot(x1-x0,z1-z0), n=Math.round(L/0.27);
+  occRect(x0,z0,x1,z1,.45,.8);
+  for(let i=0;i<=n;i++){const t=i/n,x=lerp(x0,x1,t),z=lerp(z0,z1,t),h=R(.85,1.1),y=H(x,z)-.05;
+    put(CYL(.13,.14,h,5),x,y,z,R(0,3),C.wood.clone().lerp(C.woodDark,R(0,.5)));
+    put(CONE(.13,.22,5),x,y+h,z,R(0,3),C.woodDark,{ao:1});}
+  const ang=Math.atan2(x1-x0,z1-z0);
+  put(BOX(.1,.12,L),(x0+x1)/2+Math.cos(ang)*.14,.55+H((x0+x1)/2,(z0+z1)/2),(z0+z1)/2-Math.sin(ang)*.14,ang,C.woodDark);
+}
+function hut(x,z,ry){ // civilian annex hut: thatch, timber frame
+  occRect(x-.8,z-.6,x+.8,z+.6,.5,1.0);
+  const m=(ox,oz)=>[x+ox*Math.cos(ry)+oz*Math.sin(ry),z-ox*Math.sin(ry)+oz*Math.cos(ry)];
+  const at=(g,ox,oy,oz,col,o={},r=0)=>{const [X,Z]=m(ox,oz);put(g,X,oy,Z,ry+r,col,o);};
+  at(BOX(1.4,.8,1.0),0,0,0,C.plaster,{aoH:.7});
+  for(const sx of [-.68,.68])for(const sz of [-.48,.48]) at(BOX(.09,.8,.09),sx,0,sz,C.woodDark,{ao:1});
+  at(PRISM(1.5,.85,1.65),0,.8,0,C.thatch,{ao:.85,base:.8,aoH:.6},Math.PI/2);
+  at(BOX(.32,.55,.06),0,0,.51,C.woodDark,{ao:1});
+  at(BOX(.24,.22,.06),.42,.38,.51,C.windowDark,{glow:[0,.9,0],ao:1});
+}
+function farm(x0,z0,x1,z1){
+  const rows=6;
+  for(let r=0;r<rows;r++){const z=lerp(z0+.25,z1-.25,r/(rows-1));
+    put(PRISM(.32,.14,x1-x0-.3),(x0+x1)/2,0,z,Math.PI/2,C.field.clone().lerp(C.earth1,.25),{ao:.8,aoH:.15});
+    for(let k=0;k<7;k++){const x=lerp(x0+.35,x1-.35,k/6)+R(-.06,.06);
+      put(CONE(.12,R(.28,.4),4),x,.08,z,R(0,3),(r+k)%5!==0?C.crop:C.cropGreen,{ao:.7,aoH:.3});}}
+}
+function signalTower(x,z){ // two storeys, gallery, pyramid tile roof, torch arm + beacon pile (cf. Trajan's Column towers)
+  const y=H(x,z)-.15; occRect(x-.7,z-.7,x+.7,z+.7,.55,1.1);
+  put(BOX(1.15,1.0,1.15),x,y,z,0,C.stone,{aoH:1});
+  put(BOX(1.18,.08,1.18),x,y+.7,z,0,brickCol,{ao:1});
+  put(BOX(1.0,1.0,1.0),x,y+1.0,z,0,C.plaster,{ao:.85,base:y+1,aoH:.5});
+  for(let k=0;k<4;k++) put(BOX(.09,1.0,.09),x+(k&1?.47:-.47),y+1.0,z+(k&2?.47:-.47),0,C.woodDark,{ao:1});
+  put(BOX(1.45,.08,1.45),x,y+1.0,z,0,C.wood,{ao:1});                                // gallery deck
+  for(let k=0;k<12;k++){const a=k/12; const p=[[-1,-1],[1,-1],[1,1],[-1,1]]; const s=Math.floor(a*4), f=a*4-s; const A=p[s],Bq=p[(s+1)%4];
+    put(BOX(.05,.32,.05),x+lerp(A[0],Bq[0],f)*.7,y+1.08,z+lerp(A[1],Bq[1],f)*.7,0,C.woodDark,{ao:1});}
+  put(BOX(.24,.3,.06),x+.2,y+1.45,z+.51,0,C.windowDark,{glow:[0,1,0],ao:1});
+  put(PYR(1.55,.85),x,y+2.0,z,0,C.roofRed,{ao:.85,base:y+2,aoH:.8});
+  put(BOX(.6,.05,.05),x+.75,y+1.75,z,0,C.woodDark,{ao:1});                          // torch arm
+  put(CONE(.1,.25,5),x+1.03,y+1.6,z,0,C.lantern,{glow:[0,1.1,0],ao:1,bake:false});
+  // beacon pile (stacked logs), lit
+  const bx=x+.75,bz=z+.75,by=H(bx,bz)-.05;
+  put(CONE(.34,.55,6),bx,by,bz,0,C.wood,{aoH:.4});
+  put(CONE(.2,.42,5),bx,by+.35,bz,.4,C.lantern,{glow:[0,NIGHT?1.1:0,0],ao:1,bake:false});
+  // ring fence
+  for(let k=0;k<14;k++){const a=k/14*Math.PI*2; if(Math.abs(Math.sin(a)-1)<.1)continue; const px=x+Math.cos(a)*1.6, pz=z+Math.sin(a)*1.6; put(BOX(.07,.42,.07),px,H(px,pz)-.05,pz,0,C.woodDark);}
+}
+function road(){ // kerbs + milestone along the imperial road (the paving itself is terrain colour)
+  for(let x=2.9;x<11.9;x+=1.0){for(const s of [-1,1]){const z=s*1.04,y=H(x+.5,z);
+    put(BOX(1.0,.12,.12),x+.5,y-.04,z,0,C.stoneDark.clone().multiplyScalar(1+(rand()-.5)*.1),{ao:.9,aoH:.12,base:y});}}
+  const mx=6.6,mz=-1.4,my=H(mx,mz);
+  put(CYL(.15,.17,.7,6),mx,my-.05,mz,0,C.stone,{ao:.7,aoH:.4,base:my});
+  put(CYL(.19,.19,.08,6),mx,my+.63,mz,0,C.stoneDark,{ao:1});
+}
+function hordeBanner(b,x,y,z,s=1,ry=0){ // chieftain standard: woad cloth, horse skull, horsetails
+  const m=(ox,oy,oz)=>T(x+ox*Math.cos(ry)*s+oz*Math.sin(ry)*s,y+oy*s,z-ox*Math.sin(ry)*s+oz*Math.cos(ry)*s,ry,s,s,s);
+  b.add(BOX(.045,1.75,.045),m(0,0,0),C.woodDark,{ao:.8,aoH:.3});
+  b.add(BOX(.55,.045,.045),m(0,1.5,0),C.woodDark,{ao:1});
+  b.add(BOX(.46,.66,.03),m(0,.82,0),C.woad,{ao:1});
+  b.add(BOX(.47,.07,.035),m(0,1.0,0),C.soot,{ao:1});
+  b.add(new THREE.ConeGeometry(.1,.28,3).rotateX(Math.PI),m(0,.72,0),C.woad,{ao:1});          // swallow-tail
+  b.add(BOX(.12,.12,.17),m(0,1.72,.02),C.bone,{ao:1});
+  for(const sx of [-1,1]){b.add(new THREE.ConeGeometry(.035,.16,4).translate(0,.08,0),T(0,0,0,0,1,1,1,0,-sx*1.0).premultiply(m(sx*.05,1.82,0)),C.bone,{ao:1});
+    b.add(new THREE.ConeGeometry(.045,.4,4).rotateX(Math.PI).translate(0,-.2,0),m(sx*.25,1.5,0),C.soot,{ao:1});}
+  return b;
+}
+function laager(){ // ring of covered wagons, gap toward the fort; tents, fire, chieftain standard
+  const n=9;
+  for(let k=0;k<n;k++){const a=k/n*Math.PI*2+Math.PI+Math.PI/n; // leaves a gap facing west (the fort)
+    if(Math.abs(Math.cos(a)+1)<.08) continue;
+    const x=LAAG.x+Math.cos(a)*LAAG.r, z=LAAG.z+Math.sin(a)*LAAG.r, ry=-a, y=H(x,z), W=1.25;
+    occCirc(x,z,.45,.45,.8);
+    const M=(ox,oy,oz,r=0)=>T(x+(ox*Math.cos(ry)+oz*Math.sin(ry))*W,y+oy*W,z+(-ox*Math.sin(ry)+oz*Math.cos(ry))*W,ry+r,W,W,W);
+    // wagon long axis is local z (tangent to the ring)
+    fort.add(BOX(.52,.16,1.05),M(0,.22,0),C.wagon,{...FO,ao:.8});
+    fort.add(BOX(.56,.12,1.08),M(0,.38,0),C.wagon.clone().multiplyScalar(.85),{...FO,ao:1});
+    for(const wx of [-.3,.3])for(const wz of [-.36,.36]) fort.add(new THREE.CylinderGeometry(.2,.2,.07,7).rotateZ(Math.PI/2),M(wx,.2,wz),C.woodDark,{...FO,ao:1});
+    fort.add(HALFTUBE(.3,1.0,6).rotateY(Math.PI/2),M(0,.5,0),(k%3?C.cover:C.hide),{...FO,ao:.85,aoH:.3,base:y+.5});
+    fort.add(BOX(.04,.04,.6),M(0,.22,.78,0),C.woodDark,{...FO,ao:1});                         // shaft
+  }
+  for(const [ox,oz,r] of [[-.6,-.35,.4],[.55,.5,.36]]){const x=LAAG.x+ox,z=LAAG.z+oz; put(CONE(r,.75,5),x,H(x,z)-.03,z,R(0,3),C.hide.clone().lerp(C.fur,.4),{aoH:.5});}
+  // fire pit
+  const fx=LAAG.x+.4,fz=LAAG.z-.45,fy=H(fx,fz);
+  for(let k=0;k<6;k++){const a=k/6*Math.PI*2; put(DOD(.08),fx+Math.cos(a)*.2,fy,fz+Math.sin(a)*.2,a,C.stoneDark,{ao:.8});}
+  put(CONE(.13,.3,5),fx,fy,fz,0,C.ember,{glow:[0,.75,0],ao:1,bake:false});
+  hordeBanner(fort,LAAG.x-.2,H(LAAG.x,LAAG.z)-.05,LAAG.z+.1,1.5,-.4);
+  for(const [ox,oz] of [[1.1,-.2],[-.4,.9]]){const x=LAAG.x+ox,z=LAAG.z+oz,y=H(x,z); put(BOX(.04,1.0,.04),x,y,z,0,C.woodDark,{ao:.8}); put(BOX(.1,.1,.14),x,y+1.0,z,.5,C.bone,{ao:1});}
+}
+// assemble the castellum: x -7.5..1.5, z -4.5..4.5, gate on the east wall
+stoneWall(X1,Z0,X1,-2.1); stoneWall(X1,2.1,X1,Z1);
+stoneWall(X1,Z0,X0,Z0); stoneWall(X1,Z1,X0,Z1,3,4); stoneWall(X0,Z0,X0,Z1);
+towerRound(X1,Z0); towerRound(X1,Z1); towerRound(X0,Z0); towerRound(X0,Z1);
+towerSq(CXc,Z0,0,-1); towerSq(CXc,Z1,0,1); towerSq(X0,0,-1,0);
+gatehouse(X1,0);
+principia(-4.6,0);
+for(const s of [-1,1]){ barracks(-.5,s*1.72,2.1,-s); barracks(-.5,s*3.3,2.1,-s); }
+horreum(-5.6,-3.15);
+// annex (outer works): timber palisade enclosing fields and a hut, gate gap to the signal-tower track
+palisade(X0-.4,-3.0,-9.05,-3.0); palisade(-9.85,-3.0,-11.2,-3.0); palisade(-11.2,-3.0,-11.2,3.4); palisade(-11.2,3.4,X0-.4,3.4);
+farm(-10.8,-.2,-8.5,2.9); hut(-9.6,-1.6,0);
+// stores in the castellum yard
+for(let k=0;k<5;k++) put(CYL(.12,.12,1.1,6).rotateZ(Math.PI/2),-5.8+ (k>2?.0:0),0.12+(k>2?.2:0),2.75+(k%3)*.25-(k>2?.12:0),0,C.wood);
+for(let k=0;k<4;k++) put(BOX(.35,.3,.35),-6.6+(k%2)*.4,(k>1?.3:0),3.4+(k%2?.05:0),R(-.2,.2),C.stone);
+put(CYL(.32,.34,.35,8),-2.6,0,-3.1,0,C.stone,{aoH:.3}); put(CYL(.24,.24,.04,8),-2.6,.34,-3.1,0,C.windowDark,{ao:1});  // well
+road(); signalTower(SIG.x,SIG.z); laager();
+const fortMesh=new THREE.Mesh(fort.geo(), MAT); scene.add(fortMesh);
+
+// ---------- instanced props ----------
+function instanced(geo, count, place, colorFn){
+  const im=new THREE.InstancedMesh(geo,MAT,count); const m=new THREE.Matrix4();
+  for(let i=0;i<count;i++){place(i,m);im.setMatrixAt(i,m);im.setColorAt(i,colorFn?colorFn(i):new THREE.Color(1,1,1));}
+  im.instanceMatrix.needsUpdate=true; im.computeBoundingSphere(); scene.add(im); return im;
+}
+const pineGeo=new B().add(CYL(.07,.11,.5,5),null,C.trunk,{ao:.5,aoH:.4})
+  .add(CONE(.62,.95,6),T(0,.35,0),C.pine,{ao:.55,aoH:1.6,base:.3})
+  .add(CONE(.5,.85,6),T(0,.85,0,.5),C.pine,{ao:.7,aoH:1.6,base:.3})
+  .add(CONE(.34,.72,6),T(0,1.35,0,1),C.pine.clone().multiplyScalar(1.1),{ao:.85,aoH:1.6,base:.3}).geo();
+const oakGeo=new B().add(CYL(.08,.12,.75,5),null,C.trunk,{ao:.5,aoH:.5})
+  .add(ICO(.62),T(0,1.15,0,0,1,.9,1),C.leaf,{ao:.55,aoH:1.3,base:.55})
+  .add(ICO(.42),T(.32,1.45,.15,1,1,.9,1),C.leaf.clone().multiplyScalar(1.08),{ao:.75,aoH:1.3,base:.55})
+  .add(ICO(.36),T(-.3,1.0,-.2,2),C.leafDark,{ao:.6,aoH:1.3,base:.55}).geo();
+const TREES=[];
+{ let tries=0;
+  while(TREES.length<64 && tries<6000){tries++;
+    const x=R(-11.6,11.6), z=R(-11.6,11.6);
+    if(x>-12&&x<4.2&&z>-6.9&&z<6.9) continue;                                // castellum, annex, ditch
+    if(x>3.4&&Math.abs(z)<7.6&&x<11) continue;                               // keep the approach open
+    if(Math.hypot(x-SIG.x,z-SIG.z)<2.3) continue;
+    if(Math.hypot(x-LAAG.x,z-LAAG.z)<3.1) continue;
+    if(x>2&&Math.abs(z)<1.6) continue;
+    const edge=Math.min(12-Math.abs(x),12-Math.abs(z));
+    if(edge>3.5 && rand()<.8) continue;
+    if(TREES.some(t=>Math.hypot(t.x-x,t.z-z)<1.0)) continue;
+    TREES.push({x,z,s:R(.85,1.35),pine:rand()<.55,ry:R(0,6.28)});
+    occCirc(x,z,.35,.45,1.0);
+  }
+}
+const lean=-0.17; // radians toward -z (north, where the star is)
+const pines=TREES.filter(t=>t.pine), oaks=TREES.filter(t=>!t.pine);
+const tcol=()=>new THREE.Color(1,1,1).multiplyScalar(R(.82,1.1));
+instanced(pineGeo,pines.length,(i,m)=>{const t=pines[i];m.copy(T(t.x,H(t.x,t.z)-.05,t.z,t.ry,t.s,t.s*R(.9,1.15),t.s,lean*R(.7,1.2)));},tcol);
+instanced(oakGeo,oaks.length,(i,m)=>{const t=oaks[i];m.copy(T(t.x,H(t.x,t.z)-.05,t.z,t.ry,t.s,t.s,t.s,lean*R(.7,1.2)));},tcol);
+const rockGeo=new B().add(DOD(.5),T(0,.18,0,0,1,.7,1),C.rock,{ao:.55,aoH:.5}).add(DOD(.28),T(.42,.08,.2,1),C.rock.clone().multiplyScalar(.92),{ao:.55,aoH:.4}).geo();
+const ROCKS=[];
+{ let tries=0; while(ROCKS.length<14&&tries<4000){tries++; const x=R(-11.5,11.5),z=R(-11.5,11.5);
+  if(x>-12&&x<4.4&&z>-7&&z<7)continue; if(x>3.5&&Math.abs(z)<4)continue;
+  if(Math.hypot(x-SIG.x,z-SIG.z)<2.2||Math.hypot(x-LAAG.x,z-LAAG.z)<3.0)continue;
+  if(TREES.some(t=>Math.hypot(t.x-x,t.z-z)<1.0)||ROCKS.some(r=>Math.hypot(r.x-x,r.z-z)<1.2))continue;
+  ROCKS.push({x,z,s:R(.6,1.25),ry:R(0,6)}); occCirc(x,z,.4,.4,.8);} }
+instanced(rockGeo,ROCKS.length,(i,m)=>{const r=ROCKS[i];m.copy(T(r.x,H(r.x,r.z)-.08,r.z,r.ry,r.s,r.s,r.s));},()=>new THREE.Color(1,1,1).multiplyScalar(R(.85,1.08)));
+
+// Ground AO in one pass now that every occluder is registered.
+{ const pos=terrain.geometry.attributes.position, col=terrain.geometry.attributes.color;
+  for(let i=0;i<pos.count;i++){const y=pos.getY(i); if(y<-0.4) continue; const a=aoAt(pos.getX(i),pos.getZ(i)); col.setXYZ(i,col.getX(i)*a,col.getY(i)*a,col.getZ(i)*a);}
+  col.needsUpdate=true; }
+
+// ---------- units (all face +z in model space) ----------
+const eye=[1,0,0];
+const goblinGeo=new B()
+  .add(BOX(.08,.16,.1),T(-.07,0,0),C.goblinDark,{ao:.5,aoH:.2}).add(BOX(.08,.16,.1),T(.07,0,0),C.goblinDark,{ao:.5,aoH:.2})
+  .add(CYL(.12,.17,.24,5),T(0,.13,0),C.fur,{ao:.8})
+  .add(BOX(.07,.2,.07),T(.17,.16,.04,0,1,1,1,-.6),C.goblin,{ao:1})
+  .add(BOX(.27,.21,.23),T(0,.34,.03,0,1,1,1,.12),C.goblin,{ao:.9})
+  .add(CONE(.06,.24,4),T(-.24,.48,.0,0,1,1,1,0,Math.PI/2+.25),C.goblin,{ao:1})
+  .add(CONE(.06,.24,4),T(.24,.48,.0,0,1,1,1,0,-Math.PI/2-.25),C.goblin,{ao:1})
+  .add(BOX(.06,.045,.03),T(-.065,.44,.15),C.pale,{glow:eye,ao:1}).add(BOX(.06,.045,.03),T(.065,.44,.15),C.pale,{glow:eye,ao:1})
+  .add(BOX(.03,.62,.03),T(.2,.05,.12,0,1,1,1,.5),C.woodDark,{ao:1})
+  .add(CONE(.045,.12,4),T(.2,.6,.46,0,1,1,1,.5),C.metal,{ao:1})
+  .add(DISC(.16,.035,6),T(-.17,.2,.13,-.25,1,1,1,Math.PI/2),C.woad,{ao:1})            // round shield, horde woad
+  .add(BOX(.05,.05,.03),T(-.165,.175,.165,-.25),C.metal,{ao:1}).geo();
+const orcGeo=new B()
+  .add(BOX(.15,.32,.17),T(-.13,0,0),C.orcDark,{ao:.5,aoH:.3}).add(BOX(.15,.32,.17),T(.13,0,0),C.orcDark,{ao:.5,aoH:.3})
+  .add(BOX(.52,.42,.34),T(0,.3,0),C.orcArmor,{ao:.85})
+  .add(BOX(.42,.12,.3),T(0,.28,.03),C.leather,{ao:1})
+  .add(BOX(.68,.15,.4),T(0,.6,-.02),C.fur,{ao:1})                                     // fur mantle
+  .add(BOX(.2,.13,.26),T(.33,.68,0),C.metal.clone().multiplyScalar(.7),{ao:1})
+  .add(BOX(.13,.36,.14),T(-.34,.3,.03),C.orc,{ao:1}).add(BOX(.13,.36,.14),T(.34,.3,.03),C.orc,{ao:1})
+  .add(BOX(.3,.26,.28),T(0,.7,.06),C.orc,{ao:1})
+  .add(CONE(.03,.1,4),T(-.08,.72,.21),C.bone,{ao:1}).add(CONE(.03,.1,4),T(.08,.72,.21),C.bone,{ao:1})
+  .add(BOX(.07,.05,.03),T(-.07,.84,.205),C.pale,{glow:eye,ao:1}).add(BOX(.07,.05,.03),T(.07,.84,.205),C.pale,{glow:eye,ao:1})
+  .add(BOX(.04,.5,.04),T(.38,.25,.12,0,1,1,1,.3),C.woodDark,{ao:1})
+  .add(BOX(.05,.26,.24),T(.38,.62,.32,0,1,1,1,.3),C.metal,{ao:1})
+  .add(DISC(.27,.05,7),T(-.4,.38,.14,-.3,1,1,1,Math.PI/2),C.woad,{ao:1})
+  .add(BOX(.09,.09,.04),T(-.385,.33,.2,-.3),C.metal,{ao:1}).geo();
+const wolfGeo=new B()  // goblin wolf rider (horde cavalry)
+  .add(BOX(.07,.22,.07),T(-.1,0,.2),C.wolfDark,{ao:.5,aoH:.2}).add(BOX(.07,.22,.07),T(.1,0,.2),C.wolfDark,{ao:.5,aoH:.2})
+  .add(BOX(.07,.22,.07),T(-.1,0,-.2),C.wolfDark,{ao:.5,aoH:.2}).add(BOX(.07,.22,.07),T(.1,0,-.2),C.wolfDark,{ao:.5,aoH:.2})
+  .add(BOX(.28,.22,.64),T(0,.2,0),C.wolf,{ao:.8})
+  .add(BOX(.21,.19,.22),T(0,.3,.39),C.wolf,{ao:1}).add(BOX(.11,.08,.15),T(0,.3,.55),C.wolfDark,{ao:1})
+  .add(CONE(.045,.11,4),T(-.06,.48,.36),C.wolfDark,{ao:1}).add(CONE(.045,.11,4),T(.06,.48,.36),C.wolfDark,{ao:1})
+  .add(BOX(.05,.035,.03),T(-.06,.4,.5),C.pale,{glow:eye,ao:1}).add(BOX(.05,.035,.03),T(.06,.4,.5),C.pale,{glow:eye,ao:1})
+  .add(CONE(.05,.3,4),T(0,.36,-.3,0,1,1,1,-2.1),C.wolfDark,{ao:1})
+  .add(CYL(.09,.12,.22,5),T(0,.42,-.04),C.fur,{ao:1})
+  .add(BOX(.2,.17,.19),T(0,.64,0),C.goblin,{ao:1})
+  .add(CONE(.05,.2,4),T(-.19,.74,0,0,1,1,1,0,Math.PI/2+.25),C.goblin,{ao:1}).add(CONE(.05,.2,4),T(.19,.74,0,0,1,1,1,0,-Math.PI/2-.25),C.goblin,{ao:1})
+  .add(BOX(.05,.04,.03),T(-.05,.7,.1),C.pale,{glow:eye,ao:1}).add(BOX(.05,.04,.03),T(.05,.7,.1),C.pale,{glow:eye,ao:1})
+  .add(BOX(.03,.8,.03),T(.14,.35,.1,0,1,1,1,.7),C.woodDark,{ao:1}).add(CONE(.04,.12,4),T(.14,.62,.48,0,1,1,1,.7),C.metal,{ao:1})
+  .add(DISC(.14,.035,6),T(-.13,.42,0,0,1,1,1,0,Math.PI/2),C.woad,{ao:1}).geo();
+const soldierGeo=new B() // imperial limitaneus: mail over undyed tunic, ridge helmet, big oval shield, spear
+  .add(BOX(.08,.2,.1),T(-.06,0,0),C.leather,{ao:.6,aoH:.2}).add(BOX(.08,.2,.1),T(.06,0,0),C.leather,{ao:.6,aoH:.2})
+  .add(BOX(.26,.14,.18),T(0,.18,0),C.tunic,{ao:1})
+  .add(BOX(.27,.2,.19),T(0,.3,0),C.mail,{ao:1})
+  .add(BOX(.15,.15,.15),T(0,.5,0),C.skin,{ao:1})
+  .add(CYL(.1,.11,.08,6),T(0,.6,0),C.metal,{ao:1}).add(BOX(.03,.06,.18),T(0,.66,0),C.gold,{ao:1})
+  .add(DISC(.21,.03,8),T(-.15,.24,.13,0,.72,1,1,Math.PI/2),C.impRed,{ao:1})
+  .add(BOX(.05,.05,.03),T(-.15,.215,.16),C.gold,{ao:1})
+  .add(BOX(.025,.9,.025),T(.16,0,.06),C.woodDark,{ao:1}).add(CONE(.03,.1,4),T(.16,.9,.06),C.metal,{ao:1}).geo();
+const heroGeo=new B() // Human hero (Captain): crimson tunic, mail, gilded ridge helmet with transverse crest, red cloak, oval shield
+  .add(BOX(.13,.26,.16),T(-.09,0,0),C.leather,{ao:.5,aoH:.25}).add(BOX(.13,.26,.16),T(.09,0,0),C.leather,{ao:.5,aoH:.25})
+  .add(BOX(.42,.18,.28),T(0,.2,0),C.crimson,{ao:.9})
+  .add(BOX(.4,.26,.27),T(0,.36,0),C.mail,{ao:1})
+  .add(BOX(.42,.06,.29),T(0,.36,0),C.gold,{ao:1})
+  .add(BOX(.12,.28,.12),T(.28,.36,0),C.crimson,{ao:1})
+  .add(BOX(.2,.2,.2),T(0,.64,.0),C.skin,{ao:1})
+  .add(CYL(.13,.14,.14,6),T(0,.78,0),C.gold,{ao:1})
+  .add(BOX(.36,.12,.05),T(0,.9,0),C.cape,{ao:1})
+  .add(BOX(.46,.58,.05),T(0,.1,-.17,0,1,1,1,-.12),C.cape,{ao:.8})
+  .add(DISC(.3,.04,8),T(-.34,.34,.06,-.2,.72,1,1,Math.PI/2),C.impRed,{ao:1}).add(BOX(.08,.08,.04),T(-.345,.31,.11,-.2),C.gold,{ao:1})
+  .add(BOX(.05,.58,.05),T(.3,.4,.2,0,1,1,1,.9),C.metal,{ao:1}).add(BOX(.16,.04,.06),T(.3,.42,.18,0,1,1,1,.9),C.gold,{ao:1}).geo();
+const bannerGeo=hordeBanner(new B(),0,0,0,1,0).geo();
+
+// where the wall line stops the horde (gate is held by the hero)
+const frontAt=z=>{const a=Math.abs(z); return a<1.7?4.75: a<2.2?2.95: a>3.4&&a<5.6?2.6: 2.2;};
+const HERO={x:3.75,z:.3};
+const GOB=176, ORC=20, WOLF=12;
+const units=[];
+{ let tries=0;
+  while(units.length<GOB+ORC+WOLF && tries<80000){tries++;
+    const z0=R(-.8,.8), n=units.length, type = n<ORC?1: n<ORC+WOLF?2:0;   // big units first so they always fit
+    const x = type===1? R(6.0,10.5) : type===2? R(5.5,9.5) : R(3.0,11.7);
+    if(x>9.6 && rand()<.55) continue;  // beyond x 9.6 only a thin column on the road
+    let z = (rand()+rand()+rand()-1.5)/1.5*(2.0+(x-3)*.55)*1.1; if(x>9.6) z=z0;
+    if(type===2) z=(rand()<.5?-1:1)*R(3.2,5.8);
+    if(Math.abs(z)>6.2) continue;
+    if(x<frontAt(z)+.05) continue;
+    if(Math.hypot(x-LAAG.x,z-LAAG.z)<2.7) continue;
+    const rr = type? .55:.36;
+    if(units.some(u=>Math.hypot(u.x-x,u.z-z)<(u.type||type?.55:rr))) continue;
+    if(Math.hypot(x-HERO.x,z-HERO.z)<1.2) continue; // hero spot
+    units.push({x,z,type,ph:R(0,6.28),sp:type===2?R(.5,.65):type===1?R(.18,.25):R(.3,.45),ry:-Math.PI/2+R(-.35,.35),s:type===1?R(1.2,1.35):type===2?R(1.15,1.25):R(1.05,1.25)});
+  }
+}
+const gobs=units.filter(u=>u.type===0), orcs=units.filter(u=>u.type===1), wolves=units.filter(u=>u.type===2);
+units.forEach((u,i)=>u.gi=i);
+const gobIM=instanced(goblinGeo,gobs.length,()=>{},()=>new THREE.Color(1,1,1).multiplyScalar(R(.88,1.08)));
+const orcIM=instanced(orcGeo,orcs.length,()=>{},()=>new THREE.Color(1,1,1).multiplyScalar(R(.88,1.05)));
+const wolfIM=instanced(wolfGeo,wolves.length,()=>{},()=>new THREE.Color(1,1,1).multiplyScalar(R(.9,1.05)));
+const BEARERS=[orcs[1],orcs[6],orcs[12]].filter(Boolean);
+const bannerIM=instanced(bannerGeo,BEARERS.length,()=>{});
+for(const im of [gobIM,orcIM,wolfIM,bannerIM]) im.frustumCulled=false;
+// imperial garrison on the wall walk (static instances)
+const SOLD=[[X1,-2.6],[X1,-3.3],[X1,2.6],[X1,3.3],[X1-.2,-4.0],[X1-.2,4.0],[.4,Z0],[-.6,Z0],[.6,Z1],[CXc+1.2,Z0]];
+instanced(soldierGeo,SOLD.length,(i,m)=>{const [x,z]=SOLD[i]; const face=Math.abs(x-X1)<.3?Math.PI/2:(z<0?Math.PI:0); m.copy(T(x,1.3,z,face+R(-.25,.25),1.25,1.25,1.25));},()=>new THREE.Color(1,1,1).multiplyScalar(R(.92,1.05)));
+const hero=new THREE.Mesh(heroGeo,MAT); hero.position.set(HERO.x,H(HERO.x,HERO.z),HERO.z); hero.rotation.y=Math.PI/2-.15; hero.scale.setScalar(1.7); scene.add(hero);
+
+// ---------- night: pale eye glints (camera-facing quads, 1 additive call; night only) ----------
+const glintMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
+  vertexShader:`varying vec2 vUv; void main(){vUv=uv; vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.); c.xy+=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)); c.z+=.35; gl_Position=projectionMatrix*c;}`,
+  fragmentShader:`varying vec2 vUv; void main(){vec2 p=(vUv-.5)*vec2(2.,2.); float a=0.; for(int i=0;i<2;i++){vec2 q=p-vec2(i==0?-.32:.32,0.); a+=exp(-dot(q,q)*40.)*1.6+exp(-dot(q,q)*6.)*.3;}
+    a=min(a,1.); gl_FragColor=vec4(vec3(.92,.95,1.)*a,a);}`});
+const glints=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),glintMat,units.length); glints.frustumCulled=false; glints.visible=NIGHT; scene.add(glints);
+// ---------- blob shadows (1 instanced draw call, no shadow map) ----------
+const blobGeo=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
+const blobMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+  uniforms:{uOp:{value:NIGHT?.5:.38}},
+  vertexShader:`varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float uOp; varying vec2 vUv; void main(){float d=length(vUv-.5)*2.; float a=(1.-smoothstep(.25,1.,d))*uOp; gl_FragColor=vec4(.06,.07,.12,a);}`});
+const blobs=new THREE.InstancedMesh(blobGeo,blobMat,units.length+1); blobs.frustumCulled=false; scene.add(blobs);
+
+// ---------- warm light pools: additive ground decals for DYNAMIC lights (hero lantern, keep lamp, gate torches) ----------
+const poolMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,
+  uniforms:{uK:{value:NIGHT?1:0},uTime:U.uTime},
+  vertexShader:`varying vec2 vUv; varying vec3 vC; void main(){vUv=uv; vC=instanceColor; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float uK; uniform float uTime; varying vec2 vUv; varying vec3 vC; void main(){float d=length(vUv-.5)*2.; float a=pow(max(0.,1.-d),2.2);
+    a*= .9+.1*sin(uTime*6.+vC.r*20.); gl_FragColor=vec4(vC*a*uK,0.);}`});
+const POOLS=[{x:HERO.x+.2,z:HERO.z,r:4.2,c:'#6a3c12'},{x:3.0,z:-.95,r:2.8,c:'#55300e'},{x:3.0,z:.95,r:2.8,c:'#55300e'},{x:-2.15,z:0,r:4.4,c:'#5a3410'}];
+const pools=new THREE.InstancedMesh(blobGeo,poolMat,POOLS.length); pools.visible=NIGHT;
+POOLS.forEach((p,i)=>{pools.setMatrixAt(i,T(p.x,H(p.x,p.z)+.04,p.z,0,p.r,1,p.r));pools.setColorAt(i,new THREE.Color(p.c));});
+scene.add(pools);
+const ring=new THREE.Mesh(new THREE.RingGeometry(.62,.8,24).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#f0bd45',transparent:true,opacity:.85,depthWrite:false,fog:false}));
+ring.position.set(HERO.x,H(HERO.x,HERO.z)+.06,HERO.z); scene.add(ring);
+if(NIGHT) hero.add(new THREE.Mesh(new B().add(BOX(.1,.14,.1),T(.22,.42,.25),C.lantern,{glow:[0,1,0],ao:1}).geo(),MAT));
+
+// ---------- projectiles (arrows) + ember/dust particles ----------
+const arrowGeo=new B().add(BOX(.035,.035,.62),T(0,-.0175,-.05),C.woodDark,{ao:1})
+  .add(new THREE.ConeGeometry(.06,.16,4).rotateX(Math.PI/2),T(0,0,.32),C.metal,{ao:1,glow:NIGHT?[0,1,0]:[0,0,0]})
+  .add(BOX(.1,.01,.12),T(0,0,-.32),C.tunic,{ao:1}).geo();
+const SRC=[...SOLD.slice(0,6).map(([x,z])=>[x+.1,2.1,z]),[X1+.4,2.6,0],[X1,2.4,Z0],[X1,2.4,Z1]];
+const ARROWS=[]; for(let i=0;i<24;i++){const src=SRC[i%SRC.length];const tgt=units[Math.floor(R(0,units.length))];
+  ARROWS.push({src,tgt,off:R(0,1),dur:R(1.1,1.7),hgt:R(1.5,2.6)});}
+const arrowIM=new THREE.InstancedMesh(arrowGeo,MAT,ARROWS.length); arrowIM.frustumCulled=false; scene.add(arrowIM);
+for(let i=0;i<ARROWS.length;i++)arrowIM.setColorAt(i,new THREE.Color(1.6,1.6,1.6));
+const partGeo=new B().add(new THREE.OctahedronGeometry(.07,0),null,new THREE.Color('#ffcf7a'),{ao:1,glow:[0,.9,0]}).geo();
+const PARTS=[]; for(let i=0;i<70;i++){const u=units[Math.floor(R(0,Math.min(units.length,90)))];PARTS.push({u,off:R(0,1),vx:R(-.6,.6),vz:R(-.6,.6),vy:R(1,2.2)});}
+const partIM=new THREE.InstancedMesh(partGeo,MAT,PARTS.length); partIM.frustumCulled=false; scene.add(partIM);
+for(let i=0;i<PARTS.length;i++)partIM.setColorAt(i,new THREE.Color(1,1,1));
+
+// ---------- The Pale ----------
+const pale=new THREE.Group(); scene.add(pale);
+pale.add(new THREE.Mesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshBasicMaterial({color:PAL.pale,fog:false,transparent:true,opacity:CLEAR?1:NIGHT?.8:.55})));
+const halo=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
+  uniforms:{uK:{value:CLEAR?1.15:NIGHT?.5:.25},uTime:U.uTime},
+  vertexShader:`varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`uniform float uK; uniform float uTime; varying vec2 vUv; void main(){vec2 p=(vUv-.5)*2.; float d=length(p);
+    float core=exp(-d*9.)*1.4, glow=exp(-d*3.2)*.5; float rays=pow(max(0.,1.-abs(p.x)*40.),2.)*exp(-abs(p.y)*2.5)+pow(max(0.,1.-abs(p.y)*40.),2.)*exp(-abs(p.x)*2.5);
+    float a=(core+glow+rays*.35)*uK*(.94+.06*sin(uTime*.7)); a=min(a,1.); gl_FragColor=vec4(vec3(.93,.95,1.)*a,a);}`}));
+halo.scale.setScalar(CLEAR?20:16); pale.add(halo);
+{ const d=new THREE.Vector3(-0.30,0.86,0.5).unproject(camera).sub(camera.position).normalize();
+  pale.position.copy(camera.position).addScaledVector(d,150); pale.lookAt(camera.position); pale.scale.setScalar(CLEAR?1.45:NIGHT?1.1:0.9); }
+
+// ---------- animation (CPU matrices here; production moves this to the vertex shader) ----------
+const m4=new THREE.Matrix4(), q=new THREE.Quaternion(), e=new THREE.Euler(), pv=new THREE.Vector3(), sv=new THREE.Vector3();
+const ux=(u,t)=>Math.max(frontAt(u.z),u.x-((t*u.sp)%7.2));
+let frame=0; const t0=performance.now();
+function upd(t){
+  U.uTime.value=t;
+  const place=(u,i,im)=>{
+    const x=ux(u,t), atk = x<=frontAt(u.z)+0.01;
+    const hop=u.type===2?.06:u.type===1?.05:.08;
+    const y=H(x,u.z)+Math.abs(Math.sin(t*(atk?9:7)*u.sp*(u.type===2?1.2:2)+u.ph))*hop;
+    e.set(atk?Math.sin(t*8+u.ph)*.25:0.08,u.ry+Math.sin(t*2+u.ph)*.12,0,'YXZ'); q.setFromEuler(e);
+    m4.compose(pv.set(x,y,u.z),q,sv.setScalar(u.s)); im.setMatrixAt(i,m4); u.cx=x; u.cy=y;
+    if(NIGHT){const hy=(u.type===1?.86:u.type===2?.72:.46)*u.s; m4.compose(pv.set(x-.08,y+hy,u.z),q.identity(),sv.set(u.type===1?.62:.52,u.type===1?.3:.26,1)); glints.setMatrixAt(u.gi,m4);}
+    const bs=u.type===1?1.15:u.type===2?1.0:.75; m4.compose(pv.set(x,H(x,u.z)+.03,u.z),q.identity(),sv.set(bs*u.s*(u.type===2?.8:1),1,bs*u.s*(u.type===2?1.3:1))); return m4;
+  };
+  let bi=0;
+  gobs.forEach((u,i)=>{blobs.setMatrixAt(bi++,place(u,i,gobIM));});
+  orcs.forEach((u,i)=>{blobs.setMatrixAt(bi++,place(u,i,orcIM));});
+  wolves.forEach((u,i)=>{blobs.setMatrixAt(bi++,place(u,i,wolfIM));});
+  blobs.setMatrixAt(bi++,T(HERO.x,H(HERO.x,HERO.z)+.03,HERO.z,0,1.3,1,1.3));
+  BEARERS.forEach((u,i)=>{m4.compose(pv.set(u.cx-.1,u.cy+.25*u.s,u.z+.42*u.s),q.setFromEuler(e.set(0,-Math.PI/2+.3,Math.sin(t*2+u.ph)*.05)),sv.setScalar(u.s*.95)); bannerIM.setMatrixAt(i,m4);});
+  for(const im of [glints,gobIM,orcIM,wolfIM,blobs,bannerIM]) im.instanceMatrix.needsUpdate=true;
+  hero.rotation.z=Math.sin(t*3)*.03;
+  ARROWS.forEach((a,i)=>{const k=((t/a.dur)+a.off)%1; const tx=ux(a.tgt,t), tz=a.tgt.z, ty=H(tx,tz)+.4;
+    const px=lerp(a.src[0],tx,k), pz=lerp(a.src[2],tz,k), py=lerp(a.src[1],ty,k)+Math.sin(k*Math.PI)*a.hgt;
+    const k2=Math.min(k+.02,1); const nx=lerp(a.src[0],tx,k2), nz=lerp(a.src[2],tz,k2), ny=lerp(a.src[1],ty,k2)+Math.sin(k2*Math.PI)*a.hgt;
+    m4.lookAt(pv.set(nx,ny,nz),sv.set(px,py,pz),new THREE.Vector3(0,1,0));
+    q.setFromRotationMatrix(m4); m4.compose(sv.set(px,py,pz),q,pv.set(1.4,1.4,1.4)); arrowIM.setMatrixAt(i,m4);});
+  arrowIM.instanceMatrix.needsUpdate=true;
+  PARTS.forEach((p,i)=>{const k=((t*.9)+p.off)%1; const x=ux(p.u,t);
+    const s=(1-k)*1.1; m4.compose(pv.set(x+p.vx*k,H(x,p.u.z)+.3+p.vy*k-2.2*k*k,p.u.z+p.vz*k),q.identity(),sv.setScalar(Math.max(s,.001))); partIM.setMatrixAt(i,m4);});
+  partIM.instanceMatrix.needsUpdate=true;
+}
+function loop(){
+  const t=(performance.now()-t0)/1000;
+  upd(t);
+  renderer.info.reset(); renderer.render(scene,camera);
+  frame++;
+  if(frame>=3){ window.__stats={calls:renderer.info.render.calls,triangles:renderer.info.render.triangles};
+    if(!window.__parts){window.__parts={};let n=0;scene.traverse(o=>{if(!o.isMesh||!o.visible)return;const t=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3;window.__parts[(o.isInstancedMesh?'inst':'mesh')+(n++)]=[t,o.isInstancedMesh?o.count:1,t*(o.isInstancedMesh?o.count:1)];});}
+    document.getElementById('tag').textContent=`01 Lantern Diorama · late-Roman pass${CLEAR?' · Clear Sky':NIGHT?' · night':''} · ${window.__stats.calls} calls · ${(window.__stats.triangles/1000).toFixed(1)}k tris`; }
+  requestAnimationFrame(loop);
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+loop();
+</script>
+</body>
+</html>
