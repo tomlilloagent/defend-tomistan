@@ -381,11 +381,8 @@ while(ROCKS.length<16){const x=R(-11.5,11.5),z=R(-11.5,11.5);
   ROCKS.push({x,z,s:R(.6,1.25),ry:R(0,6)}); occCirc(x,z,.4,.4,.8);}
 instanced(rockGeo,ROCKS.length,(i,m)=>{const r=ROCKS[i];m.copy(T(r.x,H(r.x,r.z)-.08,r.z,r.ry,r.s,r.s,r.s));},()=>new THREE.Color(1,1,1).multiplyScalar(R(.85,1.08)));
 
-// NOTE: terrain AO for trees/rocks was registered after the terrain was built;
-// rebuild order matters, so we rebuild terrain colours now (cheap, one-time).
+// Terrain is built before the fort/trees/rocks register their AO occluders, so apply ground AO in one pass now.
 { const terr=scene.children.find(o=>o.isMesh); const pos=terr.geometry.attributes.position, col=terr.geometry.attributes.color;
-  // re-apply AO only for tree/rock occluders (fort occluders were already registered before terrain? no: registered after) -> recompute fully
-  // Terrain was built before any occluder existed, so aoAt() was 1 there; multiply in now.
   for(let i=0;i<pos.count;i++){const y=pos.getY(i); if(y<-0.2) continue; const a=aoAt(pos.getX(i),pos.getZ(i)); col.setXYZ(i,col.getX(i)*a,col.getY(i)*a,col.getZ(i)*a);}
   col.needsUpdate=true; }
 
