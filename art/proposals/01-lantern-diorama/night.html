@@ -448,9 +448,9 @@ const hero=new THREE.Mesh(heroGeo,MAT); hero.position.set(HERO.x,H(HERO.x,HERO.z
 
 // ---------- night: pale eye glints (camera-facing quads, 1 additive call; night only) ----------
 const glintMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,
-  vertexShader:`varying vec2 vUv; void main(){vUv=uv; vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.); c.xy+=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)); gl_Position=projectionMatrix*c;}`,
-  fragmentShader:`varying vec2 vUv; void main(){vec2 p=(vUv-.5)*vec2(2.,2.); float a=0.; for(int i=0;i<2;i++){vec2 q=p-vec2(i==0?-.32:.32,0.); a+=exp(-dot(q,q)*28.)*1.2+exp(-dot(q,q)*5.)*.18;}
-    gl_FragColor=vec4(vec3(.92,.95,1.)*a,1.);}`});
+  vertexShader:`varying vec2 vUv; void main(){vUv=uv; vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.); c.xy+=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz)); c.z+=.35; gl_Position=projectionMatrix*c;}`,
+  fragmentShader:`varying vec2 vUv; void main(){vec2 p=(vUv-.5)*vec2(2.,2.); float a=0.; for(int i=0;i<2;i++){vec2 q=p-vec2(i==0?-.32:.32,0.); a+=exp(-dot(q,q)*40.)*1.6+exp(-dot(q,q)*6.)*.3;}
+    a=min(a,1.); gl_FragColor=vec4(vec3(.92,.95,1.)*a,a);}`});
 const glints=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),glintMat,GOB+ORC); glints.frustumCulled=false; glints.visible=NIGHT; scene.add(glints);
 // ---------- blob shadows (1 instanced draw call, no shadow map) ----------
 const blobGeo=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2);
@@ -467,7 +467,7 @@ const poolMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blendi
   uniforms:{uK:{value:NIGHT?1:0},uTime:U.uTime},
   vertexShader:`varying vec2 vUv; varying vec3 vC; void main(){vUv=uv; vC=instanceColor; gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform float uK; uniform float uTime; varying vec2 vUv; varying vec3 vC; void main(){float d=length(vUv-.5)*2.; float a=pow(max(0.,1.-d),2.2);
-    a*= .9+.1*sin(uTime*6.+vC.r*20.); gl_FragColor=vec4(vC*a*uK,1.);}`});
+    a*= .9+.1*sin(uTime*6.+vC.r*20.); gl_FragColor=vec4(vC*a*uK,0.);}`});
 const POOLS=[{x:HERO.x+.3,z:HERO.z,r:4.2,c:'#6a3c12'},{x:3.9,z:-1.5,r:3.0,c:'#55300e'},{x:3.9,z:1.5,r:3.0,c:'#55300e'}];
 const pools=new THREE.InstancedMesh(blobGeo,poolMat,POOLS.length); pools.visible=NIGHT;
 POOLS.forEach((p,i)=>{pools.setMatrixAt(i,T(p.x,H(p.x,p.z)+.04,p.z,0,p.r,1,p.r));pools.setColorAt(i,new THREE.Color(p.c));});
@@ -500,9 +500,9 @@ const halo=new THREE.Mesh(new THREE.PlaneGeometry(1,1),new THREE.ShaderMaterial(
   vertexShader:`varying vec2 vUv; void main(){vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`uniform float uK; uniform float uTime; varying vec2 vUv; void main(){vec2 p=(vUv-.5)*2.; float d=length(p);
     float core=exp(-d*9.)*1.4, glow=exp(-d*3.2)*.5; float rays=pow(max(0.,1.-abs(p.x)*40.),2.)*exp(-abs(p.y)*2.5)+pow(max(0.,1.-abs(p.y)*40.),2.)*exp(-abs(p.x)*2.5);
-    float a=(core+glow+rays*.35)*uK*(.94+.06*sin(uTime*.7)); gl_FragColor=vec4(vec3(.93,.95,1.)*a,1.);}`}));
-halo.scale.setScalar(22); pale.add(halo);
-{ const d=new THREE.Vector3(-0.38,0.84,0.5).unproject(camera).sub(camera.position).normalize();
+    float a=(core+glow+rays*.35)*uK*(.94+.06*sin(uTime*.7)); a=min(a,1.); gl_FragColor=vec4(vec3(.93,.95,1.)*a,a);}`}));
+halo.scale.setScalar(16); pale.add(halo);
+{ const d=new THREE.Vector3(-0.30,0.86,0.5).unproject(camera).sub(camera.position).normalize();
   pale.position.copy(camera.position).addScaledVector(d,150); pale.lookAt(camera.position); pale.scale.setScalar(NIGHT?1.3:0.9); }
 
 // ---------- animation ----------
@@ -517,7 +517,7 @@ function upd(t){
     const y=H(x,u.z)+Math.abs(Math.sin(t*(atk?9:7)*u.sp*2+u.ph))*(u.orc?.05:.08);
     e.set(atk?Math.sin(t*8+u.ph)*.25:0.08,u.ry+Math.sin(t*2+u.ph)*.12,0,'YXZ'); q.setFromEuler(e);
     m4.compose(pv.set(x,y,u.z),q,sv.setScalar(u.s)); im.setMatrixAt(i,m4);
-    if(NIGHT){const hy=(u.orc?.86:.46)*u.s; m4.compose(pv.set(x-.08,y+hy,u.z),q.identity(),sv.set(u.orc?.5:.42,u.orc?.22:.2,1)); glints.setMatrixAt(u.gi,m4);}
+    if(NIGHT){const hy=(u.orc?.86:.46)*u.s; m4.compose(pv.set(x-.08,y+hy,u.z),q.identity(),sv.set(u.orc?.62:.52,u.orc?.3:.26,1)); glints.setMatrixAt(u.gi,m4);}
     const bs=u.orc?1.15:.75; m4.compose(pv.set(x,H(x,u.z)+.03,u.z),q.identity(),sv.set(bs*u.s,1,bs*u.s)); return m4;
   };
   let bi=0;
