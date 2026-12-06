@@ -1,38 +1,38 @@
-# Technical Plan: Fort Roguelike ("defend-tomistan")
+# Section 9: Technical Plan
 
-Status: authoritative engineering plan, December 2026, **revised after the design and narrative reviews** (`docs/review/02-design-critique.md`, `docs/review/03-narrative-critique.md`; digest of the original docs: `docs/review/00-design-digest.md`). **Supersedes docs/09-threejs-tech-plan.md wherever they differ** (§15). Doc 09's MVP content list is replaced by review 02 §9.
+How Defend Tomistan is built: stack, architecture, rendering, simulation, the effect and draft systems, map generation, UI, audio, saves, tooling, risks and the slice roadmap. The design docs (01–08, 10, 11) own what the game is; this doc owns how it runs in the browser.
 
-Content numbers (HP, costs, budgets) never live in this document. They live in data tables. Numbers quoted from the reviews are only there to size systems.
+Content numbers (HP, costs, budgets) never live in this document. They live in data tables and in the design doc that owns them. Numbers quoted here are only there to size systems.
 
 ---
 
 ## 0. Design decisions this plan assumes
 
-The MUST/MVP recommendations of both reviews are adopted. Where the reviews conflict, or a recommendation is costly, the choice is marked **(choice)**. "02" is the design critique and "03" is the narrative critique.
+Each row is a design decision the engineering below depends on. The Source column names the design doc that owns it.
 
 | # | Decision | Plan | Source |
 |---|---|---|---|
-| 1 | Run = DAWN → DAY → NIGHT, 10 nights (MVP 7). A win takes 25–30 min; a typical loss 10–18 min | §6.1 | 02 §2.4, §11 |
-| 2 | **Untimed day, instant construction, a "Sound the Horn" button.** No build timer and no construction timers | §6.1 | 02 §2.3 |
-| 3 | **Keep HP persists across nights** (+50 at dawn). Structures are intact, damaged or rubble. Damaged structures are repaired free at dawn; rubble is rebuilt at 50% cost. One-time Last Stand | §5.6, §6.1 | 02 §3.2, §8 |
-| 4 | **Cut:** food and upkeep, tower manning, worker micromanagement (workers auto-assign; one toggle per building), direct gathering, hero levels, resource-gift boons. The effect pipeline stays general | §5.5, §6.4 | 02 §3.1, §6.2, §10 |
-| 5 | Hero jobs: sapper intercept, elite chests, channelled repair, a hero-operated ballista. Abilities use cooldowns only | §5.5 | 02 §2.2, §7.2 |
-| 6 | **One draft per dawn, alternating boon (odd nights) and blueprint (even nights).** Boons are unique, tagged, have Tier II upgrades and synergies. Runs start with a core kit | §6.5 | 02 §6.2 |
-| 7 | **Pale Gifts:** curses with an upside, i.e. a strong effect with an explicit cost | §6.5 | 02 §6.2; 03 §4 |
-| 8 | **Threat draft:** pick 1 of 2 cards for the next night. Events and the merchant become event-night cards | §6.6 | 02 §6.3 |
-| 9 | **Budget-based wave generator** with templates and separate seeded streams | §3.4, §6.6 | 02 §5.3, §11 |
-| 10 | **Terrain-gapped maps:** cliffs, water, forest and ruins leave 3–4 gaps, 9–16 wall tiles in total. Build radius ~10. 2–4 routes tied to gaps, one possibly dormant. Contested outer resource nodes and terrain features | §7 | 02 §4.2 |
-| 11 | One weighted flow field plus a wall-seeker variant. **Live path-line preview** | §5.2 | 02 §4.3 |
-| 12 | **Tactical zoom at half speed, minimap, breach alerts** | §4.6, §8 | 02 §2.2 |
-| 13 | **Every battle is at night.** "Clear Sky" (the star is up, −15% tower range) is the modifier. Day, night and dawn lighting presets; **the star is the key light on Clear Sky nights** (other nights use dim moonlight) | §4.3 | 03 §4 opt. 3, §7 |
-| 14 | Modifiers: Clear Sky, Hollow Fog, Siege, Calm. Rain is cut. **(choice)** We use 02's list with 03's names, and "Overcast" just means no modifier. 02 cuts modifiers from the MVP, but the MVP keeps Clear Sky: it is one card field, and it is one of 03's top three fixes | §6.6 | 02 §5.3; 03 §4, §8 |
-| 15 | **Fort Ledger** built from a run event log. The last 20 runs and all wins are kept in localStorage, plus a **frontier record** (one row per fort). **Rolling invasion:** each run is a new, procedurally named fort; the front advances one site per run, win or lose, and never changes enemy power. **Dispatches:** each victory sends one to the capital archive, carrying a player-chosen *lesson* (knowledge tiers Rumour → Observed → Understood: information and counter-item pool unlocks, never stats) and a lore fragment. Defeats send nothing. The "what killed you" screen reads the same log | §6.7 | `docs/10-narrative-and-theme.md` §4, §7, §8; 02 §8 |
-| 16 | **The Watch** ascension ladder. **(choice)** 02's Heat levels and 03's Watch are one system. It ships after 1.0 (03's timing); the hooks are in from S4. It also moves the star marker on the frontier map and gates 10 lore letters | §6.2, §14 | 03 §3e; 02 §6.5; NARRATIVE-DIRECTION §4.5 |
-| 17 | The whisper stops when the camera pans north. Whisper and music intensity follow the number of living Listeners. Sapper hum. Birds stop before the horn | §9 | 03 §7 |
-| 18 | Peak enemies ~60 in normal runs and ~150 in Endless/Watch. **The perf target stays at 300** as headroom | §1 | 02 tech notes |
-| 19 | The MVP proves hero + fort, placement and drafting, so it includes a small boon/blueprint draft and the threat draft | §14 | 02 §9 |
-| 20 | Meta progression: milestones unlock content; renown buys pool variety and charters; dispatch lessons unlock information and counter items; meta adds 0% stats | §6.2 | 02 §6.4; NARRATIVE-DIRECTION §7.2 |
-| 21 | **Names and premise:** late-antique frontier of the province of Tomistan against a migrating goblin/orc horde with Gothic-style names. Warlord Grommash → **Gaisawulfs the Unsleeping**; Goblin King → **Haimareiks, the Wagon King**; enemy display names per the narrative doc. Design keys are unchanged | data only | NARRATIVE-DIRECTION §5–6 |
+| 1 | Run = DAWN → DAY → NIGHT, 10 nights (MVP 7). A win takes 25–30 min; a typical loss 10–18 min | §6.1 | 01-core-loop.md |
+| 2 | **Untimed day, instant construction, a "Sound the Horn" button.** No build timer and no construction timers | §6.1 | 01-core-loop.md, 04-buildings.md |
+| 3 | **Keep HP persists across nights** (+50 at dawn). Structures are intact, damaged or rubble. Damaged structures are repaired free at dawn; rubble is rebuilt at 50% cost. One-time Last Stand | §5.6, §6.1 | 01-core-loop.md, 04-buildings.md |
+| 4 | **Not in the game:** food and upkeep, tower manning, worker micromanagement (workers auto-assign; one toggle per building), direct gathering, hero levels, resource-gift boons. The effect pipeline stays general | §5.5, §6.4 | 01-core-loop.md, 03-resources-economy.md, 05-hero-control.md, 08-boons-events.md |
+| 5 | Hero jobs: sapper intercept, elite chests, channelled repair, a hero-operated ballista. Abilities use cooldowns only | §5.5 | 05-hero-control.md |
+| 6 | **One draft per dawn, alternating boon (odd nights) and blueprint (even nights).** Boons are unique, tagged, have Tier II upgrades and synergies. Runs start with a core kit | §6.5 | 08-boons-events.md |
+| 7 | **Pale Gifts:** curses with an upside, i.e. a strong effect with an explicit cost | §6.5 | 08-boons-events.md, 10-narrative-and-theme.md |
+| 8 | **Threat draft:** pick 1 of 2 cards for the next night. Events and the merchant are night cards | §6.6 | 07-waves.md |
+| 9 | **Budget-based wave generator** with templates and separate seeded streams | §3.4, §6.6 | 07-waves.md |
+| 10 | **Terrain-gapped maps:** cliffs, water, forest and ruins leave 3–4 gaps, 9–16 wall tiles in total. Build radius ~10. 2–4 routes tied to gaps, one possibly dormant. Contested outer resource nodes and terrain features | §7 | 04-buildings.md, 03-resources-economy.md |
+| 11 | One weighted flow field plus a wall-seeker variant. **Live path-line preview** | §5.2 | 04-buildings.md, 06-enemies.md |
+| 12 | **Tactical zoom at half speed, minimap, breach alerts** | §4.6, §8 | 05-hero-control.md |
+| 13 | **Every battle is at night.** "Clear Sky" (the star is up, −15% tower range) is a modifier. Day, night and dawn lighting presets; **the star is the key light on Clear Sky nights** (other nights use dim moonlight) | §4.3 | 07-waves.md, 11-art-direction.md |
+| 14 | Modifiers: Clear Sky, Hollow Fog, Siege, Calm. There is no Rain. "Overcast" just means no modifier. The MVP ships Clear Sky only (it is one card field and the game's central image); the other three arrive in S4 | §6.6 | 07-waves.md |
+| 15 | **Fort Ledger** built from a run event log. The last 20 runs and all wins are kept in localStorage, plus a **frontier record** (one row per fort). **Rolling invasion:** each run is a new, procedurally named fort; the front advances one site per run, win or lose, and never changes enemy power. **Dispatches:** each victory sends one to the capital archive, carrying a player-chosen *lesson* (knowledge tiers Rumour → Observed → Understood: information and counter-item pool unlocks, never stats) and a lore fragment. Defeats send nothing. The "what killed you" screen reads the same log | §6.7 | 10-narrative-and-theme.md, 08-boons-events.md, 01-core-loop.md |
+| 16 | **The Watch** ascension ladder (difficulty levels). It ships after 1.0; the hooks are in from S4. It also moves the star marker on the frontier map and gates 10 lore letters | §6.2, §14 | 08-boons-events.md, 10-narrative-and-theme.md |
+| 17 | The whisper stops when the camera pans north. Whisper and music intensity follow the number of living Listeners. Sapper hum. Birds stop before the horn | §9 | 10-narrative-and-theme.md, 11-art-direction.md |
+| 18 | Peak enemies ~60 in normal runs and ~150 in Endless/Watch. **The perf target stays at 300** as headroom | §1 | 06-enemies.md, 07-waves.md |
+| 19 | The MVP proves hero + fort, placement and drafting, so it includes a small boon/blueprint draft and the threat draft | §14 | 01-core-loop.md |
+| 20 | Meta progression: milestones unlock content; renown buys pool variety and charters; dispatch lessons unlock information and counter items; meta adds 0% stats | §6.2 | 08-boons-events.md |
+| 21 | **Names and premise:** late-antique frontier of the province of Tomistan against a migrating goblin/orc horde with Gothic-style names. Warlord **Gaisawulfs the Unsleeping**; **Haimareiks, the Wagon King**; enemy display names per the narrative doc. Display names are data; internal design keys stay stable | data only | 10-narrative-and-theme.md |
 
 ---
 
@@ -104,7 +104,7 @@ WebGL2 is required. Without it the game shows a plain message.
 
 `vite.config.js`: `base: '/defend-tomistan/'`, `build.target: 'es2022'`, manual chunks `three`, `game`, `ui`.
 
-**Tests** (doc 09 said none; we reverse that for pure logic only, at ~10% of engineering time):
+**Tests** cover pure logic only, at ~10% of engineering time:
 
 - **Golden replays** compare final state hashes; balance changes update them on purpose.
 - **Mapgen property tests** run over 500 seeds (§7.2).
@@ -234,7 +234,11 @@ tools/     sim-cli.js, balance/, assets/, perf/          tests/  core sim data m
 | `input` / `ui` | `core`, `sim/commands` types, `render/picking` / `app/store` | sim systems, three (ui) |
 | `app` | all of the above | `debug` (registers itself via a hook) |
 
-This resolves digest §12 #36: render **may read data**. What is enforced is *who may write*: only the sim, and only through commands.
+Render **may read data and sim state**. What is enforced is *who may write*: only the sim, and only through commands.
+
+### 3.7 Conventions
+
+1 world unit = 1 tile. The sim is 2D (`x`,`y` → render `x`,`z`). Data is authored in seconds and converted to ticks at load. Runtime ids are dense integers. Hot loops use no closures or per-iteration destructuring.
 
 ---
 
@@ -250,7 +254,7 @@ One `WebGLRenderer`, one scene, one perspective camera with a low FOV (~30–35�
 
 - **Rows are variants:** base, Human/Elf/Dwarf tints, elite, colourblind-safe team colours, and two rows reserved for the art direction. A per-instance `iRow` attribute lets one draw call mix goblins, elites and faction units.
 - **Alpha stores emissive strength:** Pale eyes, the star, Pale Gift and epic glow, runes and the keep lamp stay lit at night at no cost.
-- **Theme rule:** pale white appears only on the star, enemy eyes and Pale glow. Its palette index is on an allowlist, and a unit test fails any other recipe that uses it.
+- **Theme rule:** pale white appears only on the star, enemy eyes and Pale glow. Its palette index is on an allowlist, and a unit test fails any other recipe that uses it. The keep carving is either allowlisted or uses off-white.
 - Palette `colorSpace` and `outputColorSpace` are sRGB. The final blit must include `<colorspace_fragment>`, or colours wash out.
 
 ### 4.2 Materials (four)
@@ -273,7 +277,7 @@ There is exactly one `DirectionalLight` (the key) and one `HemisphereLight`. The
 | **Day** | DAY (building) | Warm, high sun; star faint |
 | **Night** ("Overcast", default battle) | every NIGHT | Dim, cool moonlight through cloud. It is tuned for readability first (an S1 playtest question) |
 | **Clear Sky** | NIGHT with that modifier | **The star is the key light**: the directional light sits at the star's fixed northern position, cold and low. Shadows and rim light fall south, away from the star, which feels wrong without the player knowing why. Banners stop moving |
-| **Hollow Fog** | NIGHT with that modifier | Night key, dense fog scrolled against the wind (§16) |
+| **Hollow Fog** | NIGHT with that modifier | Night key, dense fog: density from a noise texture scrolled at `−uWind` while foliage sways at `+uWind`, so the fog moves against the wind |
 | **Dawn** | DAWN | Low warm light from the east; the star is still visible |
 
 - Transitions are 1–2 s uniform lerps, plus **one** shadow re-render at the end if the optional shadow map is on.
@@ -323,7 +327,7 @@ That totals **~48 draws**, plus 0–2 for a dirty shadow pass if the optional ma
 
 ### 5.1 Grid: layered typed arrays
 
-The grid is **parallel layers**, one typed array per concern (resolving digest §12 #36's "a tile stores one value"):
+The grid is **parallel layers**, one typed array per concern, rather than one value per tile:
 
 ```js
 // sim/grid.js, i = y * W + x, W = H = 48 by default (cheap up to 96²)
@@ -356,7 +360,7 @@ version: number          // bumped on structural change → fields dirty
 | `gap[k]` (≤ 4) | gap k | breach cost | wolf riders: a gap other than their group's, then `keep` |
 | `economy` | outer-node buildings, outposts | breach cost | raider templates |
 
-- **"Weakest wall near my route" emerges** (digest §12 #16). Breach cost = `ceil(HP / REF_DPS) × MOVE_COST_PER_SECOND`, so enemies take an open gap if one exists, and otherwise the least total effort. Doc 06's "nearest wall/soldier" is the local aggro override (§5.3). Rubble is passable: a fallen wall is a hole.
+- **"Weakest wall near my route" emerges** from the global field. Breach cost = `ceil(HP / REF_DPS) × MOVE_COST_PER_SECOND`, so enemies take an open gap if one exists, and otherwise the least total effort. The "nearest wall/soldier" targeting in 06-enemies.md is the local aggro override (§5.3). Rubble is passable: a fallen wall is a hole.
 - **Recompute policy:**
   - **DAY:** each placement recomputes `keep` and `wallSeeker` **in the same tick** (≤ 0.4 ms), so path lines update live. Other fields recompute at the horn.
   - **NIGHT:** a field is dirty when `grid.version` changes or a structure crosses a 10% HP bucket. Dirty fields recompute next tick, **at most 2 per tick**, round-robin.
@@ -384,7 +388,7 @@ export function computeField(f, grid, goalMask, costFn) {
 }
 ```
 
-**Live path-line preview** (02 §4.3, MUST). `sim/pathLines.js` traces `dir` from each active route's spawn to the keep, with ≤ ~150 integer steps and no allocation.
+**Live path-line preview** (see 04-buildings.md). `sim/pathLines.js` traces `dir` from each active route's spawn to the keep, with ≤ ~150 integer steps and no allocation.
 
 - A fainter `wallSeeker` line is added when the next night has sappers or brutes.
 - The first structure tile on each line is marked as the **predicted breach point**.
@@ -421,19 +425,20 @@ final = max(minDamage, raw − armorFlat) × target.damageTakenMul
 ### 5.5 Hero, workers, soldiers
 
 - **Hero movement:** WASD moves the hero directly with circle-vs-tile collision and overrides click-to-move at once. Click-to-move uses **A\*** (octile heuristic, preallocated, ≤ 2,304 expansions, string-pulled). A* is used only for this and for worker walk paths.
-- **Hero jobs** (02 §2.2) are sim features:
-  - **`operate`** snaps the hero to a hero-operated structure (the ballista blueprint first; an oil cauldron or portcullis lever later uses the same mechanism). The aim drives the structure; WASD exits. This replaces doc 04's tower manning.
+- **Hero jobs** (see 05-hero-control.md) are sim features:
+  - **`operate`** snaps the hero to a hero-operated structure (the ballista blueprint first; an oil cauldron or portcullis lever later uses the same mechanism). The aim drives the structure; WASD exits. Ordinary towers are never manned.
   - **`channelRepair`** restores HP per second to an adjacent damaged structure while held.
-  - **Pickups:** elite chests and boss drops must be walked over during the night. Other loot auto-collects at dawn (digest §12 #17).
+  - **Pickups:** elite chests and boss drops must be walked over during the night. Other loot auto-collects at dawn.
   - **Revival** takes 15 s + 2 s per night, capped at 35 s (data). Abilities use cooldowns only.
 - **Workers** are visible units that walk, flee and die, with **no micromanagement**. At placement, the horn and dawn, `economy.js` auto-assigns them to buildings whose `toggleWork` is on, in a data priority order. Each worker's walk path is a cached A* path. At the horn, workers at outer buildings stay exposed (that is the outer-node risk); the rest go to the keep via the friendly `toKeep` field. Income is per night from staffed buildings.
-- **Population:** houses cap workers and barracks levels cap soldiers (digest §12 #27). **There is no food and no upkeep.**
+- **Population:** houses cap workers and barracks levels cap soldiers. **There is no food and no upkeep.**
 - **Soldiers** use friendly fields: `toKeep`, `toHero` (2 Hz while following) and `hold`.
 
 ### 5.6 Towers, traps, structure states, alerts
 
-- **Towers auto-fire, with no manning** (digest §12 #26, #38). They retarget at 10 Hz, staggered. The policy comes from data: `first` (lowest `keep` distance), `nearest`, `strongest`, `lowestHp`. Range goes through the stat pipeline: Clear Sky −15%, Hollow Fog −20%, high ground +2.
-- **Traps** are tile triggers checked when a unit changes tile. Traps hit sappers (digest §12 #19). Re-arming is a rule.
+- **Towers auto-fire, with no manning.** They retarget at 10 Hz, staggered. The policy comes from data: `first` (lowest `keep` distance), `nearest`, `strongest`, `lowestHp`. Range goes through the stat pipeline: Clear Sky −15%, Hollow Fog −20%, high ground +2.
+- **Traps** are tile triggers checked when a unit changes tile. Traps hit sappers. Re-arming is a rule.
+- **Fortify vs sappers:** a fortified structure gets `damageTakenMul = 0` against sapper blasts for its duration (8 s, data); the sapper still explodes and dies.
 - **Structure states:** `INTACT → DAMAGED → RUBBLE` (HP 0).
   - Rubble keeps its id and footprint, so `rebuild` knows the cost (50%, data) and the Ledger knows what fell where.
   - Rubble does not block movement, and a fallen income building produces nothing that night.
@@ -468,7 +473,7 @@ NIGHT → DEFEAT (keep HP 0, Last Stand spent)  ;  final NIGHT cleared → VICTO
 ```
 
 - `DAY`, `NIGHT`, `DAWN` and `MERCHANT` are **sim state**. `MENU` and `LEDGER` belong to `app`. Each phase pairs with a presentation controller (camera rig, lighting preset, panels, music).
-- **DAY and DAWN are untimed.** The only clock in a run is NIGHT's spawn window. Construction is instant. The night starts with **Sound the Horn** (an optional confirm if workers are outside or gold is unspent). There is no build timer, so there is nothing to pause behind panels (digest §12 #36). Pause works in every phase.
+- **DAY and DAWN are untimed.** The only clock in a run is NIGHT's spawn window. Construction is instant. The night starts with **Sound the Horn** (an optional confirm if workers are outside or gold is unspent). There is no build timer, so there is nothing to pause behind panels. Pause works in every phase.
 - Night 1 has one fixed teaching threat. From DAWN 1 on, the next night is chosen from two threat cards.
 - **DAWN resolution** (deterministic, in order):
   1. Income from staffed, non-rubble buildings; auto-collect loot.
@@ -493,7 +498,7 @@ NIGHT → DEFEAT (keep HP 0, Last Stand spent)  ;  final NIGHT cleared → VICTO
 
 A run is created from `(seed, faction, hero, charter, poolUnlocks, watchLevel, assist, biomeBand, dataVersion)`. `biomeBand` comes from the front position (Daily runs fix it by data). Knowledge tiers are presentation inputs only, except where an *Understood* lesson adds an item to `poolUnlocks`.
 
-- **Meta never adds stats** (02 §6.4). Milestones unlock factions and heroes. Renown unlocks *items into the draft pools* (boons, blueprints, map features, event cards), so a new player's smaller, curated pool is just a different `poolUnlocks`.
+- **Meta never adds stats** (see 08-boons-events.md). Milestones unlock factions and heroes. Renown unlocks *items into the draft pools* (boons, blueprints, map features, event cards), so a new player's smaller, curated pool is just a different `poolUnlocks`.
 - **Charters** (sidegrade loadouts), **Watch levels** and **Assist** (keep HP ×2, no renown) are **modifier sources** at run start, in the same pipeline as boons. The Watch level also drives render parameters (star size, tree tilt, keep carvings).
 
 ### 6.3 Data tables and validation
@@ -501,11 +506,11 @@ A run is created from `(seed, faction, hero, charter, poolUnlocks, watchLevel, a
 - Tables are **frozen JS modules containing data only**. A lint rule bans functions except in the mesh recipes.
 - Schemas use an in-house ~150-line validator (`obj`, `arr`, `num`, `int`, `enumOf`, `ref('enemies')`, `optional`, `oneOf`), which is cheaper than zod.
 - Boot resolves every reference: template → enemy, boon → op, blueprint → building, Pale cost → effect, night → debut. **On failure the game stops with a plain message naming the table, the entry and the field.** CI runs the same check.
-- **Routes are slots tied to gaps, not compass directions** (digest §12 #13). Each route is tagged `short`, `long` or `narrow`. Templates and cards ask for `routes: ['short']` or `count: 2`. The UI names the actual side.
+- **Routes are slots tied to gaps, not compass directions.** Each route is tagged `short`, `long` or `narrow`. Templates and cards ask for `routes: ['short']` or `count: 2`. The UI names the actual side.
 
 ### 6.4 The effect system
 
-**Everything that changes numbers or rules goes through one pipeline:** boons, blueprints, Pale costs, hero passives, faction mechanics, modifiers, threat rewards, per-night enemy scaling (+8% HP, +4% damage per night), charters, Watch levels and Assist. That means one inspector and one place for caps (digest §12 #9; any % bonus caps at +50% per stat). **The cuts in §0 remove sources and content, not pipeline features.** If something returns later, it is data.
+**Everything that changes numbers or rules goes through one pipeline:** boons, blueprints, Pale costs, hero passives, faction mechanics, modifiers, threat rewards, per-night enemy scaling (+8% HP, +4% damage per night), charters, Watch levels and Assist. That means one inspector and one place for caps (any % bonus caps at +50% per stat, applied at resolution). **The exclusions in §0 remove sources and content, not pipeline features.** If something returns later, it is data.
 
 **Four effect kinds:**
 
@@ -555,8 +560,8 @@ export function dispatch(world, ev, ctx) {
 
 ### 6.5 Drafts: boons, blueprints, Pale Gifts
 
-- **One draft per dawn.** `nights.js` sets its kind: boon on odd nights, blueprint on even, Rare+ boon after a boss, none after the final night. That is ~9 picks per run (digest §12 #10, #28).
-- **Offers** are 3 cards from the `drafts` stream. Weight = rarity × 2 if a tag is already held × an unseen bonus × faction soft weights (Elves lean toward Pale Gifts, 03 §5).
+- **One draft per dawn.** `nights.js` sets its kind: boon on odd nights, blueprint on even, Rare+ boon after a boss, none after the final night. That is ~9 picks per run.
+- **Offers** are 3 cards from the `drafts` stream. Weight = rarity × 2 if a tag is already held × an unseen bonus × faction soft weights (Elves lean toward Pale Gifts; see 02-factions.md).
 - **Constraints** (data-driven and tested):
   - Items are unique per run, with no duplicates.
   - A card may be a **Tier II** upgrade of an owned boon (once per boon).
@@ -566,7 +571,7 @@ export function dispatch(world, ev, ctx) {
 - Runs start with a **core kit**: palisade/stone wall, gate, tower, spike trap, lumber camp, quarry, market, house, barracks. Blueprints add to it.
 - **Pale Gifts** have `pale: true` and a `cost` list. Costs are ordinary sources tagged `pale`, so the card shows them in a separate block, tooltips explain them, and the runLog records the choice. A data rule can add a Pale Gift as an optional fourth card. Watch levels can make epics appear only as Pale Gifts.
 - **Rerolls** are a run resource granted by threat rewards.
-- **Card text** is generated from effects (`"+{mul%} {stat} for {tags}"`) with an override. Rules text and italic flavour are kept separate (03 §6).
+- **Card text** is generated from effects (`"+{mul%} {stat} for {tags}"`) with an override. Rules text and italic flavour are kept separate (style rules in 10-narrative-and-theme.md).
 
 ### 6.6 Threat draft and the budget wave generator
 
@@ -595,11 +600,11 @@ export function dispatch(world, ev, ctx) {
 4. Mark elites (1 per night from night 6, more with the Watch) and the hidden group.
 5. Emit a **spawn plan** `[(tickOffset, route, archetype, count, group, elite, hidden)]` over the spawn window, with jitter from the `waves` stream.
 
-The card shows its routes (path lines), composition icons × counts, modifier and reward. **The chosen plan is exactly what spawns**, so the preview is the truth (02 §5.2).
+The card shows its routes (path lines), composition icons × counts, modifier and reward. **The chosen plan is exactly what spawns**, so the preview is the truth.
 
 **The NIGHT director** pops the plan by tick. `maxConcurrentEnemies` (data: ~80 normal, 150 Endless) **queues** spawns over the cap, so nothing is dropped and frames hold.
 
-**Event cards:** a merchant card puts the run into `MERCHANT` instead of a fight (stock from the card's stream, doc 08 prices). Other event cards are half-budget raids with an attached choice. This replaces the 25% event roll (digest §12 #21–22) and makes merchant visits reliable (03 §3d).
+**Event cards:** a merchant card puts the run into `MERCHANT` instead of a fight (stock from the card's stream; stock and prices in 07-waves.md). Other event cards are half-budget raids with an attached choice. There is no random event roll: events happen only when the player picks an event card, so merchant visits are reliable.
 
 The same generator serves Daily, **Endless** (after the final night: budget +15% per night and a stacking modifier every 2 nights), the Watch and the balance runner.
 
@@ -611,8 +616,8 @@ The same generator serves Daily, **Endless** (after the final night: budget +15%
   - `keepDamage`, aggregated per night × archetype × gap.
 
   It is sim state, so **a replay reproduces the Ledger.**
-- **"What killed you"** (02 §8) shows a per-night breach timeline and the top keep-damage sources, both read from `runLog`.
-- **Ledger text** (`meta/ledger.js`, presentation side) picks 4–6 sentences from `data/ledger.js` templates (MVP ~10, later ~40) by priority (first, worst and last events win). It fills names in the faction voice and adds one defeat or victory line by cause. The result is a ~1–2 KB record: `{year, site, fortName, seed, date, faction, hero, nights, cause, text, facts}`. Held forts get a sealed page; fallen forts a "recovered" variant (NARRATIVE-DIRECTION §8).
+- **"What killed you"** (see 01-core-loop.md) shows a per-night breach timeline and the top keep-damage sources, both read from `runLog`.
+- **Ledger text** (`meta/ledger.js`, presentation side) picks 4–6 sentences from `data/ledger.js` templates (MVP ~10, later ~40) by priority (first, worst and last events win). It fills names in the faction voice and adds one defeat or victory line by cause. The result is a ~1–2 KB record: `{year, site, fortName, seed, date, faction, hero, nights, cause, text, facts}`. Held forts get a sealed page; fallen forts a "recovered" variant (see 10-narrative-and-theme.md).
 - **Frontier map (the Tide):** `meta.front = {year, site}` (site 1–12 per Crossing). It advances by one when a run ends, **win or lose**, and never changes enemy power; it only selects the biome band and flavour. The **frontier record** keeps one row per fort `{year, site, fortName, faction, commander, nights, outcome, cause}` (~60 bytes, capped at 1,000). Fort names are presentation-only: `fortName(year, site)` hashes into data tables (type by band, invented roots, suffixes, a deny-list), never touching sim streams. Daily runs leave no row on the map.
 - **Dispatch archive (`dt.archive`, ≤ ~40 KB):** on VICTORY only, `meta/dispatch` composes `{n, year, site, fortName, date, faction, commander, lessonId, loreId, facts}` (~150 bytes; the text is regenerated from data, never stored). The victory screen offers **1 of up to 3 lessons** drawn from enemy types, bosses (only if killed) and conditions present in the `runLog`; the lore index advances automatically. Replies are keyed by dispatch count and flagged as seen.
 - **Knowledge tiers:** `meta.knowledge = {[enemyOrConditionId]: 0|1|2}` (Rumour, Observed, Understood). The UI reads tiers for tooltip numbers, counter tags on threat cards, "?"-group silhouettes and Latin/true boss names. A lesson that reaches *Understood* may add one item id to `poolUnlocks`. **No tier changes a number in the sim**, and the full threat preview never depends on tiers.
@@ -622,7 +627,7 @@ The same generator serves Daily, **Endless** (after the final night: budget +15%
 
 ## 7. Procedural map generation
 
-The generator uses the `map` stream only. It is **integer-only** (stable across engines for Daily seeds), runs under 50 ms, and never retries visibly. It implements 02 §4.2: every map is a different puzzle.
+The generator uses the `map` stream only. It is **integer-only** (stable across engines for Daily seeds), runs under 50 ms, and never retries visibly. It implements the map rules in 04-buildings.md: every map is a different puzzle.
 
 ### 7.1 Pipeline
 
@@ -631,7 +636,7 @@ The generator uses the `map` stream only. It is **integer-only** (stable across 
 3. **Routes:** 2–4, one per gap. Each spawn sits on the edge in its gap's direction. The corridor comes from running the flow-field Dijkstra over an integer value-noise cost field from the gap mouth, then walking its gradient from the spawn. This reuses §5.2's code; there is no separate pathfinder. Route characters are `short`, `long` (an open killing field) and `narrow`. One route may be **dormant**: it opens on a data-defined night and is shown from night 1.
 4. **Terrain fill outside:** forest density rises toward the edges, plus rock clusters and open fields along long routes. The plateau stays open and corridors are masked.
 5. **Features:** 2–3 per map (MVP 2) from a data pool of ~8, each with placement rules: a ford where a route crosses water, high ground by a gap, a destructible bridge choke, ruins in or near a gap.
-6. **Resource nodes:** safe inner nodes (doc 03's distance bands), plus **contested outer nodes**. At least one rich node (the "best quarry") lies outside the barrier, 4–8 tiles beyond a gap and reachable by the `economy` field. The player chooses: extend the walls, build an outpost, or accept raids.
+6. **Resource nodes:** safe inner nodes (distance bands in 03-resources-economy.md), plus **contested outer nodes**. At least one rich node (the "best quarry") lies outside the barrier, 4–8 tiles beyond a gap and reachable by the `economy` field. The player chooses: extend the walls, build an outpost, or accept raids.
 7. **Decoration** uses a separate seed, so art changes never change gameplay maps. It includes prop variants and **edge trees tilted north**, scaled by the Watch level.
 
 ### 7.2 Validation
@@ -640,8 +645,8 @@ The generator uses the `map` stream only. It is **integer-only** (stable across 
 - **Closability:** all gap tiles are buildable and inside the radius, and their total is 9–16. With every gap walled, the keep is reachable **only** at breach cost.
 - The outer node is in its band and reachable. Inner resources are within their fairness bands. Features follow their rules, and the dormant route is valid.
 - On failure, retry with sub-seeds up to 8 times, then fall back to a hand-authored template. A 500-seed property test keeps failures < 1%.
-- The first run uses a fixed teaching seed: 1 route on nights 1–2 and pre-marked gaps (02 §8).
-- **Biomes later** are mapgen data profiles (noise, barrier materials, feature pool, palette row, props). The front's band selects the profile (NARRATIVE-DIRECTION §4.2). Ruins of fallen forts become a later decoration feature fed by the frontier record.
+- The first run uses a fixed teaching seed: 1 route on nights 1–2 and pre-marked gaps (onboarding in 01-core-loop.md).
+- **Biomes later** are mapgen data profiles (noise, barrier materials, feature pool, palette row, props). The front's band selects the profile (see 10-narrative-and-theme.md). Ruins of fallen forts become a later decoration feature fed by the frontier record.
 
 ---
 
@@ -664,7 +669,7 @@ The generator uses the `map` stream only. It is **integer-only** (stable across 
   - UI scale 75–150%;
   - colourblind-safe team, rarity and danger colours, plus shapes and labels (Pale Gifts get a distinct frame);
   - shake and flash sliders and `prefers-reduced-motion`;
-  - keyboard-navigable panels and real DOM text from a `strings` table (i18n-ready, written to 03 §6's style rules).
+  - keyboard-navigable panels and real DOM text from a `strings` table (i18n-ready, written to the style rules in 10-narrative-and-theme.md).
 
 ---
 
@@ -678,7 +683,7 @@ The generator uses the `map` stream only. It is **integer-only** (stable across 
   - A **crowd bed** follows the number of nearby enemies.
   - A master limiter.
 - **Music:** synced stems (day calm, night percussion, night full, boss) crossfade by gain ramps and never restart. They stream via `<audio>`.
-- **Theme cues** (03 §7) are presentation-only and read sim counters:
+- **Theme cues** (see 10-narrative-and-theme.md) are presentation-only and read sim counters:
   - **Birdsong** in DAY. The birds stop one beat before the horn; one bird sings at dawn.
   - **Horn → 1.5 s silence → whisper.** The whisper stops when the **camera pans north**: the camera target moves ≥ N tiles north within a short window, or the north edge enters the view (§4.6). It also stops if the hero faces north.
   - **Listener coupling:** whisper gain and the night music's intensity layer follow the smoothed `aliveCount[listener]`, so the horror becomes target-priority information.
@@ -722,7 +727,7 @@ The generator uses the `map` stream only. It is **integer-only** (stable across 
 
 All of this lives in `src/debug/`, loads only in dev or with `?debug=1` on staging, and is stripped from production.
 
-1. **Overlay** (F1): fps, CPU and GPU ms, `renderer.info`, sim ms per tick, pool counts, event-ring drops, hook-depth hits, heap, and time-to-kill readouts for the starter combat numbers (02 §10 #26).
+1. **Overlay** (F1): fps, CPU and GPU ms, `renderer.info`, sim ms per tick, pool counts, event-ring drops, hook-depth hits, heap, and time-to-kill readouts for the starter combat numbers (05-hero-control.md, 06-enemies.md).
 2. **Visualisers:** grid flags (barriers, gaps, radius, features), every flow field (including `gap[k]` and hover scratch fields), path lines for all fields, breach costs, unit states, tower targets, the current spawn plan on a timeline.
 3. **Cheats:** resources, keep HP, jump to night N (bot-built fort), pick any threat card, clear the night, god-hero, spawn at the cursor, add any boon/blueprint/Pale Gift, toggle rules, set the Watch level.
 4. **Sim speed** x0–x8 and single-step.
@@ -774,7 +779,7 @@ node tools/sim-cli.js --seeds 1000 --faction humans --hero captain \
 
 ## 14. Implementation roadmap (vertical slices)
 
-Assumes one full-time engineer plus a part-time designer/artist. With two engineers, S3–S5 parallelise and save ~30%. Every slice ends with a **deployed, playable build**. **S2 delivers the MVP of 02 §9.**
+Assumes one full-time engineer plus a part-time designer/artist. With two engineers, S3–S5 parallelise and save ~30%. Every slice ends with a **deployed, playable build**. **S2 delivers the MVP** (scope in 01-core-loop.md).
 
 | Slice | Weeks | Goal | Includes | Exit criteria |
 |---|---|---|---|---|
@@ -791,39 +796,17 @@ Total: **~18 weeks to 1.0 for one engineer** (~13 with two), then 2–3 weeks fo
 
 ---
 
-## 15. Deviations from doc 09 (and why)
+## 15. Notable technical choices
 
-| Doc 09 | This plan | Why |
-|---|---|---|
-| Plain JS, no build, no tests | Vite, JSDoc types, Preact; Vitest + golden replays | Caching, debug stripping, typed SoA; determinism makes tests cheap |
-| Plain-object state, no timestep | SoA swarms, fixed 30 Hz sim + interpolation + event ring | Zero GC, replays, speed control |
-| A* per enemy group; walls are blocked tiles | Shared flow fields; structures passable at breach cost; barriers blocked; A* only for hero click-to-move and workers | O(1) per agent; emergent weak points; feeds path lines |
-| Tile "stores one value"; render imports state only | Layered grid; render reads sim and data, writes nothing | Digest §12 #36 |
-| ~50 pooled enemy meshes | Instanced per archetype; ~60 typical, ~150 Endless, 300 perf target | Draw calls are the cost, not meshes |
-| Sun-only shadows, day battles, light flash | Baked vertex AO + blob shadows (optional static shadow map); every battle at night with the star as key light; uniform flash, no runtime lights | Near-zero cost; the central image on screen every night |
-| FPS < 30 → cut effects | Dynamic resolution, then particles; spawns queued, never cut | Smooth and fair |
-| Timed build, construction timers, panels pause the timer | Untimed day, instant construction, Sound the Horn | 02 §2.3 |
-| No mid-run save | Snapshots at DAWN and horn, deleted on load | A closed tab should not end a run |
-| Routes N/E/S/W | Route slots tied to generated gaps | Digest §12 #13 |
-| MVP: 5 buildings, 3 enemies, 10 waves, no boons | 02 §9 MVP: 7 nights, drafts, blueprints, threat cards, 4 enemies, gapped maps, Ledger | The MVP must prove the roguelite, not just the tower defence |
-| Milestones by system; flat file list | Slices S0–S7 with a fun gate; lint-enforced folders | Risk is in the fun |
-
----
-
-## 16. Other tech-relevant inconsistencies resolved
-
-Conventions: 1 world unit = 1 tile. The sim is 2D (`x`,`y` → render `x`,`z`). Data is authored in seconds and converted to ticks at load. Runtime ids are dense integers. Hot loops use no closures or per-iteration destructuring.
-
-| Digest ref | Issue | Resolution |
-|---|---|---|
-| §12 #16 | Weakest vs nearest wall | Global breach-cost field + local aggro override (§5.2–5.3) |
-| §12 #17 | Loot pickup | Auto-collect at dawn; the hero must grab elite chests and boss drops (§5.5) |
-| §12 #9 | Stacking past caps | Caps at resolution; no duplicate boons (§6.4–6.5) |
-| §12 #10–12, #20–22 | Boon count, spawn window, run length, modifiers, event odds | ~9 picks, 20→60 s, 10 nights, four modifiers, events as cards: all data (§6.5–6.6) |
-| §12 #15 | Fortify vs sappers | `damageTakenMul` from sapper blasts = 0 for 8 s; the sapper still explodes |
-| §12 #3, #26, #35–38 | Food, manning cost, hero levels, build-timer pausing | All removed (§5.5, §5.6, §6.1) |
-| §12 #42 | Shadows toward the star | On Clear Sky nights the star is the key light, so shadows fall south, away from it (§4.3) |
-| §12 #42 | Fog against the wind | Fog density from a noise texture scrolled at `−uWind` while foliage sways at `+uWind` |
-| §12 #42 | Whisper "stops when the player turns" | Stops on a camera pan north, or when the hero faces north (§9) |
-| §12 #42 | Pale colour exclusivity | Palette allowlist + unit test; the keep carving is allowlisted or off-white |
-| §12 #43 | "Every night" vs daytime battles | Every battle is at night; Clear Sky is the deep-night modifier (§4.3) |
+| Choice | Why |
+|---|---|
+| Vite, JSDoc types, Preact; Vitest + golden replays | Caching, debug stripping, typed SoA; determinism makes tests cheap |
+| SoA swarms, fixed 30 Hz sim + interpolation + event ring | Zero GC, replays, speed control |
+| Shared flow fields; structures passable at breach cost; barriers blocked; A* only for hero click-to-move and workers | O(1) per agent; emergent weak points; feeds path lines |
+| Layered grid; render reads sim and data, writes nothing | One array per concern; clear write ownership |
+| Instanced per archetype; ~60 typical, ~150 Endless, 300 perf target | Draw calls are the cost, not meshes |
+| Baked vertex AO + blob shadows (optional static shadow map); uniform flash, no runtime lights | Near-zero cost; the star as key light every Clear Sky night |
+| Dynamic resolution, then particles; spawns queued, never cut | Smooth and fair |
+| Snapshots at DAWN and horn, deleted on load | A closed tab should not end a run, and permadeath holds |
+| Route slots tied to generated gaps, not compass directions | Maps differ every run |
+| Slices S0–S7 with a fun gate; lint-enforced folders | Risk is in the fun |
