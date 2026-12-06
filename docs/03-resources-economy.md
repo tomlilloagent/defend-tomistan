@@ -1,197 +1,291 @@
-Section 3 Resources and Economy
+# 03 Resources and Economy
 
-Purpose
-This section expands resources and economy from PLAN.md and Section 2 into a full design. It is docs only. No code is built here. It builds on Section 1, which set the build phase timer, the battle phase, the aftermath and the run arc, and on Section 2, which set the three factions and their faction resources. The economy is what makes the build phase a set of real choices, not a shopping list.
+Purpose: this document defines what the player spends in a run and where it comes from: the three core resources, the faction resources, workers and soldiers as population, income per night, loot and gold values, the rules for upgrades, rebuilding and refunds, and a reference curve that shows the numbers close. Per-building costs, HP and upgrades are in `04-buildings.md`. Renown and other meta currencies are in `08-boons-events.md`.
 
-Design principles
-1. Scarcity with a choice. The player should never have enough of everything at the start of a run. Every build phase should force a choice between defence now and income later.
-2. Visible income. The player should see wood, stone, food and gold arrive, and should see what each worker is doing. Income should not be hidden in a menu.
-3. No idle hoarding. Resources should be spent, not saved for a perfect moment that never comes. Caps, upkeep and the build timer should push the player to spend.
-4. Faction asymmetry. Each faction should feel a different bottleneck. Humans feel stone, Elves feel stone even more, Dwarves feel food. That difference is a big part of replayability.
-5. Recovery is possible. A bad wave should hurt, but it should not end the economy. Repairs are cheap early, loot helps after a fight, and a calm wave can rebuild income.
+---
 
-Core resources at a glance
-There are four core resources, plus one faction resource per faction, plus renown as a meta currency between runs. Renown is covered in Section 1 and is not spent inside a run.
-1. Wood. Used for walls in part, for farms, for lumber camps, for towers in part, for traps in part and for repairs.
-2. Stone. Used for walls in the main, for gates, for towers, for the forge and for repairs.
-3. Food. Used to train units, to feed workers and soldiers each wave, and to buy from the merchant.
-4. Gold. Used to train units, to buy upgrades, to man towers, to buy from the merchant and to pay for boon choices that cost gold.
-5. Faction resource. Morale for Humans, mana for Elves, rune ore for Dwarves. Used for hero abilities, for the unique building and for the special unit. See Section 2 for each faction resource in detail. In flavour, morale is holding against dread, mana is listening without losing yourself, and rune ore is carved from stone that remembers the pale star. Numbers stay as in Section 2. See Section 10 for The Pale.
+## 1. Design principles
 
-Starting resources
-Humans
-Wood 120, stone 100, food 80, gold 50, morale 20. Workers 4, militia 2, farm already built.
-Elves
-Wood 140, stone 60, food 70, gold 50, mana 20. Workers 3, archers 2, grove already built.
-Dwarves
-Wood 80, stone 140, food 60, gold 60, rune ore 20. Workers 3, guards 2, mine already built.
-These starting numbers are tuning starting points. A starting loadout should let the player build one income building and one defence in wave 1, but not both a full wall and a full income set.
+1. **Few currencies, each a decision.** Wood, stone and gold each create a choice the others do not. Anything that is only a delayed tax or a chore is not in the game.
+2. **Scarcity with a choice.** The player never has enough of everything. Every day forces a choice between defence now and income later, and between the safe inner economy and the rich outer node.
+3. **Visible income.** Income arrives at dawn, building by building, on screen. Workers are visible people walking to visible buildings.
+4. **No death spirals.** A bad night hurts, but it does not compound. Damaged structures are repaired free, rubble is rebuilt at half price, and the economy keeps paying. Lasting damage goes to the keep's HP, not to the player's income.
+5. **Spend, don't hoard.** Nothing earned in a run carries out of it. Income is paid once per night, so saving is a choice with a visible cost.
+6. **Faction asymmetry (1.0).** Each faction feels a different bottleneck and has its own resource with its own mechanic.
 
-Workers
-What workers do
-Workers gather from nodes, work in income buildings, repair walls, build new buildings and man towers when ordered. A worker can do one job at a time. Moving a worker to a new job takes a few seconds, so reassigning workers in the middle of a build phase has a cost.
-Worker count and cap
-The player starts with 3 or 4 workers, depending on faction. Houses raise the worker cap by 2 each, up to a cap of 12 workers in a run. New workers can be trained at a house for 40 food and 20 gold, taking 15 seconds. A worker trained in a build phase is ready for the next wave, not at once.
-Worker loss
-Workers can be killed if enemies get inside the fort and reach a farm or a lumber camp. A lost worker is a real loss, because income falls and repairs slow. Workers should flee to the keep when enemies enter, so the player has a chance to save them with the hero. A run should not be lost because one worker died, but losing three workers in one wave should be a serious setback.
-Worker assignment in the build phase
-The build phase timer from Section 1 is 60 to 90 seconds at first, then 45 to 60 seconds later. In that time the player can reassign at most a few workers, place one or two buildings and repair a few walls. That limit is intentional. It makes worker assignment a choice, not a chore.
+---
 
-Wood
-Source
-Forest nodes at the map edge, and lumber camps built near forest. A worker at a lumber camp earns 8 wood per wave, plus 2 wood per wave for each upgrade level. A worker gathering directly from a forest node earns 5 wood per wave, and the node does not run out in a normal run.
-Uses
-Farm 40 wood, lumber camp 30 wood, wall segment 10 wood and 10 stone, tower 40 wood and 40 stone, trap 10 wood, repair of a wall segment 5 wood, repair of a tower 10 wood.
-Scarcity
-Wood is plentiful for Elves, steady for Humans and scarce for Dwarves. Dwarves should feel wood pressure in waves 1 to 4, and should trade gold for wood at the merchant if they need it.
-Tuning rule
-A player who builds a lumber camp in wave 1 should earn back its cost in wood by wave 3, counting the wood spent to build it. If payback takes longer, the camp feels bad. If payback is at once, the camp is too strong.
+## 2. Resources at a glance
 
-Stone
-Source
-Stone nodes on the map, and quarries built near stone. A worker at a quarry earns 6 stone per wave, plus 2 stone per wave for each upgrade level. A worker gathering directly from a stone node earns 4 stone per wave.
-Uses
-Wall segment 10 wood and 10 stone, gate 20 wood and 60 stone, tower 40 wood and 40 stone, forge 60 wood and 100 stone, quarry 40 wood and 20 stone, repair of a wall segment 5 stone, repair of a gate 20 stone.
-Scarcity
-Stone is the main bottleneck for Humans and Elves, and the main strength for Dwarves. Elves should rarely build a full stone wall, and should use living walls instead. Dwarves should build stone walls early and feel rich in stone by wave 5.
-Tuning rule
-A full wall ring of 12 segments costs 120 wood and 120 stone. That should be affordable by wave 3 for Humans and Dwarves, and by wave 5 for Elves, if the player invests in stone. If a full wall is affordable in wave 1, stone is too plentiful. If it is never affordable, stone is too scarce.
+| Resource | Role | Main sources | Main uses |
+|---|---|---|---|
+| **Wood** | Cheap and fast: the building material | Lumber camps | Palisades, towers, income buildings, houses, traps |
+| **Stone** | Durable: the defence material | Quarries | Stone walls, towers, gates, the market |
+| **Gold** | The combat economy | Loot, the market, idle workers, threat rewards | Upgrades, traps, soldiers, hiring workers, blueprints, the merchant |
+| **Faction resource** (1.0) | Drives the faction mechanic | See §6 | See §6 and `02-factions.md` |
 
-Food
-Source
-Farms built on open ground inside the fort, and loot from enemies. A farm with one worker earns 10 food per wave, plus 3 food per wave for each upgrade level. A farm without a worker earns 2 food per wave, so a farm is only useful if a worker is assigned.
-Uses
-Militia 20 food, archer 30 food, spearman 30 food, guard 50 food, knight 60 food, ranger 70 food, new worker 40 food, upkeep 5 food per worker and per soldier per wave.
-Upkeep and starvation
-At the end of each wave, the player pays 5 food for each worker and each soldier. If food runs out, units do not die, but they fight at half damage and move slowly in the next wave, until food is restored. This is a soft penalty, not a hard loss, and it should be clear in the aftermath summary when it happens. The player should never be surprised by starvation.
-Scarcity
-Food is the main bottleneck for Dwarves, because guards are expensive to feed, and the main strength for Humans, because farms are cheap. Elves are in the middle, with cheap archers but expensive rangers.
-Tuning rule
-A player with 4 workers, 2 archers and 1 farm should just about break even on food in waves 1 to 3, if the farm is worked. That forces a choice in wave 4: build a second farm, or train fewer units and rely on towers.
+Not currencies, but tracked alongside them:
 
-Gold
-Source
-Loot from killed enemies, a calm wave bonus, the trade post and the merchant event. A goblin gives 3 gold, an orc gives 6 gold, a brute gives 10 gold, a shaman gives 12 gold and a boss gives 50 gold. These numbers are starting points, and they should scale a little with wave number, so later waves give more gold for harder fights.
-Uses
-Militia 10 gold, archer 20 gold, spearman 20 gold, guard 40 gold, knight 50 gold, ranger 60 gold, new worker 20 gold, tower manning 10 gold per wave, upgrades 30 to 80 gold, merchant items 40 to 120 gold.
-Trade post
-Cost 60 wood and 40 stone. The trade post earns 15 gold per wave, plus 5 gold per wave for each upgrade level. It takes one grid tile inside the fort, and it is the only building that earns gold directly. A trade post is a late game investment, not an early game one, because it pays back in gold only after three or four waves.
-Scarcity
-Gold is scarce early and plentiful late, if the player kills many enemies. A player who clears a wave with no wall damage should earn a small gold bonus, 10 gold, so careful defence is rewarded in gold as well as in morale or mana.
-Tuning rule
-Gold should feel tight in waves 1 to 4, when the player wants units, upgrades and a trade post, and comfortable in waves 7 to 10, when the player wants to spend gold on a boss wave. If gold is tight all run, loot is too low. If gold is plentiful all run, units are too cheap.
+- **Workers:** a visible population that staffs income buildings (§3).
+- **Soldiers:** a capped population trained with gold (§4).
+- **Keep HP:** the run's health bar, persistent across nights (`01-core-loop.md` §8.4).
+- **Rerolls:** a run resource granted by threat-card rewards, spent in the draft (`08-boons-events.md`).
 
-Faction resources in detail
-Morale, Humans
-Earn 5 morale per wave cleared with no wall damage, 5 morale per wave from a shrine, and 2 morale per hero kill with Rally active. Spend morale on Rally 20, Shield Wall 10, and on a temporary repair speed bonus 15. Cap 100. Morale does not carry across runs. See Section 2 for the Human hero and shrine.
-Mana, Elves
-Earn 5 mana per wave from a grove, 2 mana per kill with a magic ability, and 1 mana per second during battle at a slow rate. Spend mana on Volley 25, Entangle 20, Swift Step 10, and on regrowing a living wall 10. Cap 100. Mana does not carry across runs. See Section 2 for the Elf hero and grove.
-Rune ore, Dwarves
-Earn 5 rune ore per wave from a forge, 3 rune ore per orc killed, and 5 rune ore per boss wave cleared. Spend rune ore on Bomb 25, Rune Trap 15, Fortify 20, and on training a runesmith 20. Cap 100. Rune ore does not carry across runs. See Section 2 for the Dwarf hero and forge.
-Design rule for faction resources
-A faction resource should be earned by playing well, not just by waiting. Humans earn morale by defending well, Elves earn mana by killing with magic, Dwarves earn rune ore by killing orcs. That links the resource to the faction fantasy, and it makes the resource feel earned.
+There is **no food and no upkeep**. Workers and soldiers cost nothing per night. Population is limited by houses (workers) and the barracks (soldiers).
 
-Income buildings
-Farm
-Cost 40 wood. Needs open ground inside the fort, one worker, earns 10 food per wave, plus 3 per upgrade level. Upgrade cost 30 wood and 20 gold, max level 3. A farm is the Human best income building, and the Dwarf most needed building.
-Lumber camp
-Cost 30 wood. Needs to be near forest, one worker, earns 8 wood per wave, plus 2 per upgrade level. Upgrade cost 20 wood and 20 gold, max level 3. A lumber camp is the Elf best income building, and the Dwarf most needed building for wood.
-Quarry
-Cost 40 wood and 20 stone. Needs to be near stone, one worker, earns 6 stone per wave, plus 2 per upgrade level. Upgrade cost 30 wood and 20 gold, max level 3. A quarry is the Dwarf best income building, and the Human most needed building for stone.
-Mine
-Cost 50 wood and 30 stone. Dwarf only, needs to be near stone, one worker, earns 5 rune ore per wave, plus 6 stone per wave. Upgrade cost 40 wood and 30 gold, max level 2. A mine is already built for Dwarves at the start, and a second mine is a strong late game choice.
-Trade post
-Cost 60 wood and 40 stone. Needs to be inside the fort, no worker needed, earns 15 gold per wave, plus 5 per upgrade level. Upgrade cost 40 wood and 30 gold, max level 3. A trade post is for all factions, and it is best built in waves 5 to 7, when gold is needed for units and upgrades.
-House
-Cost 50 wood. Raises the worker and soldier cap by 2, and lets the player train a new worker. Upgrade cost 30 wood, max level 2, each level raises the cap by 1 more. A house is not an income building, but it is an economy building, because more workers mean more income.
+### 2.1 Starting resources
 
-Map nodes and placement
-Forest nodes
-At the map edge, usually on two sides of the map. A lumber camp must be within 3 tiles of a forest node to earn full income, and within 5 tiles to earn half income. This forces the player to build near the edge, which is riskier, because enemies come from the edge.
-Stone nodes
-On the map, usually on one or two sides, near a hill or a rock. A quarry or a mine must be within 3 tiles of a stone node to earn full income, and within 5 tiles to earn half income. This forces the player to choose which stone node to use, and which approach route to defend.
-Open ground
-Inside the fort area, for farms and houses. Open ground is plentiful at the start, but it becomes scarce as the fort grows, so the player must choose between a farm and a house, or between a farm and a barracks.
-Depletion
-Nodes do not run out in a normal run, up to wave 10. A node can be damaged by a storm event, reducing its income by half for one wave, but it recovers after that. Depletion is a possible hard mode rule, not a normal rule, because it would make long runs feel punishing without adding a clear choice.
+| Faction | Wood | Stone | Gold | Workers | Soldiers | Scope |
+|---|---|---|---|---|---|---|
+| **Humans** (the Limitanei) | 160 | 60 | 40 | 4 | 2 Militia | MVP |
+| **Elves** (the Treaty Kin) | 190 | 20 | 40 | 4 | 2 core soldiers | 1.0, provisional |
+| **Dwarves** (the Fabricae) | 120 | 120 | 30 | 4 | 2 core soldiers | 1.0, provisional |
 
-Costs at a glance, MVP numbers
-Wall segment: 10 wood, 10 stone.
-Gate: 20 wood, 60 stone.
-Tower: 40 wood, 40 stone.
-Trap, normal: 10 wood, 10 gold.
-Trap, rune: 30 stone, 20 rune ore.
-Farm: 40 wood.
-Lumber camp: 30 wood.
-Quarry: 40 wood, 20 stone.
-Mine, Dwarf: 50 wood, 30 stone.
-Trade post: 60 wood, 40 stone.
-House: 50 wood.
-Barracks: 60 wood, 20 stone.
-Archery range: 50 wood, 20 stone.
-Shrine, Human: 80 wood, 40 stone.
-Grove, Elf: 100 wood, 20 stone.
-Forge, Dwarf: 60 wood, 100 stone.
-Repair, wall segment: 5 wood, 5 stone.
-Repair, gate: 10 wood, 20 stone.
-Repair, tower: 10 wood, 10 stone.
-These numbers are for the MVP with Humans first. Elves and Dwarves use the same core costs, with their faction building and trap costs as above. Tune the numbers after playtesting, not before, and change one number at a time.
+Every run starts with the keep and nothing else built. A starting loadout must let the player close the first gap with palisades, place one tower and start one or two income buildings on day 1, and not much more. Charters (`08-boons-events.md`) change these numbers as sidegrades.
 
-Merchant and trade
-Travelling merchant event
-A random event in aftermath, appearing in about 1 in 4 runs at a wave, not every wave. The merchant sells 3 items, at random, from a list: 20 wood for 30 gold, 20 stone for 30 gold, 20 food for 20 gold, a trap for 40 gold, a unit for 50 gold, or a boon for 80 gold. The player can buy 0, 1 or 2 items, not all 3, so the choice matters. The merchant is a reward for a player who has gold saved, and a help for a player who is short on one resource.
-Selling loot
-Loot from enemies is gold at once, not an item to sell. This keeps the economy simple. A future version could add rare loot items, such as a magic arrow bundle or a rune stone, that the player can sell or use, but that is not in the MVP.
-Trade between resources
-There is no direct trade between wood and stone in the MVP, except through the merchant. This keeps the economy readable. A trade post upgrade in a later version could allow a 2 to 1 trade, such as 20 wood for 10 stone, once per wave.
+---
 
-Scarcity curve by wave
-Waves 1 to 3
-Wood and food are the main pressures. Stone is scarce, gold is very scarce. The player should build one income building and one defence, not both a wall ring and a full income set.
-Waves 4 to 6
-Stone becomes the main pressure for Humans and Elves, food becomes the main pressure for Dwarves. Gold becomes comfortable if the player kills many enemies. The player should have 2 income buildings and a partial wall by now.
-Waves 7 to 9
-Food and gold become the main pressures, as upkeep rises and units cost more. Stone is comfortable for Dwarves, scarce for Elves. The player should have 3 income buildings, a wall ring and at least 1 tower by now.
-Wave 10
-All resources are spent on the boss wave. The player should spend gold on upgrades and traps, not save it, because gold does not carry across runs. A player who saves gold for after the boss has misunderstood the run.
+## 3. Workers
 
-Rewarding economy moments
-1. A lumber camp, farm or quarry that pays back its cost in two or three waves, with a clear income tick in the build phase.
-2. A trade post that starts earning gold every wave, with a visible gold tick.
-3. A wave cleared with no wall damage, giving a gold bonus and morale or mana.
-4. A merchant who sells exactly the resource the player needs, at a fair price.
-5. A boon that boosts income, such as plus 2 wood per wave, or plus 2 food per wave, stacking with buildings.
+### 3.1 What workers do
 
-Challenging economy moments
-1. Choosing between a wall segment and a farm, when both are needed for the next wave.
-2. Choosing between training a unit now, or saving food for upkeep next wave.
-3. Losing a worker to a goblin inside the fort, and losing income for the rest of the run.
-4. A storm event that halves node income for one wave, forcing the player to spend gold at the merchant or to skip a building.
-5. A faction bottleneck that cannot be solved by building more of the same building, such as Dwarf food, Elf stone or Human stone.
+Workers staff income buildings that need them (lumber camps and quarries). One worker per building. There is no direct gathering from nodes, no repair duty, no tower manning and no reassignment timer.
 
-Replayable economy moments
-1. Different maps have different node placements, so the best income building changes each run.
-2. Different factions have different bottlenecks, so the best build changes each run.
-3. Different boons boost different resources, so an economy boon run plays differently from a defence boon run.
-4. Different events, such as a merchant or a storm, change the economy for one wave, and the player must adapt.
-5. Different wave modifiers, such as a calm resource wave, give the player a chance to rebuild income after a hard wave.
+- **Auto-assign.** At each placement, at the horn and at dawn, workers fill buildings whose **work toggle** is on, in a fixed priority order (data). The player never drags a worker.
+- **The toggle** is the one worker decision: switch off an exposed building for a night to keep its worker safe, and lose that night's income from it.
+- **Idle workers** do odd jobs around the fort and earn **2 gold each per night**. No worker is ever worthless.
 
-Balance rules
-1. No resource should be useless in any wave. Wood, stone, food and gold should all be spent in waves 1 to 10.
-2. No income building should pay back in one wave, and none should take more than four waves to pay back. Two to three waves is the target.
-3. Upkeep should be felt, but not punishing. A player with a normal army should spend about 20 to 30 food per wave on upkeep, and should earn about 30 to 40 food per wave with 2 farms.
-4. Gold from loot should be the main gold source, not the trade post. A trade post should be a supplement, not a replacement for fighting well.
-5. Faction resources should cap at 100, and should be earned by playing well, not by waiting. A player who saves faction resource all run should feel that saving was a choice, not a mistake.
+### 3.2 Population
 
-What is not in Section 3
-Buildings in detail, with health, damage and upgrade paths, are in Section 4. Hero abilities in detail beyond costs are in Section 5, with hero control. Enemy loot tables in detail are in Section 6, with enemies. Wave tables in detail are in Section 7, with waves. This section sets the economy, so those later sections can refer back to costs and income rates without repeating them.
+| Rule | Value |
+|---|---|
+| Workers at start | 4 |
+| Worker cap from the keep | 4 |
+| Each house | +2 workers, who move in at once |
+| Maximum | 12 workers (the keep plus 4 houses) |
+| Hiring a replacement worker at the keep | 15 gold, day only, up to the cap |
 
-Open questions for Thomas
-1. Upkeep. Is 5 food per worker and per soldier per wave right, or should upkeep be lower, such as 3 food, to make food less punishing?
-2. Merchant frequency. Is 1 in 4 waves right for the merchant, or should the merchant appear more often, such as every 3 waves?
-3. Node depletion. Should nodes run out after a certain number of waves in a hard mode, or stay unlimited as above?
-4. Selling. Should the player be able to sell a building for half its cost, to recover from a bad placement, or should placement be permanent?
-5. Gold bonus. Is 10 gold for a wave cleared with no wall damage right, or should the bonus be larger, such as 20 gold, to reward careful defence more?
+### 3.3 Exposure and loss
 
-Next section
-Section 4 Buildings. Keep, houses, farms, lumber camps, quarries, mines, trade posts, barracks, archery ranges, walls, gates, towers, traps and faction buildings in detail, with health, costs, upgrade paths and best placement.
+At the horn, workers at inner buildings walk to the keep. **Workers at outer buildings stay at their posts all night.** Raider groups use an economy-seeking path toward outer buildings, so an outer quarry is income with a risk attached. An outpost blueprint can shelter nearby workers (`04-buildings.md`).
+
+A dead worker is a real loss: that building produces nothing until a replacement is hired. Losing one worker is a setback. Losing three in one night is serious, but recoverable for 45 gold.
+
+---
+
+## 4. Soldiers
+
+Soldiers are trained at the barracks with gold, instantly, during the day. They cost nothing after that.
+
+| Rule | Value |
+|---|---|
+| Soldier cap | 6, +2 per barracks level (8 at Level 1, 10 at Level 2) |
+| Barracks per fort | 1 |
+| Militia (Human core melee) | 15 gold |
+| Core ranged soldier (1.0) | 20 gold |
+| Faction special unit (1.0, needs barracks Level 2) | 40 gold |
+
+The faction resource is never a unit cost. Unit stats and faction rosters are in `02-factions.md`. MVP: Militia only.
+
+---
+
+## 5. Wood, stone and gold
+
+### 5.1 Wood
+
+- **Source:** lumber camps beside forest (`04-buildings.md` §5). A staffed lumber camp yields **20 wood per night** (30 at Level 2).
+- **Uses:** almost everything starts with wood. Palisades, towers, lumber camps, quarries, houses, the market, the barracks and most blueprints.
+- **Scarcity:** wood is the early bottleneck. Day 1 and day 2 are a wood budget. By the middle of the run, two or three camps make wood comfortable, and stone becomes the question.
+- **Tuning rule:** a lumber camp built on day 1 has paid for itself by dawn 2 and is pure profit afterwards. If payback takes longer than two nights, camps feel bad. If it happens in one, there is no decision.
+
+### 5.2 Stone
+
+- **Source:** quarries on stone nodes. A staffed quarry on an inner node yields **12 stone per night** (18 at Level 2). A quarry on a **rich outer node** yields **24 stone per night** (36 at Level 2).
+- **Uses:** stone walls (the palisade upgrade), towers, gates, the market and the barracks.
+- **Scarcity:** stone decides when the walls become safe. The inner node alone is slow. The rich outer node doubles or triples stone income, but it sits beyond a gap, its worker stays outside at night, and holding it costs more wall tiles or an outpost.
+- **Tuning rule:** stone walls on every gap tile (9–16 tiles, 90–160 stone) should be reachable around night 6 with both quarries, and only partly reachable by night 9 with the inner quarry alone. If full stone is reachable without the outer node, the outer node is not a decision.
+
+### 5.3 Gold
+
+- **Sources:**
+  1. **Loot** from enemies, collected automatically at dawn (§7).
+  2. **Chests** from Crowned elites and bosses, which the hero must walk over before dawn (§7).
+  3. **The market (1.0; not in the MVP):** 12 gold per night (18 at Level 2), no worker needed.
+  4. **Idle workers:** 2 gold each per night.
+  5. **A clean night:** +10 gold when no structure became rubble and the keep took no damage.
+  6. **Threat-card rewards** and event choices (`07-waves.md`).
+- **Uses:** Level 2 upgrades (§8.1), spike traps, soldiers, replacement workers, blueprint structures, the merchant.
+- **Scarcity:** gold is tight early, when the player wants traps and the first upgrade, and comfortable late if the fort kills well. Gold rewards fighting well; the market is a supplement, never a replacement.
+- **Tuning rule:** loot is the main gold source. Over a 10-night run, loot and chests should be at least half of all gold earned, even for a player who builds the market on day 3.
+
+---
+
+## 6. Faction resources (1.0)
+
+Each faction's resource drives a different mechanic. It never pays for hero abilities (those use cooldowns) and never pays for units. The mechanics are defined in `02-factions.md`. The economy-side numbers are:
+
+| Faction | Resource | How it is earned | What it does |
+|---|---|---|---|
+| **Humans** | **Morale** (a meter, 0–100) | Fills when walls hold and when the hero kills near the walls; drains when a structure becomes rubble | Grants fort-wide tiers at 50 and 100. It is not spent and cannot buy anything |
+| **Elves** | **Mana** (cap 100) | +0.5 per second during the night; +10 per Grove at dawn | Spent in battle to regrow living walls |
+| **Dwarves** | **Rune ore** (cap 100) | +1 per Orc Shieldman or Brute killed; +5 per boss; +3 per staffed quarry per night | Spent at dawn to inscribe runes on specific structures, permanent for the run |
+
+Faction resources reset at the start of every run. The MVP has none of them.
+
+---
+
+## 7. Loot and gold values
+
+All loot is gold. There are no item drops to sell and no resource drops.
+
+### 7.1 Gold per enemy
+
+| Enemy (imperial name) | Gold | Budget cost (`07-waves.md`) |
+|---|---|---|
+| Goblin Raider | 1 | 4 |
+| Goblin Bowman | 1 | 5 |
+| Goblin Sapper | 2 | 8 |
+| Wolf Rider | 2 | 8 |
+| Orc Shieldman | 2 | 10 |
+| Brute | 5 | 25 |
+| Listener | 8 | 20 |
+
+A night pays roughly **0.2 gold per point of budget**. Listeners pay more because the hero must go and get them.
+
+### 7.2 Chests (hero pickup)
+
+| Source | Chest | Notes |
+|---|---|---|
+| **Crowned elite** (any type) | 20 gold, plus its normal loot | 1 per night from night 6 (MVP: from night 5) |
+| **Haimareiks, the Wagon King** | 30 gold | The dawn after him also brings a Rare+ boon draft |
+| **Gaisawulfs the Unsleeping** | 100 gold | Matters only if the player continues into Endless |
+
+A chest drops where its carrier died and lasts until dawn. If the hero has not walked over it by then, it is lost. Every other kind of loot collects itself at dawn, so the hero is never sent on chores after a fight.
+
+### 7.3 Expected loot by night
+
+These follow from the night budgets in `07-waves.md` and are used to check the reference curve (§9). Card multipliers move them up or down.
+
+| Night | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Base budget | 30 | 50 | 75 | 100 | 110 + boss | 160 | 200 | 250 | 300 | 260 + boss |
+| Loot (approx. gold) | 7 | 11 | 16 | 22 | 24 + 30 chest | 35 + 20 chest | 44 + 20 | 55 + 20 | 66 + 20 | 57 + 100 |
+
+---
+
+## 8. The cost model
+
+### 8.1 Upgrades
+
+- Most structures have **one upgrade, to Level 2**.
+- **Level 2 costs gold** equal to half the structure's base wood plus stone, rounded down to the nearest 5. (A tower at 35 wood and 20 stone has a Level 2 cost of 25 gold.)
+- **Level 2 gives +50% to the structure's main number:** damage for a tower, yield for an income building, HP for a gate.
+- **The palisade to stone wall upgrade is the exception:** it costs 10 stone, and it changes the wall's kind (more HP, not climbable), not its level.
+- Exact Level 2 costs and effects per structure are in `04-buildings.md`.
+
+### 8.2 Repair and rubble
+
+- **Damaged structures are repaired free at dawn.** There is no repair cost and no repair queue.
+- **Rubble** (a structure at 0 HP) stays on its tile, passable to enemies, until rebuilt. **Rebuilding costs 50% of the structure's base cost**, in the same resources, rounded up. A rebuilt structure comes back at Level 1; a rebuilt stone wall comes back as a stone wall.
+- **During the night**, only the hero's channelled repair restores HP, and it costs nothing (`05-hero-control.md`).
+
+### 8.3 Undo and demolish
+
+- **Undo:** any structure placed or upgraded this day can be removed before the horn for a **full refund**. The untimed day is for planning, so a misclick costs nothing.
+- **Demolish:** any older structure can be removed during the day for a **50% refund** of what was paid for it. Bad placements are fixable, at a price.
+- Rubble can be cleared for free.
+
+### 8.4 Value model (for pricing, not shown to the player)
+
+For pricing merchant goods, threat rewards and blueprint costs, the designers count:
+
+| | Value |
+|---|---|
+| 1 wood | 1 |
+| 1 stone | 1.5 |
+| 1 gold | 2 |
+
+The merchant sells at about 1.5× value, and buys nothing. There is no other way to turn one resource into another. Merchant stock and prices are in `07-waves.md`.
+
+### 8.5 Threat-card gold rewards
+
+A threat card that rewards gold pays about **15% of that night's base budget**, rounded to the nearest 5 (15 gold on night 4, 45 gold on night 9), scaled up for harder cards. Card rules are in `07-waves.md`.
+
+---
+
+## 9. Reference curve (1.0, Humans)
+
+This is the arithmetic check. It follows one reasonable Human run on a map with **3 gaps and 12 wall tiles**, a reference player who claims the rich outer node on day 3 and keeps its worker on, and average loot. Costs come from `04-buildings.md`.
+
+| Day | Builds that day | Income at the following dawn (wood / stone / gold, incl. loot) |
+|---|---|---|
+| 1 | 3 palisades (first gap), 1 tower, 1 lumber camp, 1 spike trap | 20 / 0 / 13 |
+| 2 | 2nd lumber camp, 3 palisades (second gap) | 40 / 0 / 15 |
+| 3 | Inner quarry, outer quarry | 40 / 36 / 16 |
+| 4 | 6 palisades (third gap; every gap closed), 1 trap | 40 / 36 / 22 |
+| 5 | House, 3rd lumber camp, 1 trap | 60 / 36 / 56 |
+| 6 | 4 stone upgrades, 2nd tower, two camps to Level 2 | 80 / 36 / 57 |
+| 7 | 4 stone upgrades, ballista (blueprint), 1 tower to Level 2 | 80 / 36 / 66 |
+| 8 | 4 stone upgrades (all 12 tiles stone), gate, fire tower (blueprint), 2 traps | 80 / 36 / 77 |
+| 9 | 3rd tower, 2 towers to Level 2, 3 traps, 1 rubble rebuild | 80 / 36 / 88 |
+| 10 | 4th tower, 1 tower to Level 2, 2 traps | — |
+
+**Totals over the run:** the starting 160 / 60 / 40, plus about 520 wood, 250 stone and 410 gold of income (elite chests from night 6 included). The fort above uses nearly all of the stone and most of the wood. About 150 gold is left for soldiers, the merchant and re-arming traps. A player who also wants a barracks, a market or a third blueprint structure has to give up a tower, the stone walls on one gap, or the outer quarry. That is the intended pressure: stone is the hard limit, gold is the flexible one.
+
+**Firepower check:** by night 9 the reference fort fields about 100 damage per second (four towers, most at Level 2, plus the hero, the keep and traps), which is what the largest ordinary night needs.
+
+**MVP check (7 nights, 9–12 wall tiles):** the same opening reaches every gap closed by day 4 and every gap stone by about day 7 with both quarries.
+
+---
+
+## 10. Scarcity by phase of the run
+
+| Nights | Main pressure | Where a typical fort stands |
+|---|---|---|
+| **1–3** | Wood. Gold is very tight | First gaps palisaded, 1 tower, 2 camps, quarries going in |
+| **4–6** | Stone (when do the walls go stone?) and the outer node's safety | Every gap closed, the first stone walls, a second tower, the first blueprint built |
+| **7–9** | Gold for upgrades, traps and blueprints; rubble rebuilds | Stone on most gaps, 3–4 towers, Level 2 upgrades, 2 blueprint structures |
+| **10** | Everything | Spend it all. Nothing carries out of the run |
+
+---
+
+## 11. Economy moments
+
+**Rewarding:**
+
+1. A lumber camp that has paid for itself by dawn 2, with its wood arriving on screen.
+2. The rich outer quarry's 24 stone arriving at dawn after a night it was raided and held.
+3. A clean night's +10 gold, on top of loot.
+4. A Crowned elite's chest grabbed under fire.
+
+**Challenging:**
+
+1. A wall segment or a lumber camp, when both are needed on day 1.
+2. Keep the outer quarry staffed for one more night, or switch it off before a raid-heavy card?
+3. Spend gold on traps for the next night, or save it for a tower upgrade?
+4. Take the harder threat card for its gold reward, with keep HP at 600?
+
+**Replayable:**
+
+1. Node placement changes with the map, so the best economy changes with it.
+2. Factions have different bottlenecks: Elves are short of stone, Dwarves of gold and wood.
+3. Blueprints and boons change what gold is for: a ballista run, a trap run, a gold-interest run.
+4. Threat cards and event nights swing the economy one night at a time.
+
+---
+
+## 12. Balance rules
+
+1. **Every resource is spent in every phase of the run.** If gold piles up unspent by night 6, loot is too high or gold sinks are too few.
+2. **Income buildings pay back in 2–3 nights.** Never in one, never in more than four.
+3. **Loot is the main gold source.** The market and idle workers are supplements.
+4. **The outer node is always a decision.** Its yield must beat the inner node by enough to justify the risk, and never by so much that ignoring it is a mistake every time.
+5. **One bad night costs keep HP and some rebuilds, not the economy.** If a single breach regularly costs more than one night's income, rubble costs are too high.
+6. **Change one number at a time** and check it with the headless balance runner (`09-technical-plan.md` §12.1).
+
+---
+
+## Open questions
+
+1. **Idle-worker gold.** Is 2 gold per idle worker enough to make a fourth house worth building, or too much (making houses a gold engine)?
+2. **Outer node yield.** Is 2× the inner node the right gap, or should rich nodes yield 2.5× to make outposts more attractive?
