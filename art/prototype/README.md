@@ -2,7 +2,7 @@
 
 **Pitch:** The fort is a hand-painted tabletop diorama: chunky flat-shaded low-poly, one palette, every colour baked into the vertices, and at night it survives on little pools of lantern light under a single star that should not be there.
 
-Status: **adopted by the owner (2026-12-04).** The binding spec is [`art/ART-DIRECTION.md`](../../ART-DIRECTION.md). This README records how the prototype is built.
+Status: **adopted by the owner (2026-12-04).** The binding spec is [`docs/11-art-direction.md`](../../ART-DIRECTION.md). This README records how the prototype is built.
 
 Files:
 - `index.html`: the prototype. Use `?night=1` or `#night` for an ordinary (moonlit) night, and `?sky=clear` or `#clear` for a Clear Sky night.

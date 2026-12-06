@@ -1,6 +1,6 @@
 # Narrative Direction: Defend Tomistan
 
-Status: **authoritative narrative document**, 2026-12-04. Written after the owner's decisions of the same date (rolling invasion, Fort Ledger, dispatches, late-antique frontier tone, Lantern Diorama art). It supersedes `docs/review/03-narrative-critique.md` where they differ, and `docs/10-cosmic-horror-theme.md` on names and premise. Mechanics live in `docs/tech/TECHNICAL-PLAN.md`. This file only sizes the narrative systems.
+Status: **authoritative narrative document**, 2026-12-04. Written after the owner's decisions of the same date (rolling invasion, Fort Ledger, dispatches, late-antique frontier tone, Lantern Diorama art). It supersedes `docs/review/03-narrative-critique.md` where they differ, and `docs/10-cosmic-horror-theme.md` on names and premise. Mechanics live in `docs/09-technical-plan.md`. This file only sizes the narrative systems.
 
 ---
 

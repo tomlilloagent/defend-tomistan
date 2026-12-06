@@ -1,11 +1,11 @@
 # Art Direction: Lantern Diorama
 
 Status: **Adopted by the owner, 2026-12-04.** This document is binding for all in-game art.
-Inputs: the owner's style choice, the owner's setting direction (the Gothic invasions of the late Roman Empire), the technical plan (`docs/tech/TECHNICAL-PLAN.md`, §1.5 budgets, §4 rendering, §11 assets) and the reference prototype in `art/proposals/01-lantern-diorama/`.
+Inputs: the owner's style choice, the owner's setting direction (the Gothic invasions of the late Roman Empire), the technical plan (`docs/09-technical-plan.md`, §1.5 budgets, §4 rendering, §11 assets) and the reference prototype in `art/prototype/`.
 
 | Day (building) | Night (ordinary, moonlit) | Night (Clear Sky) |
 |---|---|---|
-| ![Day](proposals/01-lantern-diorama/day.png) | ![Night](proposals/01-lantern-diorama/night.png) | ![Clear Sky](proposals/01-lantern-diorama/clear.png) |
+| ![Day](../art/prototype/day.png) | ![Night](../art/prototype/night.png) | ![Clear Sky](../art/prototype/clear.png) |
 
 **The test scene.** A late-Roman castellum on a 24×24 tile board, about 208 goblins, orcs and wolf riders coming up the imperial road from a wagon-laager, 10 soldiers on the wall walk and the hero holding the gate. Measured with `renderer.info` over a full frame in headless software GL: **17 draw calls and 61.5k triangles by day, 20 calls and 62.0k triangles at night.** The budgets are 150 calls and 400k triangles.
 
@@ -222,8 +222,8 @@ Everything is instanced, in the shared material or one of the procedural FX shad
 
 ## 15. Files
 
-- Prototype README: [proposals/01-lantern-diorama/README.md](proposals/01-lantern-diorama/README.md)
-- Prototype: `proposals/01-lantern-diorama/index.html`. Use `?night=1` or `#night` for an ordinary night, and `?sky=clear` or `#clear` for Clear Sky. `night.html` is a copy that sets `window.NIGHT=true`, for screenshots.
+- Prototype README: [art/prototype/README.md](../art/prototype/README.md)
+- Prototype: `art/prototype/index.html`. Use `?night=1` or `#night` for an ordinary night, and `?sky=clear` or `#clear` for Clear Sky. `night.html` is a copy that sets `window.NIGHT=true`, for screenshots.
 - Screenshots: `day.png`, `night.png` and `clear.png` in the same folder. Regenerate them with `node tools/shot.js <html> <png> 4000`, which needs `playwright` and `three@0.187.0`, or `THREE_DIR`.
-- Rendering and asset pipeline: `docs/tech/TECHNICAL-PLAN.md` §4 and §11. Setting and story: the narrative direction referenced there.
+- Rendering and asset pipeline: `docs/09-technical-plan.md` §4 and §11. Setting and story: the narrative direction referenced there.
 - The prototype loads Three.js 0.187.0 from unpkg through an import map. Serve the folder over HTTP rather than opening it with `file://`.

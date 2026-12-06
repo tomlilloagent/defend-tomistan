@@ -11,10 +11,10 @@ The original docs (`PLAN.md`, `docs/01`–`10`) are left untouched as the histor
 | 1 | **This file** | Executive summary, owner decisions, adopted decisions, open questions |
 | 2 | [`00-design-digest.md`](00-design-digest.md) | A faithful ~6k-word digest of all 10 planning docs plus **43 cross-doc inconsistencies**. It's the shared base context for everything else. |
 | 3 | [`02-design-critique.md`](02-design-critique.md) | Game-design critique: core loop, economy, spatial puzzle, enemies and waves, roguelite structure, factions, onboarding, scope, a numbered change list, and a revised run structure with 12 sample boons |
-| 4 | [`03-narrative-critique.md`](03-narrative-critique.md) | Narrative critique: identity, story across runs (Fort Ledger), ludonarrative fit (Pale Gifts, the Watch), naming fixes, voice guide. *Superseded in part by `docs/NARRATIVE-DIRECTION.md`.* |
+| 4 | [`03-narrative-critique.md`](03-narrative-critique.md) | Narrative critique: identity, story across runs (Fort Ledger), ludonarrative fit (Pale Gifts, the Watch), naming fixes, voice guide. *Superseded in part by `docs/10-narrative-and-theme.md`.* |
 | 4b | [`../NARRATIVE-DIRECTION.md`](../NARRATIVE-DIRECTION.md) | **Authoritative narrative direction** (after the owner's decisions): rolling invasion, dispatches to the capital, Gothic horde naming, imperial naming, copy |
 | 5 | [`../tech/TECHNICAL-PLAN.md`](../tech/TECHNICAL-PLAN.md) | **The authoritative engineering plan.** §0 lists the design decisions it assumes, §14 the roadmap, §15 the deviations from doc 09. |
-| 6 | [`../../art/ART-DIRECTION.md`](../../art/ART-DIRECTION.md) | Art-style decision record: 4 prototyped proposals compared side by side, with a recommendation and production rules |
+| 6 | [`../../docs/11-art-direction.md`](../../docs/11-art-direction.md) | Art-style decision record: 4 prototyped proposals compared side by side, with a recommendation and production rules |
 
 (There is no `01-` file: the digest is `00`, and the numbering follows the original sections it reviews.)
 
@@ -49,9 +49,9 @@ The full table is in [`TECHNICAL-PLAN.md`](../tech/TECHNICAL-PLAN.md) §0. **Whe
 | Maps | Seeded, terrain-gapped (9–16 wall tiles in 3–4 gaps), 2–4 routes, validated by flow-field reachability |
 | Battle UX | Tactical zoom at half speed, minimap, breach alerts; the hero has jobs (sapper intercept, channelled repair, elite chests, ballista) |
 | Meta | Renown buys variety (pools, charters), never raw stats; the Watch ladder after 1.0 |
-| Narrative | Rolling invasion across the province of Tomistan, Fort Ledger, dispatches to the capital (lessons + lore, victories only), Gothic horde naming, every battle at night (see `docs/NARRATIVE-DIRECTION.md`) |
+| Narrative | Rolling invasion across the province of Tomistan, Fort Ledger, dispatches to the capital (lessons + lore, victories only), Gothic horde naming, every battle at night (see `docs/10-narrative-and-theme.md`) |
 | Tech | Vite + JS/JSDoc, deterministic 30 Hz sim, SoA units, flow fields, instancing, event ring, commands, Vitest, headless balance runner, GitHub Pages |
-| Art | **Lantern Diorama** with a late-Roman frontier / Gothic horde vocabulary; Pale white reserved for the star, eyes and epic content (see `art/ART-DIRECTION.md`) |
+| Art | **Lantern Diorama** with a late-Roman frontier / Gothic horde vocabulary; Pale white reserved for the star, eyes and epic content (see `docs/11-art-direction.md`) |
 | MVP | Slice S2: 1 faction (Humans), 1 hero, 7 nights, 4 enemies + Haimareiks the Wagon King, ~9 buildings, 12 boons + 3 blueprints, threat draft, simple Ledger |
 
 ### Where the reviews disagree and how it was resolved
@@ -70,8 +70,8 @@ The full table is in [`TECHNICAL-PLAN.md`](../tech/TECHNICAL-PLAN.md) §0. **Whe
 
 These override the reviews wherever they differ.
 
-1. **Art: Lantern Diorama.** The other three proposals were cut. → `art/ART-DIRECTION.md`
-2. **Premise: a rolling invasion.** Each run is a new fort that hasn't yet fallen. → `docs/NARRATIVE-DIRECTION.md` §1, §4
+1. **Art: Lantern Diorama.** The other three proposals were cut. → `docs/11-art-direction.md`
+2. **Premise: a rolling invasion.** Each run is a new fort that hasn't yet fallen. → `docs/10-narrative-and-theme.md` §1, §4
 3. **The Fort Ledger is kept.** → NARRATIVE-DIRECTION §8
 4. **Dispatches:** forts that hold send lessons and lore about the invaders back to the capital. Forts that are overrun send nothing. Lessons give information and sidegrades, never raw stats. → NARRATIVE-DIRECTION §7, TECHNICAL-PLAN §6.7
 5. **Tone: the Gothic invasions of the late Roman Empire.** The defenders are an old empire's frontier; the horde is a migrating Gothic-style people driven south by the Pale. The warlord is **Gaisawulfs the Unsleeping**. → NARRATIVE-DIRECTION §5–6
