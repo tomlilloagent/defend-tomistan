@@ -1,7 +1,6 @@
-# Art Direction: Lantern Diorama
+# Section 11: Art Direction
 
-Status: **Adopted by the owner, 2026-12-04.** This document is binding for all in-game art.
-Inputs: the owner's style choice, the owner's setting direction (the Gothic invasions of the late Roman Empire), the technical plan (`docs/09-technical-plan.md`, §1.5 budgets, §4 rendering, §11 assets) and the reference prototype in `art/prototype/`.
+The game's visual style is **Lantern Diorama**: a hand-painted tabletop fort of flat-shaded low-poly shapes, lit at night by small pools of lantern light under a single star that should not be there. This section is binding for all in-game art. The setting is the late-Roman frontier against a migrating Gothic-style horde (`10-narrative-and-theme.md`). Rendering budgets and the asset pipeline are in `09-technical-plan.md` (§1.5 budgets, §4 rendering, §11 assets). The reference prototype is in `art/prototype/`.
 
 | Day (building) | Night (ordinary, moonlit) | Night (Clear Sky) |
 |---|---|---|
@@ -9,7 +8,7 @@ Inputs: the owner's style choice, the owner's setting direction (the Gothic inva
 
 **The test scene.** A late-Roman castellum on a 24×24 tile board, about 208 goblins, orcs and wolf riders coming up the imperial road from a wagon-laager, 10 soldiers on the wall walk and the hero holding the gate. Measured with `renderer.info` over a full frame in headless software GL: **17 draw calls and 61.5k triangles by day, 20 calls and 62.0k triangles at night.** The budgets are 150 calls and 400k triangles.
 
-**History.** Four styles were prototyped against the same scene: Lantern Diorama, Ink & Parchment, Ember Pixel and Pale Silhouette. All four came in far under budget. The owner chose Lantern Diorama. The other prototypes have been deleted. Two ideas from them live on here: the star as the night key light, and the north of the map draining of colour.
+Two ideas from earlier style tests live on here: the star as the night key light, and the north of the map draining of colour.
 
 ---
 
@@ -23,7 +22,7 @@ Inputs: the owner's style choice, the owner's setting direction (the Gothic inva
 
 ## 2. Palette
 
-All colours are flat values from one palette. The prototype stores them as vertex colours. Production stores them as cells in the palette texture, with per-instance rows for variants (tech plan §4.1). The hex values below are the source of truth either way.
+All colours are flat values from one palette. The prototype stores them as vertex colours. Production stores them as cells in the palette texture, with per-instance rows for variants (`09-technical-plan.md` §4.1). The hex values below are the source of truth either way.
 
 **World**
 
@@ -58,7 +57,7 @@ All colours are flat values from one palette. The prototype stores them as verte
 | Bone (skulls, tusks) | `#d6c9a4` | Sapper keg (threat) | `#e0762b` |
 | Listener magic (emissive FX only) | `#9a6ad6` | Iron | `#a5adb2` |
 
-**Pale white is reserved.** `#eef2ff` appears only on the star, enemy eyes, elite and boss rims, epic boons and Pale Gifts. Nothing else may use it, UI included; the one UI exception is the Pale Gift card. The lightest legal non-Pale colours are plaster `#e2d1aa` and stone `#c2b8a5`, both clearly warm. A unit test enforces the allowlist (tech plan §4.1).
+**Pale white is reserved.** `#eef2ff` appears only on the star, enemy eyes, elite and boss rims, epic boons and Pale Gifts. Nothing else may use it, UI included; the one UI exception is the Pale Gift card. The lightest legal non-Pale colours are plaster `#e2d1aa` and stone `#c2b8a5`, both clearly warm. A unit test enforces the allowlist (`09-technical-plan.md` §4.1).
 
 ## 3. Value hierarchy
 
@@ -79,14 +78,14 @@ By day the order is the same minus the light sources. Check every new asset in a
   - `glow.x`: pale emissive (eyes, the star, Pale FX).
   - `glow.y`: warm emissive with flicker (lantern bodies, windows, braziers, fire-arrow tips).
   - `glow.z`: albedo × warm light, which bakes **lantern light pools** onto ground and walls.
-  - The production `worldLit` and `unitMat` (tech plan §4.2) both implement this same channel and the same uniforms. Day and night differ only in uniforms (`uPaleK`, `uWarmK`, key and hemisphere colours, fog). There are no shader permutations.
+  - The production `worldLit` and `unitMat` (`09-technical-plan.md` §4.2) both implement this same channel and the same uniforms. Day and night differ only in uniforms (`uPaleK`, `uWarmK`, key and hemisphere colours, fog). There are no shader permutations.
 - **Baked fake AO** at build time.
   - Every primitive darkens toward its base (`ao`, `aoH`).
   - Terrain vertices darken near registered rectangle or circle occluders, so walls, buildings, trees and rocks get soft contact skirts.
   - When a structure is placed, upgraded or destroyed, recompute the affected terrain vertices locally.
 - **Facet jitter.** Each triangle gets a ±3.5% brightness jitter, the "hand-painted" feel. Instances get ±10% value jitter.
 - **Three tiny procedural FX shaders**, one instanced call each, no textures: blob shadows (alpha), warm pool decals (additive, dynamic lights only) and pale eye glints (additive, camera-facing, night only).
-- **Never:** shadow maps (the tech plan's optional static map stays off), textures beyond the palette, normal maps, post-processing beyond the single upscale/grade pass, `PointLight`s.
+- **Never:** shadow maps (the technical plan's optional static map stays off), textures beyond the palette, normal maps, post-processing beyond the single upscale/grade pass, `PointLight`s.
 
 ## 5. Lighting presets
 
@@ -95,11 +94,11 @@ There is one `HemisphereLight` and one `DirectionalLight`. Presets are data rows
 | Preset | Hemisphere sky / ground (int.) | Key colour (int.), direction | Fog | Star | Status |
 |---|---|---|---|---|---|
 | **Day** | `#eef0ff` / `#6d5f48` (1.9) | `#fff0d2` (2.4), high SW sun | `#b9c7bd`, 50–95 | 55%, faint halo | prototype |
-| **Dusk** (the horn) | `#c9a8a0` / `#4a3c3a` (1.4) | `#ffb27a` (1.4), low W | `#8c8aa0`, 40–85 | rising to 80% | proposed |
+| **Dusk** (the horn) | `#c9a8a0` / `#4a3c3a` (1.4) | `#ffb27a` (1.4), low W | `#8c8aa0`, 40–85 | rising to 80% | to prototype |
 | **Night** (ordinary, default) | `#55649a` / `#1a1b29` (1.05) | `#9eb0dc` (0.5), **dim moon through cloud**, high E | `#0c1120`, 44–80 | 80%, veiled halo | prototype |
 | **Clear Sky** (modifier) | `#56649a` / `#16172a` (1.05) | `#cfd9ff` (1.15), **from the Pale**: low, NW | `#0d1326`, 48–88 | 100%, full halo and rays | prototype |
-| **Hollow Fog** (modifier) | night values | night key | `#1a2030`, 18–46, scrolled against the wind | hidden | proposed |
-| **Dawn** | `#c8c4d8` / `#5a4c48` (1.5) | `#ffc9a0` (1.6), low E | `#a9a7b4`, 35–80 | still visible, 40% | proposed |
+| **Hollow Fog** (modifier) | night values | night key | `#1a2030`, 18–46, scrolled against the wind | hidden | to prototype |
+| **Dawn** | `#c8c4d8` / `#5a4c48` (1.5) | `#ffc9a0` (1.6), low E | `#a9a7b4`, 35–80 | still visible, 40% | to prototype |
 
 - **Ordinary nights** are lit from the east and above, so the faces the camera sees stay readable, and the warm pools carry the mood.
 - **Clear Sky** flips the key to the star's fixed north-western position. South faces fall dark, rim light and shadow fall south, away from the star, and banners stop moving. It should feel wrong without explanation.
@@ -123,7 +122,7 @@ Light is the player's territory.
 
 ## 8. Geometry budgets
 
-These are style targets in triangles. They are tighter than the hard CI caps in tech plan §11. Prototype actuals are in brackets.
+These are style targets in triangles. They are tighter than the hard CI caps in `09-technical-plan.md` §11. Prototype actuals are in brackets.
 
 | Asset class | Target | Asset class | Target |
 |---|---|---|---|
@@ -137,7 +136,7 @@ These are style targets in triangles. They are tighter than the hard CI caps in 
 | Terrain + barriers (48×48) | ≤ 40k | | |
 
 - **Build from primitives**: boxes, 4–8-sided cylinders and cones, prisms, half-tubes and icosahedra/dodecahedra at detail 0. Assets are non-indexed with face normals.
-- An artist can optionally author pieces in Blender with palette UVs only (tech plan §11).
+- An artist can optionally author pieces in Blender with palette UVs only (`09-technical-plan.md` §11).
 - Everything repeated is instanced. The full static castellum, road, signal tower and laager is 10.1k triangles in one merged draw.
 
 ## 9. Visual vocabulary
@@ -175,11 +174,11 @@ These are style targets in triangles. They are tighter than the hard CI caps in 
 - **Arms:** **round shields** in woad with iron bosses, spears, cleavers and bows.
 - **Clothing:** fur mantles and hide.
 - **Units:** goblins are small with huge ears; orcs have twice the mass and fur mantles; brutes add bone; berserkers go bare, without shields; sappers carry the orange keg (the one threat colour); Listeners are hooded with a violet staff-glow. **Wolf riders**, goblins on long grey wolves, are the horde's cavalry and run on the flanks.
-- **Siege and bosses:** roofed rams and ladders built from wagon parts. The Goblin King rides a wagon-throne, the Orc Shaman Chief carries a skull-standard staff, and Warlord Grommash has a horned helm, a huge fur cloak and the largest standard.
+- **Siege and bosses:** roofed rams and ladders built from wagon parts. Haimareiks the Wagon King rides a wagon-throne, Runahausja the First Listener carries a skull-standard staff, and Gaisawulfs the Unsleeping has a horned helm, a huge fur cloak and the largest standard.
 
 ## 10. Animation rules
 
-- **No skeletons.** Units are rigid "toy soldiers" animated in the vertex shader. Per-vertex `part` tags (body, legs, weapon arm, head, shield, cloth, wheel) and per-archetype pivots drive the motion (tech plan §4.4). The CPU writes only position, yaw and an animation state per unit.
+- **No skeletons.** Units are rigid "toy soldiers" animated in the vertex shader. Per-vertex `part` tags (body, legs, weapon arm, head, shield, cloth, wheel) and per-archetype pivots drive the motion (`09-technical-plan.md` §4.4). The CPU writes only position, yaw and an animation state per unit.
 - **Motion vocabulary:** hop-walk (`abs(sin)`), yaw wobble, attack rock, hit squash and flash, death (topple, sink, fade), climb and sapper fuse jitter. Wolves bound in a longer, lower arc; wagon wheels spin by `part`.
 - **Desynchronise everything** with per-instance phase. A crowd must never bob in unison.
 - **Cloth** (banners, cloaks) sways by height × wind. It **stops on Clear Sky** nights.
@@ -218,12 +217,12 @@ Everything is instanced, in the shared material or one of the procedural FX shad
 - The Dusk, Dawn and Hollow Fog presets are not yet prototyped.
 - Whether red roofs dominate at the tactical zoom once the fort is fully built.
 - Elf and Dwarf buildings: not yet prototyped. A silhouette test is needed for all three keeps side by side.
-- The production palette texture (tech plan §4.1) must reproduce the prototype's vertex colours exactly, including the AO and jitter bakes.
+- The production palette texture (`09-technical-plan.md` §4.1) must reproduce the prototype's vertex colours exactly, including the AO and jitter bakes.
 
 ## 15. Files
 
 - Prototype README: [art/prototype/README.md](../art/prototype/README.md)
 - Prototype: `art/prototype/index.html`. Use `?night=1` or `#night` for an ordinary night, and `?sky=clear` or `#clear` for Clear Sky. `night.html` is a copy that sets `window.NIGHT=true`, for screenshots.
 - Screenshots: `day.png`, `night.png` and `clear.png` in the same folder. Regenerate them with `node tools/shot.js <html> <png> 4000`, which needs `playwright` and `three@0.187.0`, or `THREE_DIR`.
-- Rendering and asset pipeline: `docs/09-technical-plan.md` §4 and §11. Setting and story: the narrative direction referenced there.
+- Rendering and asset pipeline: `09-technical-plan.md` §4 and §11. Setting and story: `10-narrative-and-theme.md`.
 - The prototype loads Three.js 0.187.0 from unpkg through an import map. Serve the folder over HTTP rather than opening it with `file://`.

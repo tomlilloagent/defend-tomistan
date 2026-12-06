@@ -1,18 +1,18 @@
-# 01 — Lantern Diorama
+# Lantern Diorama: reference prototype
 
-**Pitch:** The fort is a hand-painted tabletop diorama: chunky flat-shaded low-poly, one palette, every colour baked into the vertices, and at night it survives on little pools of lantern light under a single star that should not be there.
+This folder holds the reference prototype for the game's art direction. The fort is a hand-painted tabletop diorama: chunky flat-shaded low-poly, one palette, every colour baked into the vertices, and at night it survives on little pools of lantern light under a single star that should not be there.
 
-Status: **adopted by the owner (2026-12-04).** The binding spec is [`docs/11-art-direction.md`](../../ART-DIRECTION.md). This README records how the prototype is built.
+The binding spec is [`docs/11-art-direction.md`](../../docs/11-art-direction.md). This README records how the prototype is built and what it measures. Rendering budgets and the production pipeline are in [`docs/09-technical-plan.md`](../../docs/09-technical-plan.md).
 
 Files:
-- `index.html`: the prototype. Use `?night=1` or `#night` for an ordinary (moonlit) night, and `?sky=clear` or `#clear` for a Clear Sky night.
+- `index.html`: the prototype. Use `?night=1` or `#night` for an ordinary (moonlit) night, and `?sky=clear` or `#clear` for a Clear Sky night. Serve the folder over HTTP; it loads Three.js 0.187.0 from unpkg through an import map.
 - `night.html`: an identical copy that sets `window.NIGHT=true`, used for screenshots.
-- `day.png`, `night.png`, `clear.png`: the screenshots.
+- `day.png`, `night.png`, `clear.png`: the screenshots. Regenerate them with `node tools/shot.js <html> <png> 4000` from the repo root (needs `playwright` and `three@0.187.0`, or `THREE_DIR`).
 
-## 0. Late-Roman frontier pass (2026-12-04)
+## 0. The test scene
 
-The owner set the scene in the Gothic invasions of the late Roman Empire, so the test scene was rebuilt. Same technique, same material, same budgets.
-- **Fort.** The fort is now a **castellum**:
+A late-Roman frontier fort under attack by the migrating horde.
+- **Fort.** A **castellum**:
   - a stone curtain wall with red **brick lacing courses** and an outer parapet;
   - round corner towers and square interval towers, all projecting, with red tile roofs;
   - a twin-towered **gatehouse** with an open fighting platform and imperial banners;
@@ -21,14 +21,12 @@ The owner set the scene in the Gothic invasions of the late Roman Empire, so the
   - a **ditch** with a causeway.
 - **Outside the fort.** A timber-**palisaded annex** holds fields and a thatched hut. A paved **imperial road** with kerbs and a milestone leads to the gate. A **signal tower** with a beacon pile stands on a hill to the north-west.
 - **The horde.** It comes from a **wagon-laager** at the south-east edge: a ring of covered wagons, hide tents, a fire pit and a horse-skull chieftain standard in **woad**.
-  - Goblins and orcs now carry **round woad shields**, and orcs wear fur mantles.
+  - Goblins and orcs carry **round woad shields**, and orcs wear fur mantles.
   - 3 banner bearers march with the orcs.
   - 12 **wolf riders** work the flanks.
-- **Defenders.** 10 imperial soldiers with red **oval** shields hold the wall walk. The hero (now crimson, mail and gilded crest, with a red oval shield) holds the gate.
-- **Lighting.** There are now two night presets. On an ordinary night the key is a dim moon from the east. On a **Clear Sky** night the key is the Pale star itself, low from the north-west.
-- **HUD.** The phase banner became a plank with a red wax "dispatch seal", and nights use Roman numerals. Food was replaced by Morale, following the tech plan's cut of food.
-
-Sections 1–15 below describe the original pass. Where the late-Roman pass changed numbers or rules, they are updated in place.
+- **Defenders.** 10 imperial soldiers with red **oval** shields hold the wall walk. The hero (crimson, mail and gilded crest, with a red oval shield) holds the gate.
+- **Lighting.** Two night presets. On an ordinary night the key is a dim moon from the east. On a **Clear Sky** night the key is the Pale star itself, low from the north-west.
+- **HUD.** The phase banner is a plank with a red wax "dispatch seal", and nights use Roman numerals. Resource chips show wood, stone, gold and the faction resource (Morale for Humans); there is no food.
 
 ---
 
@@ -70,7 +68,7 @@ Sections 1–15 below describe the original pass. Where the late-Roman pass chan
 - Poly budgets (prototype actuals in brackets):
   - Goblin ≤ 180 tris [164 with shield]. Orc / brute ≤ 260 [212]. Wolf rider ≤ 280 [248]. Soldier ≤ 180 [160]. Hero ≤ 400 [200]. Banner bearer prop ≤ 120 [98].
   - Tree ≤ 90 [pine 56, oak 80]. Rock ≤ 80 [72].
-  - Building ≤ 1,200 each, keep ≤ 3,000. The whole static world in the late-Roman pass (castellum, annex, road, signal tower and wagon-laager) is 10.1k in one merged draw.
+  - Building ≤ 1,200 each, keep ≤ 3,000. The whole static world (castellum, annex, road, signal tower and wagon-laager) is 10.1k in one merged draw.
   - Terrain: 2 triangles per half-tile. The 24×24 patch with its sides is 6.1k; the full 48×48 map would be about 19k.
 - **Flat shading.** All geometry is non-indexed with face normals, and each triangle gets a ±3.5% brightness jitter baked into its colour. That jitter supplies the hand-painted, faceted feel that textures would otherwise give.
 
@@ -99,7 +97,7 @@ Justification:
 3. Units only need a grounding cue. A soft dark ellipse under each one (one instanced quad call for all 200) reads better at top-down zoom than a crisp, aliased shadow-map shadow.
 4. Night has no real sun, so a shadow map would add nothing exactly when readability matters most.
 
-The trade-off: there are no long dramatic cast shadows, and buildings do not shadow units. If the owner wants that later, a single tight orthographic shadow map covering only the fort (static, rendered once on build changes) is the upgrade path. It costs nothing per frame for static content.
+The trade-off: there are no long dramatic cast shadows, and buildings do not shadow units. If it is wanted later, a single tight orthographic shadow map covering only the fort (static, rendered once on build changes) is the upgrade path. It costs nothing per frame for static content.
 
 **Lights:** one `HemisphereLight` and one `DirectionalLight`, neither casting shadows. Lanterns are **not lights.** They are baked `glow.z` values, plus up to a handful of additive decals for moving lights.
 
@@ -139,7 +137,7 @@ No skeletal animation. Units are rigid "toy soldiers" that hop, which fits the d
 
 ## 10. Faction differentiation (same rules, different colour and silhouette keys)
 
-- **Humans (late-Roman pass):** red tile roofs, brick-laced ashlar, plaster, red vexilla and oval shields. The hero wears crimson and mail, with a gilded crest, a red cloak and a red oval shield. See the art direction §9 for the full imperial vocabulary.
+- **Humans:** red tile roofs, brick-laced ashlar, plaster, red vexilla and oval shields. The hero wears crimson and mail, with a gilded crest, a red cloak and a red oval shield. See [`docs/11-art-direction.md`](../../docs/11-art-direction.md) §9 for the full imperial vocabulary.
 - **Elves:** teal/sage roofs (`#5f9a8a`), curved prism roofs (a 5-sided cylinder half), pale-birch wood (`#cdbb94`, kept warm so it stays clearly off-Pale), tall thin towers and leaf-shaped banners. The hero is green with a long bow silhouette.
 - **Dwarves:** squat geometry, dark slate (`#5b5f66`) and copper (`#b86b3a`), heavy plinths, brass lanterns with *stronger* glow (warm pools are their visual signature) and an anvil-shaped keep. The hero is broad, with a huge square shield.
 - **Enemies:** goblins are lime-olive and small with big ears, and carry round woad shields. Orcs are desaturated grey-green with dark metal and are about twice the goblin's mass. Brutes are bigger orcs with bone accents. Shamans ("Listeners") have hoods and a staff with a violet tip. Sappers carry an orange keg (a readable threat colour). All enemies share pale eyes.
@@ -158,9 +156,7 @@ No skeletal animation. Units are rigid "toy soldiers" that hop, which fits the d
 | Night (moonlit) | **20** | **62.0k** |
 | Night (Clear Sky) | **20** | **62.0k** |
 
-The original pass measured 14 / 17 calls and 48.5k / 49.0k triangles.
-
-**Breakdown (late-Roman pass).**
+**Breakdown.**
 - Terrain + board sides: 6.1k (1 call).
 - Merged static world: 10.1k (1 call). This covers the castellum, annex, road, signal tower and laager.
 - Pines: 33 × 56 (1 call).
@@ -204,13 +200,3 @@ The original pass measured 14 / 17 calls and 48.5k / 49.0k triangles.
 - **No real shadows.** Some players expect cast shadows. The tight static fort shadow map is the fallback.
 - **Eye glints are additive quads** and can bloom into noise if 300 enemies overlap. Cap their brightness, or fade glints by depth into the swarm.
 - **Very simple units** can look cheap close up in the battle follow-camera. Mitigation: give heroes slightly richer meshes and allow LOD swaps for near units.
-
-## 15. Scores (1–5, honest)
-
-| Criterion | Score | Note |
-|---|---|---|
-| Performance | **5** | 17–20 calls, ~62k tris (late-Roman pass), no shadow map, no textures, no post. |
-| Readability | **4** | Excellent by day; at night the swarm reads mostly as pale-eye pairs, which is on theme but loses unit-type detail at a distance. |
-| Production cost | **5** | Code-only primitives and one material, so a 1-person team can produce it. |
-| Distinctiveness | **3** | Charming but close to established low-poly tabletop games; the Pale and lantern pools carry the identity. |
-| Theme fit | **4** | High fantasy first (cosy toy fort), cosmic horror second (one wrong star, leaning trees, pale eyes in the dark). |
