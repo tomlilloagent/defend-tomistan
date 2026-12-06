@@ -54,7 +54,7 @@ Enemy stats are in `06-enemies.md`. The phase loop (DAWN → DAY → NIGHT), the
 
 ### 3.1 Night notes
 
-- **Night 1, The First Night.** A fixed teaching threat, not a card: 7 Goblin Raiders in two groups (4, then 3, 10 s apart) on the shortest route, no modifier. On the teaching seed this is the north ford. The lesson: walls stop them, the tower kills them, the hero finishes them.
+- **Night 1, The First Night.** A fixed teaching threat, not a card: 7 Goblin Raiders in two groups (4, then 3, 10 s apart) on the shortest route, no modifier. On the teaching seed this is the north ford, through the one pre-marked 3-tile gap; the second gap opens on night 3 (`04-buildings.md`). The lesson: walls stop them, the tower kills them, the hero finishes them.
 - **Night 2, Arrows from the Reeds.** Bowmen stop and shoot over the Raiders. Lesson: walls block their line, and the hero can dive them.
 - **Night 3, Shields on the Road.** The first armoured column. Towers alone are slow; traps and the hero's gap hold matter. The first event slot.
 - **Night 4, Something That Hums.** Sappers. The wall-seeker path line appears in the day preview for the first time. Lesson: put a trap on that line, and intercept the one that gets through.

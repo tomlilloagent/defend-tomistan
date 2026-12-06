@@ -163,7 +163,7 @@ Listeners heal and buff everything near them, and Bowmen pick off soldiers from 
 
 ### 6.4 Channelled repair
 
-Stand next to a damaged structure and hold **E**. The structure regains HP at the role's repair rate (§2) for as long as E is held. Repair is free and costs no resources. While channelling, the hero cannot attack or use abilities. Any hit of 10 damage or more breaks the channel (the Steward ignores smaller hits). Rubble cannot be repaired at night; it is rebuilt at 50% cost during the day (see `04-buildings.md`). This is the only fort action the player takes at night.
+Stand next to a damaged structure and hold **E**. The structure regains HP at the role's repair rate (§2) for as long as E is held. Repair is free and costs no resources. While channelling, the hero cannot attack or use abilities. Any hit of 10 damage or more breaks the channel (the Steward ignores smaller hits). Channelled repair cannot raise rubble; rubble is rebuilt at 50% cost during the day (see `03-resources-economy.md`). This is the only fort action the player takes at night.
 
 ### 6.5 Elite chests and boss drops
 
@@ -209,7 +209,7 @@ The class names avoid collisions: the Elf Vanguard is the **Thornkeeper** (the E
 
 | Phase | Camera | Hero |
 |---|---|---|
-| **DAY** (untimed) | Day rig: pan, zoom, ~55° tilt over the whole fort | Not controlled. The player drags the hero's **horn marker** to the tile where the hero will stand when the night starts (inside the build radius) |
+| **DAY** (untimed) | Day rig: pan, zoom, ~55° tilt over the whole fort | Not controlled. The hero waits at the keep. At the horn the camera drops to the hero there |
 | **NIGHT** | Battle rig: follows the hero, looking ahead toward the aim | Direct control |
 | **NIGHT, tactical** | Tactical rig: day height, game at half speed | Still controlled |
 | **NIGHT, hero down** | Free rig | None until revival |
@@ -253,7 +253,7 @@ Soldiers are trained at the barracks (see `02-factions.md`). The hero is the onl
 |---|---|
 | **Hold** (default) | Each soldier holds its post, chosen during the day by dragging the barracks' rally flag to a gap. Soldiers fight anything within 3 tiles of their post |
 | **Follow** | Soldiers follow the hero at 2–3 tiles and fight what the hero fights |
-| **Fall back** | Soldiers walk to the keep and defend it |
+| **Fall back** (defend the keep) | Soldiers walk to the keep and defend it |
 
 The order stays until changed. If the hero falls while soldiers are on Follow, they switch to Hold at the nearest gap.
 
@@ -262,7 +262,7 @@ The order stays until changed. If the hero falls while soldiers are on Follow, t
 ## 9. Falling, revival and the Last Stand
 
 - **Fall.** At 0 HP the hero falls. The camera switches to the free rig, and the player keeps the minimap, alerts and soldier orders.
-- **Revival.** The hero revives at the keep after **15 s + 2 s per night number**, capped at 35 s (night 1: 17 s; night 10: 35 s). The hero revives at 50% HP with abilities ready.
+- **Revival.** The hero revives at the keep after **15 s + 2 s per night number**, capped at 35 s (night 1: 17 s; night 10: 35 s). The Healer's Tent blueprint cuts this by 5 s (`04-buildings.md`). The hero revives at 50% HP with abilities ready.
 - **Last Stand.** When the keep reaches 0 HP for the first time in a run, the Last Stand fires (rules in `01-core-loop.md`). For its 20 s the hero deals +100% damage. A hero who is down when it fires revives at the keep at once, at 50% HP.
 - Falling is logged. The Ledger and the "what killed you" screen read it.
 
@@ -317,6 +317,6 @@ A Brute is a fort problem (gate HP, traps, towers), not a hero duel. A Listener 
 
 ## 12. Open questions
 
-1. **Horn marker.** Is placing the hero's start tile in the day enough, or should the hero also be walkable during the day for feel, with no gameplay effect?
+1. **Start at the keep.** Every night starts with the hero at the keep, so the first seconds are a run to the threatened gap. If playtests show this is dead time on large maps, a day-placed start marker is the fallback.
 2. **Revival at half HP.** Full HP on revival would make falls cheaper; half HP keeps them meaningful. Playtest both in S1.
 3. **Steward channel rule.** Is "ignore hits under 10" enough to make the Engineer's repair feel distinct, or should the Steward also repair rubble back to 1 HP at night?
