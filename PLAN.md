@@ -1,55 +1,57 @@
-Fort Roguelike Strategy Game Plan
+Defend Tomistan: Game Plan
 
 Core idea
-You pick Humans, Elves or Dwarves, then you survive a run of waves. Each run is a fresh procedurally generated map, a fresh fort layout, and a fresh set of random boons and events. If your keep falls, the run ends. Between runs you keep a small amount of meta progression, like unlocked buildings, starting resources and faction perks, so the next run starts a little stronger.
+A horde is crossing the frontier, driven south by a star that should not be there. Hold your fort for ten nights, and if it stands, write home what you learned.
 
-The loop
-1. Build phase. You control the whole fort from a top down camera. Place buildings, assign workers, gather resources, repair walls and set traps.
-2. Battle phase. A horn sounds, the wave spawns at the map edge, and you drop into direct control of your hero on the ground.
-3. Aftermath. Loot, repair, spend gold on upgrades, choose one of three random boons, then start the next build phase with a shorter timer and a harder wave.
+The Empire is old and its northern province, Tomistan, is held by a thin chain of forts along the river Vadra. A whole people, the Farthiuda, a goblin and orc confederation with wagons, herds and families, has crossed the river. They are not raiding. They are leaving something behind. Over the country they left hangs the Pale, a fixed white star that is never explained.
 
-Factions
-Humans are balanced. Cheap walls and farms, solid archers and knights, and a fast repair bonus.
-Elves are fast and ranged. Strong archers, magic, and living wood defences that regrow, but fragile walls and slow stone income.
-Dwarves are slow and tough. Excellent stone, deep mines, heavy infantry and rune traps, with slow movement and expensive food.
+Each run you command a new fort in the invasion's path that has not yet fallen. You build by day and hold the walls by night, as a hero on the ground. If the fort stands through the last night, a dispatch rider carries what you learned about the invaders back to the capital. If it falls, its lamp goes out, and the next fort down the road sees it go dark. Knowledge about the invaders accumulates across runs only through victories.
 
-Resources and economy
-Wood, stone, food and gold are the core four. Add a faction resource: Humans use morale, Elves use mana, Dwarves use rune ore. Workers gather from nodes on the map. Farms and mines are buildings, not just nodes, so placement matters. Food feeds workers and soldiers. Gold comes from killing enemies, selling loot and trade posts.
+Tone: the Gothic invasions of the late Roman Empire. A weary, dutiful, overstretched frontier faces a migrating people with Gothic-style names. High fantasy first, cosmic horror second.
 
-Buildings
-Keep, the heart of the fort. If it falls, the run ends.
-Houses, raise your worker and soldier cap.
-Farm, lumber camp and quarry, steady income.
-Barracks and archery range, train units that fight on their own during battle.
-Wall, gate, tower and trap, your main defence layer. Towers can be manned by your hero for a damage bonus.
-Workshop and shrine, grove or forge, faction specific upgrades.
+The run
+Dawn, Day, Night, repeated for 10 nights (7 in the MVP). A winning run takes 25 to 30 minutes; a typical loss takes 10 to 18.
+1. Dawn. Loot tally, free repairs, the keep heals 50. Pick one draft (a boon on odd dawns, a blueprint on even dawns). Pick one of two threat cards for the coming night: they show its routes, enemies, modifier and reward.
+2. Day. Untimed. Construction is instant, and live path lines show where the enemy will walk. Sound the Horn when ready.
+3. Night. Every battle is at night. Control your hero directly while towers, traps and soldiers fight on their own. Use the tactical view at half speed, the minimap and breach alerts.
+Keep HP carries across the whole run. Structures are intact, damaged or rubble. A one-time Last Stand can save a run. The final night brings the warlord Gaisawulfs the Unsleeping.
 
-Hero control in battle
-You control one hero with WASD or click to move, mouse to aim, and two or three abilities on cooldown. Examples: Human captain rally, Elf ranger volley, Dwarf engineer bomb. Your other units follow simple orders: hold position, defend the keep, or follow the hero. The hero can repair a wall, man a tower, or pick up drops. When the hero falls, you switch to a free camera until the hero revives at the keep after a delay, so you never lose the whole fort view.
+Factions (peoples of the Empire)
+Humans, the Limitanei: balanced, steady, fast repair; a Morale meter rewards holding the line. Hero: Tribune Calla Marro, Captain.
+Elves, the Treaty Kin: fast and ranged; living walls regrow with mana. Hero: Saelith, Ranger.
+Dwarves, the Fabricae: slow and tough; runes inscribed at dawn. Hero: Magister Fennick Burr, Engineer.
+Six more heroes come after 1.0.
+
+Economy
+Wood, stone and gold, plus one faction resource. There is no food upkeep and no worker micromanagement: workers auto-assign. Placement of lumber camps and quarries matters, and the richest nodes sit outside the walls.
+
+Maps and buildings
+Seeded procedural maps where cliffs, water and forest leave 3 to 4 gaps to wall off, with 2 to 4 enemy routes. Core kit: keep, palisade and stone wall, gate, tower, spike trap, lumber camp, quarry, house, barracks, and the market in 1.0. Blueprints add buildings for the run, such as the hero-operated ballista, the fire tower and the outpost.
 
 Enemies
-Goblins are fast, weak and numerous. They swarm walls, climb over damaged sections and target farms.
-Orcs are slow, tough and hit hard. They bring battering rams, shields and brutes that target gates.
-Add variants: goblin sappers who explode, orc shamans who heal, and a boss every five waves, like a troll or war chief. Enemy AI uses simple pathfinding to the weakest wall or gate, then switches to the keep when inside.
+Goblin Raiders, Bowmen and Sappers; Orc Shieldmen and Brutes; Listeners; Wolf Riders; Crowned elites. Bosses: Haimareiks the Wagon King and Gaisawulfs the Unsleeping. Enemies share flow fields weighted by wall HP, so they find the weakest point.
 
-Waves and roguelike spice
-Each wave gets a random modifier: night attack, fog, double goblins, armoured orcs, or a calm wave with extra resources. Between waves you pick a boon: stronger arrows, cheaper walls, faster hero, extra worker, and so on. Random events can help or hurt: a travelling merchant, a wounded scout who joins you, a goblin scout party, or a storm that slows gathering.
+Roguelite layer
+About 36 rule-changing boons with tags, Tier II upgrades and synergies; 10 blueprints; Pale Gifts, which are curses with an upside; and a threat draft that lets you choose the next night. Meta progression buys variety, never raw stats: milestones, renown and charters. Dispatches move enemies through knowledge tiers (Rumour, Observed, Understood) that unlock information and counter boons. The Fort Ledger chronicles every run. The Watch, an ascension ladder, comes after 1.0.
 
-Three.js tech plan
-Use Three.js with a single scene, low poly models built from boxes and simple shapes, and a fixed grid for building placement. Use an angled perspective camera for the build phase, then a closer follow camera for the hero in battle. Keep the map to about 48 by 48 tiles for the MVP so pathfinding stays fast.
-Use A star on the grid for enemies and units, with walls as blocked tiles and gates as choke points. Keep enemies as pooled meshes, not new objects each wave, to keep performance smooth. Add simple lighting, shadows only from the sun, fog for mood, and particle bursts for hits, deaths and explosions. Use one HTML canvas for the 3D view, plus HTML and CSS panels for the HUD, build menu and wave timer. Keep game state in plain JavaScript objects, with a clear split between data, rendering and input, so all the systems stay easy to test and expand.
+Tech and art
+HTML, JavaScript and Three.js, built with Vite. A deterministic fixed-step simulation is separated from rendering. It uses seeded randomness, flow-field pathing, instancing for everything that repeats, and a headless balance runner. The art direction is Lantern Diorama: a flat-shaded low-poly toy fort on a tabletop with warm lantern light against the cold star. It uses vertex colours, no textures, about 20 draw calls in the reference scene, and a target of 60 fps with 300 enemies on an integrated GPU.
 
-MVP scope
-One faction to start, Humans, one map type, five building types, three enemy types, ten waves, one hero, and a simple win and lose screen. That gives a playable loop without building everything at once.
-Then add Elves and Dwarves, more waves and bosses, random events, boons, meta unlocks, sound, and a nicer fort editor with rotation, upgrade paths and wall dragging.
+Sections
+1. docs/01-core-loop.md: run structure, phases, win and lose, onboarding, difficulty arc
+2. docs/02-factions.md: factions, units, faction resources, heroes per faction
+3. docs/03-resources-economy.md: resources, workers, income, costs, loot
+4. docs/04-buildings.md: buildings, blueprints and the map
+5. docs/05-hero-control.md: heroes, abilities, hero jobs, camera and controls
+6. docs/06-enemies.md: enemies, AI, bosses, knowledge tiers
+7. docs/07-waves.md: nights, budgets, threat draft, modifiers, events, merchant
+8. docs/08-boons-events.md: boons, blueprints, Pale Gifts, synergies, meta progression, the Watch
+9. docs/09-technical-plan.md: technical plan, architecture, performance budgets, roadmap
+10. docs/10-narrative-and-theme.md: premise, the Pale, dispatches, the Ledger, naming, voice
+11. docs/11-art-direction.md: art direction; reference prototype in art/prototype/
 
-Milestones
-1. Grid, camera, placement and resources working, no enemies yet.
-2. Hero movement, combat and one enemy type.
-3. Waves, build phase timer and win and lose flow.
-4. Factions, boons, events and meta progression.
-5. Polish: particles, sound, UI, save and balance.
+MVP and milestones
+The MVP is roadmap slice S2 in Section 9. It has Humans, the Captain, 7 nights, 4 enemy types plus Haimareiks, the core buildings, 12 boons and 3 blueprints, the threat draft, and a simple Ledger. Before any content work comes slice S1, the "find the fun" greybox, with a go/no-go playtest around week 2. About 18 weeks to 1.0 for one engineer.
 
 Status
-Plan written November 30 2026. Repo and code to follow.
-December 4 2026: pre-production review completed. See docs/review/README.md. The review changes several decisions in this plan (run structure, build timer, economy, boons, maps, MVP scope), and docs/09-technical-plan.md supersedes the Three.js tech plan above.
+Plan written November 30 2026. Revised December 2026 into the current Sections 1 to 11. No code yet.
