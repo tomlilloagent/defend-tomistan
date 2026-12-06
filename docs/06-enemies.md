@@ -2,7 +2,7 @@
 
 This doc defines every enemy the fort faces: the seven types of the 1.0 roster, the Crowned elite, and the two bosses, Haimareiks the Wagon King and Gaisawulfs the Unsleeping. For each it gives stats, behaviour, targeting, counters and bounty, plus per-night scaling and a time-to-kill check against the fort.
 
-How enemies are combined into nights (budgets, templates, the threat draft, modifiers) is in `07-waves.md`. The hero is in `05-hero-control.md`. Tower, trap and wall numbers are owned by `04-buildings.md` and only assumed here. Names come from `10-narrative-and-theme.md` §5.
+How enemies are combined into nights (budgets, templates, the threat draft, modifiers) is in `07-waves.md`. The hero is in `05-hero-control.md`. Tower, trap and wall numbers are owned by `04-buildings.md` and only assumed here. Names come from `10-narrative-and-theme.md` §6.
 
 ---
 
@@ -310,7 +310,7 @@ Average HP per budget point is about 7.5 before scaling. A good fort on night 9 
 
 ## 9. The Codex of the Road (knowledge tiers)
 
-The bestiary is the Codex of the Road in the Archive at Tomistan. Each type, the Crowned, each boss and each condition has a knowledge tier, raised only by dispatch lessons after victories (`10-narrative-and-theme.md` §7).
+The bestiary is the Codex of the Road in the Archive at Tomistan. Each type, the Crowned, each boss and each condition has a knowledge tier, raised only by dispatch lessons after victories (`10-narrative-and-theme.md` §8).
 
 | Tier | Codex | In play |
 |---|---|---|
@@ -342,7 +342,7 @@ Art rules are in `11-art-direction.md`. The enemy-side rules:
 | **Ram** | `ram` | Gate-only siege engine: high HP, armour 6, slow; ignores units | A clean gate check; Siege modifier |
 | Armoured orcs, trolls | — | Later Watch additions | Not designed yet |
 
-The orc sapper and orc shaman are cut for good: the Goblin Sapper and the Listener do those jobs.
+There is no orc sapper and no orc shaman: the Goblin Sapper and the Listener do those jobs.
 
 ---
 

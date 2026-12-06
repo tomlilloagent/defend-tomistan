@@ -253,7 +253,7 @@ Each faction changes the core kit. The mechanics (morale tiers, mana regrowth, r
 
 | Faction | Structure | Cost | HP | Footprint | Rule summary |
 |---|---|---|---|---|---|
-| **Humans** | **Shrine** | 40 W + 30 S | 200 | 1 | Raises the morale meter's gain; faces south |
+| **Humans** | **Shrine** | 40 W + 30 S | 200 | 1 | Raises starting Morale and Morale gains; faces south |
 | **Elves** | **Living Wall** | 8 W | 220 | 1 | Replaces the palisade and stone wall: Elves cannot build stone walls. Not climbable. If it becomes rubble, it regrows at dawn at half HP instead of needing a rebuild. Mana regrows it in battle |
 | **Elves** | **Grove** | 60 W + 10 S | 180 | 1 | +10 mana at each dawn. Must stand within 4 tiles of a living wall |
 | **Dwarves** | **Forge** | 40 W + 60 S | 300 | 2 × 2 | Required to inscribe runes on structures at dawn, paid in rune ore |
@@ -274,7 +274,7 @@ Each faction changes the core kit. The mechanics (morale tiers, mana regrowth, r
 
 1. **At dawn, every damaged structure returns to full HP for free.** There is no repair cost, no repair queue and no repair time.
 2. **Rubble is rebuilt during the day at 50% of its base cost.** It comes back at Level 1.
-3. **During the night**, only the hero's channelled repair restores HP: stand next to a damaged structure and hold the repair key (`05-hero-control.md`). It cannot raise rubble.
+3. **During the night**, only the hero's channelled repair restores HP: stand next to a damaged structure and hold the repair key (`05-hero-control.md`). It cannot raise rubble. Faction exceptions (Elf Regrowth and Groves, the Dwarf Runesmith) are in `02-factions.md`.
 4. A building that became rubble during the night produces nothing at that dawn.
 
 ### 8.3 Alerts

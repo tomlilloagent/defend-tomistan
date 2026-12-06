@@ -17,7 +17,7 @@ Dawn, Day, Night, repeated for 10 nights (7 in the MVP). A winning run takes 25 
 Keep HP carries across the whole run. Structures are intact, damaged or rubble. A one-time Last Stand can save a run. The final night brings the warlord Gaisawulfs the Unsleeping.
 
 Factions (peoples of the Empire)
-Humans, the Limitanei: balanced, steady, fast repair; a Morale meter rewards holding the line. Hero: Tribune Calla Marro, Captain.
+Humans, the Limitanei: balanced and forgiving; a Morale meter rewards holding the line. Hero: Tribune Calla Marro, Captain.
 Elves, the Treaty Kin: fast and ranged; living walls regrow with mana. Hero: Saelith, Ranger.
 Dwarves, the Fabricae: slow and tough; runes inscribed at dawn. Hero: Magister Fennick Burr, Engineer.
 Six more heroes come after 1.0.
@@ -32,7 +32,7 @@ Enemies
 Goblin Raiders, Bowmen and Sappers; Orc Shieldmen and Brutes; Listeners; Wolf Riders; Crowned elites. Bosses: Haimareiks the Wagon King and Gaisawulfs the Unsleeping. Enemies share flow fields weighted by wall HP, so they find the weakest point.
 
 Roguelite layer
-About 36 rule-changing boons with tags, Tier II upgrades and synergies; 10 blueprints; Pale Gifts, which are curses with an upside; and a threat draft that lets you choose the next night. Meta progression buys variety, never raw stats: milestones, renown and charters. Dispatches move enemies through knowledge tiers (Rumour, Observed, Understood) that unlock information and counter boons. The Fort Ledger chronicles every run. The Watch, an ascension ladder, comes after 1.0.
+About 36 rule-changing boons with tags, Tier II upgrades and synergies; 10 blueprints; Pale Gifts, which are strong cards with a lasting cost; and a threat draft that lets you choose the next night. Meta progression buys variety, never raw stats: milestones, renown and charters. Dispatches move enemies through knowledge tiers (Rumour, Observed, Understood) that unlock information and counter boons. The Fort Ledger chronicles every run. The Watch, an ascension ladder, comes after 1.0.
 
 Tech and art
 HTML, JavaScript and Three.js, built with Vite. A deterministic fixed-step simulation is separated from rendering. It uses seeded randomness, flow-field pathing, instancing for everything that repeats, and a headless balance runner. The art direction is Lantern Diorama: a flat-shaded low-poly toy fort on a tabletop with warm lantern light against the cold star. It uses vertex colours, no textures, about 20 draw calls in the reference scene, and a target of 60 fps with 300 enemies on an integrated GPU.
@@ -51,7 +51,7 @@ Sections
 11. docs/11-art-direction.md: art direction; reference prototype in art/prototype/
 
 MVP and milestones
-The MVP is roadmap slice S2 in Section 9. It has Humans, the Captain, 7 nights, 4 enemy types plus Haimareiks, the core buildings, 12 boons and 3 blueprints, the threat draft, and a simple Ledger. Before any content work comes slice S1, the "find the fun" greybox, with a go/no-go playtest around week 2. About 18 weeks to 1.0 for one engineer.
+The MVP is roadmap slice S2 in Section 9. It has Humans, the Captain, 7 nights, 4 enemy types plus Crowned elites and Haimareiks, the core buildings, 12 boons and 3 blueprints, the threat draft, and a simple Ledger. Before any content work comes slice S1, the "find the fun" greybox, with a go/no-go playtest around week 2. About 18 weeks to 1.0 for one engineer.
 
 Status
 Plan written November 30 2026. Revised December 2026 into the current Sections 1 to 11. No code yet.

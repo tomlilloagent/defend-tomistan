@@ -136,7 +136,7 @@ Faction resources reset at the start of every run. The MVP has none of them.
 
 ## 7. Loot and gold values
 
-All loot is gold. There are no item drops to sell and no resource drops.
+All loot is gold. There are no item drops to sell and no resource drops. The one exception is the chest from the Lost Wagon event card (`07-waves.md`), which holds wood and stone as well as gold.
 
 ### 7.1 Gold per enemy
 
@@ -187,7 +187,7 @@ These follow from the night budgets in `07-waves.md` and are used to check the r
 
 - **Damaged structures are repaired free at dawn.** There is no repair cost and no repair queue.
 - **Rubble** (a structure at 0 HP) stays on its tile, passable to enemies, until rebuilt. **Rebuilding costs 50% of the structure's base cost**, in the same resources, rounded up. A rebuilt structure comes back at Level 1; a rebuilt stone wall comes back as a stone wall.
-- **During the night**, only the hero's channelled repair restores HP, and it costs nothing (`05-hero-control.md`).
+- **During the night**, only the hero's channelled repair restores HP, and it costs nothing (`05-hero-control.md`). Faction exceptions (Elf Regrowth and Groves, the Dwarf Runesmith) are in `02-factions.md`.
 
 ### 8.3 Undo and demolish
 

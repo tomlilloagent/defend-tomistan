@@ -108,24 +108,25 @@ Everywhere else, the Pale only **reports** what the mechanics are already doing.
 |---|---|---|
 | "The eldritch star pulses with unknowable malice!" | "The star was clear tonight." | Understated; no genre words; no intent |
 | "Your walls tremble before the horde of darkness." | "North wall: 40%." | In a defence game the status *is* the drama |
-| "Ancient magic flows through your arrows, granting +10% damage." | **+10% archer damage.** *Fletched with grey goose. The good kind.* | Rules and flavour separated |
+| "Ancient magic flows through your arrows, letting them strike twice." | **Arrows pierce one more enemy.** *Fletched with grey goose. The good kind.* | Rules and flavour separated |
 | "The merchant is secretly a servant of the Pale." | "The merchant packs up early. He doesn't say why." | Shows; doesn't explain |
 | "Madness creeps into your workers' minds." | "A worker asks to sleep in the keep tonight." | Fear as routine |
 
 ### 4.3 Naming grammar
 
 - **Abilities** are verbs or commands: *Rally*, *Volley*, *Entangle*, *Bash*.
-- **Passives** are oaths or sayings: *Hold the Line*, *Grove Heart*.
-- **Boons** are things you are given, as nouns or "of" phrases: *Banner of the Road*, *Whetstone*, *Tar Barrels*, *Second Quiver*. A boon never reuses an ability's name.
+- **Passives** are oaths or sayings: *Hold the Line*, *Measure Twice*.
+- **Boons** are things you are given, as nouns or "of" phrases: *Banner of the Road*, *Bounty Board*, *Tar Barrels*, *Iron Bell*. A boon never reuses an ability's name.
 - **Pale Gifts** are unsettling nouns: *A Cold Coin*, *The Quiet Hour*, *Unasked Mercy*.
 - **Blueprints** use the plain building name.
 
 ### 4.4 Card and event formats
 
 ```
-WHETSTONE                       (common, grey)
-+10% melee damage.
-Someone kept the edge on these. Thank them.
+BANNER OF THE ROAD              (common, grey)
+Soldiers on Hold near a wall take 30% less damage
+and never leave their post.
+Somebody painted it. Nobody asked who.
 
 THE QUIET HOUR                  (Pale Gift, pale glow)
 Towers reload 30% faster.

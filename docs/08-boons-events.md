@@ -188,7 +188,7 @@ Pale Gifts arrive in S3 and are offered only as the optional fourth card (§3.5)
 |---|---|---|---|---|
 | **The Quiet Hour** | Tower, Pale | Start | Towers reload 30% faster | Next night is a Clear Sky night. This repeats every dawn |
 | **A Cold Coin** | Gold, Pale | Start | Every enemy killed drops +1 gold (collected at dawn) | Every remaining night's threat budget is 15% higher |
-| **Unasked Mercy** | Hero, Pale | Renown | Once per night, when the hero falls, she rises at once where she fell, at full HP | Every remaining night adds one Listener to its largest group |
+| **Unasked Mercy** | Hero, Pale | Renown | Once per night, when the hero falls, the hero rises at once where they fell, at full HP | Every remaining night adds one Listener to its largest group |
 
 **After 1.0** (with the Watch): **Pale Bargain** (take an epic boon of your choice now; cost: one more Crowned every night and no dawn keep heal) and further gifts with the costs `10-narrative-and-theme.md` §11.1 lists (a worker leaves the fort, a higher elite chance).
 
@@ -341,7 +341,7 @@ The Watch is the opt-in ascension ladder. It unlocks with the first win. Each le
 | V | One more route is active from night 5 |
 | VI | Calm night cards are never offered |
 | VII | Start with 25% fewer resources |
-| VIII | Bosses gain a third ability (see `06-enemies.md`) |
+| VIII | Bosses gain a third ability (not yet designed; to be added to `06-enemies.md`) |
 | IX | The day has a 90 s timer; the horn sounds itself when it runs out |
 | X | No Last Stand |
 

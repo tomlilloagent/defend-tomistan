@@ -149,7 +149,7 @@ Numbers for all units are in §9.
 1. **Balanced economy.** Normal wood, stone and gold. No resource is a hard bottleneck early.
 2. **Best gates.** The Reinforced Gate and the Unbroken tier make a Human gate the hardest in the game to break.
 3. **Flexible builds.** Wall, tower and soldier forts are all viable.
-4. **Forgiving.** Morale resets each night, and the most wood and stone at the start of any faction gives night 1 a safety margin.
+4. **Forgiving.** Morale resets each night, and a balanced start of wood and stone gives night 1 a safety margin.
 
 **Weaknesses**
 1. **No extreme strength.** No best unit, no best tower, no best economy.
@@ -245,7 +245,7 @@ The Elf draft also leans toward Pale Gifts (see `08-boons-events.md`).
 
 ### 6.7 Builds
 
-1. **Killing field.** Wall the short routes so the enemy walks the long one, then line towers and Longbows behind the walls on that route. Saelith fires down the queue. Draft Tower and Hero boons (Ricochet, Thousand Cuts, Signal Arrows). Strong against Raiders and Bowmen.
+1. **Killing field.** Wall the short routes so the enemy walks the long one, then line towers and Longbows behind the walls on that route. Saelith fires down the queue. Draft Tower and Hero boons (Ricochet, Thousand Cuts, Iron Bell). Strong against Raiders and Bowmen.
 2. **Living maze.** Many cheap living walls and two Groves, letting walls fall and regrow, with a stone gate on the main gap. Mana goes into regrowth every night. Draft Wall and Trap boons (Grove Song, Tar Barrels). Strong over a long run. Weak against Sapper nights.
 
 ### 6.8 Worst nights

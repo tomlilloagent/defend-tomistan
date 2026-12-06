@@ -2,7 +2,7 @@
 
 This doc covers what comes at the fort each night and how the player chooses it: the night table and budgets, the wave generator and its templates, the threat draft (pick 1 of 2 night cards), modifiers, event nights and the merchant. Every battle happens at night. Every night is previewed in full before the horn, and what the card shows is exactly what spawns.
 
-Enemy stats are in `06-enemies.md`. The phase loop (DAWN → DAY → NIGHT), the Last Stand and run length are in `01-core-loop.md`. Drafts and Pale Gifts are in `08-boons-events.md`. Night titles and horn lines come from `10-narrative-and-theme.md` §9. Implementation is in `09-technical-plan.md` §6.6.
+Enemy stats are in `06-enemies.md`. The phase loop (DAWN → DAY → NIGHT), the Last Stand and run length are in `01-core-loop.md`. Drafts and Pale Gifts are in `08-boons-events.md`. Night titles and horn lines come from `10-narrative-and-theme.md` §10. Implementation is in `09-technical-plan.md` §6.6.
 
 ---
 
@@ -212,13 +212,13 @@ Every battle is at night. A modifier is the kind of night it is. At most one mod
 | 7–9 | 60% | 100% |
 | 5 and 10 (boss) | Clear Sky or none only | Clear Sky or none only |
 
-A Pale Gift's cost can force the next night's modifier (for example, *The Quiet Hour* forces Clear Sky). A forced modifier replaces whatever the cards rolled. The Watch can raise these chances (`08-boons-events.md`).
+A Pale Gift's cost can force the next night's modifier (for example, *The Quiet Hour* forces Clear Sky). A forced modifier replaces whatever the cards rolled. Watch level VI removes Calm cards (`08-boons-events.md` §9).
 
 ---
 
 ## 9. Event nights
 
-Event nights replace the old idea of a random event roll. They are threat cards, so they are seen, chosen and honest about their odds.
+There is no random event roll. Events are threat cards, so they are seen, chosen and honest about their odds.
 
 ### 9.1 When
 
@@ -279,9 +279,9 @@ The Merchant never sells resources the faction does not use and never sells Pale
 - The threat draft and alternating drafts continue. The concurrency cap is 150.
 - The score is nights survived. The run ends on defeat and is recorded in the Ledger as held to night 10.
 
-**Daily Watch** (1.0). A fixed seed for map, threats, drafts and loot, a fixed faction and hero, one fixed modifier on every card. Local best and a copyable result string. Daily runs leave no row on the frontier record.
+**Daily** (1.0). A fixed seed for map, threats, drafts and loot, a fixed faction and hero, one fixed modifier on every card. Local best and a copyable result string. Daily runs leave no row on the frontier record.
 
-**The Watch** (after 1.0). Ascension levels feed the generator: more Crowned per night, "?" groups from night 3, an extra active route, higher modifier chances, a 90 s day timer, and so on. The ladder is defined in `08-boons-events.md`; this doc only promises that each level is generator data, not new code.
+**The Watch** (after 1.0). Ascension levels feed the generator: earlier and extra Crowned, "?" groups from night 4, an extra active route from night 5, no Calm cards, a 90 s day timer, and so on. The ladder is defined in `08-boons-events.md` §9; this doc only promises that each level is generator data, not new code.
 
 ---
 
@@ -302,4 +302,4 @@ The Merchant never sells resources the faction does not use and never sells Pale
 
 1. **Event slots.** Are nights 3, 6 and 8 the right slots, or should events also be offered on night 9 for a last shop before the boss?
 2. **The Merchant's +10%.** Is a 10% heavier next night enough of a price for skipping a fight, or should a Merchant night also skip that dawn's draft?
-3. **Calm frequency.** A 20% Calm chance from night 3, capped at two, may be too generous for skilled players. The Watch could remove Calm entirely.
+3. **Calm frequency.** A 20% Calm chance from night 3, capped at two, may be too generous for skilled players. Watch level VI already removes Calm; the question is the base game.

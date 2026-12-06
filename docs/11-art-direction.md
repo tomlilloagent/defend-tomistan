@@ -8,7 +8,7 @@ The game's visual style is **Lantern Diorama**: a hand-painted tabletop fort of 
 
 **The test scene.** A late-Roman castellum on a 24×24 tile board, about 208 goblins, orcs and wolf riders coming up the imperial road from a wagon-laager, 10 soldiers on the wall walk and the hero holding the gate. Measured with `renderer.info` over a full frame in headless software GL: **17 draw calls and 61.5k triangles by day, 20 calls and 62.0k triangles at night.** The budgets are 150 calls and 400k triangles.
 
-Two ideas from earlier style tests live on here: the star as the night key light, and the north of the map draining of colour.
+Two further rules of the style: the star is the key light on Clear Sky nights, and the north of the map drains of colour.
 
 ---
 
@@ -57,7 +57,7 @@ All colours are flat values from one palette. The prototype stores them as verte
 | Bone (skulls, tusks) | `#d6c9a4` | Sapper keg (threat) | `#e0762b` |
 | Listener magic (emissive FX only) | `#9a6ad6` | Iron | `#a5adb2` |
 
-**Pale white is reserved.** `#eef2ff` appears only on the star, enemy eyes, elite and boss rims, epic boons and Pale Gifts. Nothing else may use it, UI included; the one UI exception is the Pale Gift card. The lightest legal non-Pale colours are plaster `#e2d1aa` and stone `#c2b8a5`, both clearly warm. A unit test enforces the allowlist (`09-technical-plan.md` §4.1).
+**Pale white is reserved.** `#eef2ff` appears only on the star, enemy eyes, the Listener's throat glow, elite and boss rims (including the Crowned circlet), epic boons and Pale Gifts. Nothing else may use it, UI included; the one UI exception is the Pale Gift card. The lightest legal non-Pale colours are plaster `#e2d1aa` and stone `#c2b8a5`, both clearly warm. A unit test enforces the allowlist (`09-technical-plan.md` §4.1).
 
 ## 3. Value hierarchy
 

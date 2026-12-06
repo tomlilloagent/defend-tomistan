@@ -164,7 +164,7 @@ export const stream = (runSeed, name) => sfc32(...cyrb128(`${runSeed}:${name}`))
 
 Separate streams mean that combat choices **do not change** the next draft or the next night's threat cards. Threat cards use a **fresh sub-stream per night and card**, so night 6's cards depend only on the seed, the map and deliberate inputs (such as Pale Gift costs that add threat). That keeps Daily runs fair. Draft offers are weighted by the tags you hold, so they diverge when picks diverge, as intended. Cosmetic randomness lives in `render/` and never touches the sim.
 
-**Daily Watch:** `seed = 'daily-' + YYYY-MM-DD (UTC)`, with faction, hero and one modifier fixed by data. Seeds are shown as words (e.g. `AMBER-TROLL-41`).
+**Daily runs:** `seed = 'daily-' + YYYY-MM-DD (UTC)`, with faction, hero and one modifier fixed by data. Seeds are shown as words (e.g. `AMBER-TROLL-41`).
 
 ### 3.5 Data layout, events and commands
 
@@ -199,7 +199,7 @@ A handle carries a generation, so a tower never shoots a reused slot. Archetype 
  *  | {t:'soundHorn'}} Command */
 ```
 
-During DAY, placement, upgrades and rebuilds complete **instantly**. Building is rejected at NIGHT; the hero's channelled repair is the only fort action then. A **replay** is `{version, buildHash, seed, settings, commands: [[tick, cmd]…]}`, well under 100 KB. "Report bug" attaches it.
+During DAY, placement, upgrades and rebuilds complete **instantly**. Building is rejected at NIGHT; only hero jobs (channelled repair, operating a structure, the Engineer's night trap, Elf Regrowth) act on the fort then. A **replay** is `{version, buildHash, seed, settings, commands: [[tick, cmd]…]}`, well under 100 KB. "Report bug" attaches it.
 
 ### 3.6 Folder layout and dependency rules
 
@@ -244,7 +244,7 @@ Render **may read data and sim state**. What is enforced is *who may write*: onl
 
 ## 4. Rendering
 
-**Art direction: see `docs/11-art-direction.md`.** Adopted style (owner decision, 2026-12-04): **Lantern Diorama**. Flat-shaded low-poly built from code primitives, coloured by vertex colours from one palette, with **no textures**. A single shared Lambert-based material carries an extra **glow channel** that drives enemy eyes, warm windows, braziers and baked **lantern light pools**. Static geometry gets **fake ambient occlusion baked into vertex colours**. Units get **instanced blob shadows**. There is **no shadow map** and no post-processing. Setting: late-Roman frontier castella against a migrating Gothic-style horde (see `docs/10-narrative-and-theme.md`). After the late-Roman pass, the prototype (`art/prototype/`) measured 17–20 draw calls and ~62k triangles for a full scene: castellum, wagon laager and ~200 enemies. The techniques below assume this style.
+**Art direction: see `docs/11-art-direction.md`.** Style: **Lantern Diorama**. Flat-shaded low-poly built from code primitives, coloured by vertex colours from one palette, with **no textures**. A single shared Lambert-based material carries an extra **glow channel** that drives enemy eyes, warm windows, braziers and baked **lantern light pools**. Static geometry gets **fake ambient occlusion baked into vertex colours**. Units get **instanced blob shadows**. There is **no shadow map** and no post-processing. Setting: late-Roman frontier castella against a migrating Gothic-style horde (see `docs/10-narrative-and-theme.md`). The prototype (`art/prototype/`) measures 17–20 draw calls and ~62k triangles for a full scene: castellum, wagon laager and ~200 enemies. The techniques below assume this style.
 
 ### 4.1 Approach and colour
 
@@ -358,7 +358,7 @@ version: number          // bumped on structural change → fields dirty
 | `keepClimb` | keep | damaged palisades cheap | goblins while rule `wall.climbable` holds |
 | `wallSeeker` | keep | structures cheap | brutes, sappers |
 | `gap[k]` (≤ 4) | gap k | breach cost | wolf riders: a gap other than their group's, then `keep` |
-| `economy` | outer-node buildings, outposts | breach cost | raider templates |
+| `economy` | outer-node buildings, outposts | breach cost | forage-party templates |
 
 - **"Weakest wall near my route" emerges** from the global field. Breach cost = `ceil(HP / REF_DPS) × MOVE_COST_PER_SECOND`, so enemies take an open gap if one exists, and otherwise the least total effort. The "nearest wall/soldier" targeting in 06-enemies.md is the local aggro override (§5.3). Rubble is passable: a fallen wall is a hole.
 - **Recompute policy:**
@@ -561,7 +561,7 @@ export function dispatch(world, ev, ctx) {
 ### 6.5 Drafts: boons, blueprints, Pale Gifts
 
 - **One draft per dawn.** `nights.js` sets its kind: boon on odd nights, blueprint on even, Rare+ boon after a boss, none after the final night. That is ~9 picks per run.
-- **Offers** are 3 cards from the `drafts` stream. Weight = rarity × 2 if a tag is already held × an unseen bonus × faction soft weights (Elves lean toward Pale Gifts; see 02-factions.md).
+- **Offers** are 3 cards from the `drafts` stream. Weight = rarity × 2 if a tag is already held × hero affinity × an unseen bonus × faction soft weights (Elves lean toward Pale Gifts; see 02-factions.md).
 - **Constraints** (data-driven and tested):
   - Items are unique per run, with no duplicates.
   - A card may be a **Tier II** upgrade of an owned boon (once per boon).
@@ -578,7 +578,7 @@ export function dispatch(world, ev, ctx) {
 **Data:**
 
 - enemy costs;
-- **templates** ("goblin rush", "orc column", "sapper raid", "shaman escort": weighted mixes, group sizes, leaders);
+- **templates** ("goblin rush", "orc column", "sapper raid", "Listener escort": weighted mixes, group sizes, leaders);
 - **nights** (base budget, active routes, debut, draft kind, event slots, spawn window 20 s → 60 s);
 - **modifiers** (Clear Sky, Hollow Fog, Siege, Calm: effects, lighting preset, budget multiplier).
 
@@ -597,7 +597,7 @@ export function dispatch(world, ev, ctx) {
 1. Budget = night budget × `budgetMul` + any `addThreat` from Pale costs.
 2. Force in the night's debut enemy.
 3. Until the budget is spent, pick a template, roll a group size that fits, and assign it to a route.
-4. Mark elites (1 per night from night 6, more with the Watch) and the hidden group.
+4. Mark elites (1 per night from night 6, MVP night 5; more with the Watch) and the hidden group.
 5. Emit a **spawn plan** `[(tickOffset, route, archetype, count, group, elite, hidden)]` over the spawn window, with jitter from the `waves` stream.
 
 The card shows its routes (path lines), composition icons × counts, modifier and reward. **The chosen plan is exactly what spawns**, so the preview is the truth.
@@ -789,7 +789,7 @@ Assumes one full-time engineer plus a part-time designer/artist. With two engine
 | **S3 Juice + perf** | 7–9 | Battles feel good; 10 nights | Vertex animation, particles, bars, numbers; first art pass (`docs/11-art-direction.md`); final lighting presets and keep lamp; audio engine, horn, birds, whisper with north-pan cut-off, Listener coupling, sapper hum; ~24 boons + Tier II + synergies; first 3 **Pale Gifts**; 10 nights + final boss | **300-enemy stress at 60 fps on Iris Xe**, < 100 draws; night readability check passes; sweeps show a 25–30 min win |
 | **S4 Depth** | 10–12 | Mid-game variety | Brute, Listener, wolf rider (auras, `gap[k]`); boss telegraph decals; Hollow Fog, Siege, Calm; event and merchant cards; ~10 blueprints, ~36 boons + 6 synergies; meta (milestones, renown pool unlocks, charters), save migrations, suspend-on-quit, settings and rebinding; Ledger with ~40 templates and win/loss variants; Archive UI (frontier map, lesson choice, tiers in tooltips and threat cards, *Understood* pool unlocks, replies, 24 lore fragments); Watch hooks | Sweep meets the night curve for Humans across 3 policies; ~9 picks per run; suspend/resume round-trips |
 | **S5 Factions** | 13–15 | Replayability | Elves and Dwarves with distinct mechanics (Morale, living wood, runes); 3 heroes (Captain, Ranger, Engineer); faction palettes and voices; mapgen v2 (~8 features, biome bands from the front; choose 1 of 2 forts; Winter Report) | Each faction ≥ 2 viable policies; win-rate spread within band |
-| **S6 Ship 1.0** | 16–18 | Quality | Accessibility (incl. colourblind at night), music layers, Daily Watch, Endless (cap 150), bestiary, onboarding, min-spec hardening, dynamic-resolution tuning | Min spec passes; 50-run crash-free soak; load < 2.5 s; Lighthouse ≥ 90 on the menu |
+| **S6 Ship 1.0** | 16–18 | Quality | Accessibility (incl. colourblind at night), music layers, Daily runs, Endless (cap 150), bestiary, onboarding, min-spec hardening, dynamic-resolution tuning | Min spec passes; 50-run crash-free soak; load < 2.5 s; Lighthouse ≥ 90 on the menu |
 | **S7 The Watch** (post-1.0) | +2–3 | Long tail | Watch I–X as data (one rule + one visual tell each), star/tree/carving parameters and the star marker on the frontier map, Watch-gated lore letters, bestiary thresholds, meta ending | Each level shows a win-rate step in sweeps; no level needs engine code |
 
 Total: **~18 weeks to 1.0 for one engineer** (~13 with two), then 2–3 weeks for the Watch. The S1 go/no-go gate is the most important date in the plan.

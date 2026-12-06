@@ -163,7 +163,7 @@ Listeners heal and buff everything near them, and Bowmen pick off soldiers from 
 
 ### 6.4 Channelled repair
 
-Stand next to a damaged structure and hold **E**. The structure regains HP at the role's repair rate (§2) for as long as E is held. Repair is free and costs no resources. While channelling, the hero cannot attack or use abilities. Any hit of 10 damage or more breaks the channel (the Steward ignores smaller hits). Channelled repair cannot raise rubble; rubble is rebuilt at 50% cost during the day (see `03-resources-economy.md`). This is the only fort action the player takes at night.
+Stand next to a damaged structure and hold **E**. The structure regains HP at the role's repair rate (§2) for as long as E is held. Repair is free and costs no resources. While channelling, the hero cannot attack or use abilities. Any hit of 10 damage or more breaks the channel (the Steward ignores smaller hits). Channelled repair cannot raise rubble; rubble is rebuilt at 50% cost during the day (see `03-resources-economy.md`). Apart from the Elf Regrowth action (§8.2), it is the only way the player restores HP at night.
 
 ### 6.5 Elite chests and boss drops
 
@@ -215,7 +215,7 @@ The class names avoid collisions: the Elf Vanguard is the **Thornkeeper** (the E
 | **NIGHT, hero down** | Free rig | None until revival |
 | **DAWN** | Day rig | Not controlled |
 
-There is no building at night. The only night-time fort actions are channelled repair, the Engineer's night trap and operating the ballista.
+There is no building at night. The only night-time fort actions are channelled repair, operating a hero-operated structure (ballista, Oil Cauldron, Portcullis), the Engineer's night trap and the Elf Regrowth action.
 
 ### 8.2 Controls
 

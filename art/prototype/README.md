@@ -42,9 +42,9 @@ A late-Roman frontier fort under attack by the migrating horde.
 | Role | Hex | Role | Hex |
 |---|---|---|---|
 | Grass A / B / C | `#86ad55` `#77a14c` `#94b95f` | Grass dark (lip, shade) | `#5b8540` |
-| Courtyard | `#a7a768` | Dirt / dirt dark | `#bd935f` `#946d47` |
+| Courtyard | `#b0a774` | Dirt / dirt dark | `#bd935f` `#946d47` |
 | Earth 1 / 2 / bedrock (board sides) | `#7a5538` `#5a3f2b` `#4b4744` | Field soil | `#9c6f42` |
-| Stone / stone dark | `#bfb5a3` `#958b7c` | Plaster | `#e2d1aa` |
+| Stone / stone dark | `#c2b8a5` `#958b7c` | Plaster | `#e2d1aa` |
 | Wood / wood dark | `#8a5a36` `#5e3b24` | Thatch | `#d4a957` |
 | Roof tile / ridge | `#b8543c` `#8f3d2c` | Brick lacing / road / road dark | `#a65a40` `#a8a191` `#8b8475` |
 | Imperial red / gold / bronze | `#b8332b` `#e0b24a` `#b98a45` | Mail / tunic / crimson | `#8b9298` `#c4b28b` `#9e2f28` |
@@ -59,7 +59,7 @@ A late-Roman frontier fort under attack by the migrating horde.
 - **Night (ordinary, moonlit):** hemisphere `#55649a` / `#1a1b29` (1.05), a dim moon key `#9eb0dc` (0.5) from the east and above, backdrop `#26304f → #06080d`, fog `#0c1120`.
 - **Clear Sky night:** hemisphere `#56649a` / `#16172a` (1.05), a cold key `#cfd9ff` (1.15) shining low from the north-west, i.e. from the star, fog `#0d1326`. The star gets its full halo.
 
-**Pale rule.** `#eef2ff` appears only on the star, enemy eyes and (later) epic glows. Nothing else in the palette comes near it: the lightest stone is `#bfb5a3` and plaster is a warm `#e2d1aa`.
+**Pale rule.** `#eef2ff` appears only on the star, enemy eyes and (later) epic glows. Nothing else in the palette comes near it: the lightest stone is `#c2b8a5` and plaster is a warm `#e2d1aa`.
 
 ## 3. Geometry rules
 
@@ -67,7 +67,7 @@ A late-Roman frontier fort under attack by the migrating horde.
 - **Silhouette first.** Each unit class gets one exaggerated feature: goblins have huge sideways ears and a spear; orcs have shoulder slabs and a cleaver; the hero has a cape, a plume, a raised sword and a gold ring under him. Roofs are oversized (about 1.2× the footprint).
 - Poly budgets (prototype actuals in brackets):
   - Goblin ≤ 180 tris [164 with shield]. Orc / brute ≤ 260 [212]. Wolf rider ≤ 280 [248]. Soldier ≤ 180 [160]. Hero ≤ 400 [200]. Banner bearer prop ≤ 120 [98].
-  - Tree ≤ 90 [pine 56, oak 80]. Rock ≤ 80 [72].
+  - Tree ≤ 90 [pine 56, oak 80]. Rock ≤ 60 [72: trim to one dodecahedron].
   - Building ≤ 1,200 each, keep ≤ 3,000. The whole static world (castellum, annex, road, signal tower and wagon-laager) is 10.1k in one merged draw.
   - Terrain: 2 triangles per half-tile. The 24×24 patch with its sides is 6.1k; the full 48×48 map would be about 19k.
 - **Flat shading.** All geometry is non-indexed with face normals, and each triangle gets a ±3.5% brightness jitter baked into its colour. That jitter supplies the hand-painted, faceted feel that textures would otherwise give.
@@ -121,7 +121,7 @@ Everything uses the same material or a single instanced call:
 - **Hit flashes:** a per-instance colour pulse via `instanceColor`.
 - **Deaths:** the unit shrinks, and a puff of 6 octahedra spawns from a shared pool.
 - **Wall damage:** a vertex-colour swap plus height steps (the prototype's south wall has a broken, darkened section with rubble), and later 2–3 damage meshes per segment type.
-- **Magic:** pale-white is reserved, so shaman spells use a sickly violet or green that never touches `#eef2ff`.
+- **Magic:** pale-white is reserved, so Listener spells use a sickly violet or green that never touches `#eef2ff`.
 
 ## 8. UI / HUD styling
 
@@ -140,7 +140,7 @@ No skeletal animation. Units are rigid "toy soldiers" that hop, which fits the d
 - **Humans:** red tile roofs, brick-laced ashlar, plaster, red vexilla and oval shields. The hero wears crimson and mail, with a gilded crest, a red cloak and a red oval shield. See [`docs/11-art-direction.md`](../../docs/11-art-direction.md) §9 for the full imperial vocabulary.
 - **Elves:** teal/sage roofs (`#5f9a8a`), curved prism roofs (a 5-sided cylinder half), pale-birch wood (`#cdbb94`, kept warm so it stays clearly off-Pale), tall thin towers and leaf-shaped banners. The hero is green with a long bow silhouette.
 - **Dwarves:** squat geometry, dark slate (`#5b5f66`) and copper (`#b86b3a`), heavy plinths, brass lanterns with *stronger* glow (warm pools are their visual signature) and an anvil-shaped keep. The hero is broad, with a huge square shield.
-- **Enemies:** goblins are lime-olive and small with big ears, and carry round woad shields. Orcs are desaturated grey-green with dark metal and are about twice the goblin's mass. Brutes are bigger orcs with bone accents. Shamans ("Listeners") have hoods and a staff with a violet tip. Sappers carry an orange keg (a readable threat colour). All enemies share pale eyes.
+- **Enemies:** goblins are lime-olive and small with big ears, and carry round woad shields. Orcs are desaturated grey-green with dark metal and are about twice the goblin's mass. Brutes are bigger orcs with bone accents. Listeners have hoods and a staff with a violet tip. Sappers carry an orange keg (a readable threat colour). All enemies share pale eyes.
 
 ## 11. Readability notes
 

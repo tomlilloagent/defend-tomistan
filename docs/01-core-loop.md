@@ -30,7 +30,7 @@ Two further rules follow from these:
 ## 3. A run at a glance
 
 1. **Select.** Choose a faction, its hero and (once unlocked) a charter. MVP: Humans and Tribune Calla Marro only. See `02-factions.md`, `05-hero-control.md` and `08-boons-events.md`.
-2. **The front.** The frontier map shows the next fort in the invasion's path. Each run is a new, procedurally named fort that has not fallen yet (for example *Castellum Tarnacum*). The front advances one site per run, win or lose, and never changes enemy power. See `10-narrative-and-theme.md` §4.
+2. **The front.** The frontier map shows the next fort in the invasion's path. Each run is a new, procedurally named fort that has not fallen yet (for example *Castellum Tarnacum*). The front advances one site per run, win or lose, and never changes enemy power. See `10-narrative-and-theme.md` §5.
 3. **The map.** A seeded, terrain-gapped map: the keep on a plateau, natural barriers (cliffs, water, dense forest, ruins) closing most of the perimeter, and 3–4 gaps (MVP 2–3) that the player must hold. Routes, nodes and features are in `04-buildings.md`.
 4. **Day 1.** Untimed. Place walls, towers, traps and income buildings with instant construction. Live path lines show where enemies will walk. Sound the Horn when ready.
 5. **Night 1.** A fixed teaching threat. The camera drops to the hero, the horde comes along its routes, and the fort and hero hold or break.
@@ -79,7 +79,7 @@ Turn what you have into a fort that survives the next night, and decide how much
 1. **Control the hero.** The hero waits at the keep during the day. The modes stay clean: build by day, fight by night.
 2. **Fight.** No enemies are on the map during the day.
 3. **Change the terrain.** The map is fixed for the run. Only structures change it.
-4. **Run out of time.** There is no build timer in normal play. An optional timer exists only as a rule of the Watch (later) or Daily runs.
+4. **Run out of time.** There is no build timer in normal play. An optional day timer exists only as a rule of the Watch (level IX, after 1.0; see `08-boons-events.md` §9).
 
 ### 5.4 Why the day is untimed
 
@@ -130,7 +130,7 @@ The hero falling never ends a run. The hero revives at the keep after a delay th
   - **Sapper intercept.** Goblin Sappers light a visible 2.5 s fuse at a wall. The hero is the answer.
   - **Priority dives.** Listeners heal the warband around them. The hero dives on them.
   - **Breach plugging.** When a wall falls, the hero holds the hole.
-  - **Channelled repair.** The hero stands by a damaged structure and holds a key to restore HP. This is the only battle-time repair.
+  - **Channelled repair.** The hero stands by a damaged structure and holds a key to restore HP. Apart from the Elf Regrowth action (`02-factions.md`), this is the only battle-time repair the player directs.
   - **Elite chests.** Crowned elites and bosses drop chests that must be walked over before dawn, or they are lost. All other loot collects itself at dawn.
   - **Hero-operated structures.** Blueprints such as the ballista fire only while the hero operates them.
 - **Soldiers** take simple orders (hold, follow the hero, defend the keep) and fight on their own. Towers fire on their own. Nobody mans anything except the hero.
@@ -212,7 +212,7 @@ The run ends when the keep reaches 0 HP and the Last Stand is spent. The fort, i
 
 ### 8.3 The Last Stand
 
-Once per run, when the keep would fall, the **Last Stand** fires: for 20 seconds the keep cannot be damaged and the hero deals +100% damage. If the night is cleared in time, the keep survives at 1 HP and the run continues. If not, the run ends. A Pale Gift or a Watch level can remove it.
+Once per run, when the keep would fall, the **Last Stand** fires: for 20 seconds the keep cannot be damaged and the hero deals +100% damage. A hero who is down when it fires revives at the keep at once, at 50% HP. If the night is cleared in time, the keep survives at 1 HP and the run continues. If not, the run ends. The Veteran's Charter and Watch level X remove it (`08-boons-events.md`).
 
 ### 8.4 Keep HP is the run's health bar
 
@@ -291,7 +291,7 @@ Budgets, group templates and exact compositions for both arcs are in `07-waves.m
 4. **Charters:** sidegrade starting loadouts, never strictly better.
 5. **Dispatch lessons:** information (tooltips, counter tags, true names) and, at the highest knowledge tier, a counter item added to the pool.
 
-**Meta progression adds 0% stats.** A fully unlocked player has more options than a new player, not more power. Details: `08-boons-events.md` (renown, milestones, charters) and `10-narrative-and-theme.md` §7 (dispatches and knowledge tiers).
+**Meta progression adds 0% stats.** A fully unlocked player has more options than a new player, not more power. Details: `08-boons-events.md` (renown, milestones, charters) and `10-narrative-and-theme.md` §8 (dispatches and knowledge tiers).
 
 ---
 
