@@ -30,7 +30,7 @@ Night cards, events and the merchant are part of the threat draft in `07-waves.m
 | **Pale Gift** | A strong boon with an explicit, lasting cost | An optional fourth card in boon drafts |
 | **Blueprint** | Adds a building to this run's build menu | Blueprint drafts (even dawns) |
 
-**Tags.** Every boon and blueprint has one or two tags: **Wall**, **Tower**, **Trap**, **Hero**, **Soldier**, **Fire**, **Gold**, **Pale**. Tags drive draft weights and synergy eligibility. Pale Gifts always carry Pale; nothing else does.
+**Tags.** Every boon has one or two tags, and every blueprint one to three: **Wall**, **Tower**, **Trap**, **Hero**, **Soldier**, **Fire**, **Gold**, **Pale**. Tags drive draft weights and synergy eligibility. Pale Gifts always carry Pale; nothing else does.
 
 **Rarity.** Common (grey), rare (blue), epic (purple). Pale Gifts are their own class, shown in Pale white, the only UI allowed that colour (see `11-art-direction.md`). Synergy boons are shown with both tag icons joined.
 
@@ -63,7 +63,7 @@ In Endless (after a night-10 win), drafts continue on the same odd/even pattern.
 | Hero affinity | ×1.5 if the card has one of the hero's affinity tags (Captain: Wall, Soldier; Ranger: Tower, Hero; Engineer: Trap, Wall) |
 | Unseen bonus | ×1.5 if you have never taken this card in any run |
 
-- **Eligibility.** A card is offered only if it is in your unlocked pool (§6), not already held, allowed for your faction and hero, and useful (a card whose only target you cannot build is skipped).
+- **Eligibility.** A card is offered only if it is in your unlocked pool (§7), not already held, allowed for your faction and hero, and useful (a card whose only target you cannot build is skipped).
 - **Rerolls** are a run resource, earned mainly from threat-card rewards (see `07-waves.md`). A reroll redraws every card in the current offer, the Pale card included.
 - **Rare-guaranteed draft**, a threat-card reward: the next draft's cards are all rare or better.
 
@@ -120,7 +120,7 @@ It goes very quiet just before.
 
 ## 4. Boons for 1.0
 
-36 boons: 24 general, 9 faction and 3 Pale Gifts, plus 6 synergy boons (§5). Numbers are first drafts for tuning. "Pool" says how a card enters the draft pool (§6): **Start** (in every new player's pool), **Renown** (bought with renown), or **Lesson** (added when a dispatch lesson takes an enemy or condition to *Understood*).
+36 boons: 24 general (12 starting, 12 lesson), 9 faction and 3 Pale Gifts, plus 6 synergy boons (§5). Numbers are first drafts for tuning. "Pool" says how a card enters the draft pool (§7): **Start** (in every new player's pool), **Renown** (bought with renown), or **Lesson** (added when a dispatch lesson takes an enemy or condition to *Understood*, §10).
 
 ### 4.1 General boons: the starting pool (MVP)
 
@@ -131,7 +131,7 @@ These twelve are the MVP's whole boon pool (slice S2) and every new player's sta
 | **Burning Pitch** | Wall, Fire | Common | Enemies attacking a wall or gate take 4 fire damage per second, 8 while it is below 50% HP | Also covers the keep; 6 and 12 per second |
 | **Ricochet** | Tower | Common | A tower bolt that kills its target bounces to the nearest enemy within 3 tiles for 50% damage | Bounces up to twice |
 | **Salvage** | Trap, Gold | Common | Traps triggered during the night refund 50% of their cost at dawn. Traps can be placed up to 3 tiles beyond the build radius | Refund 100% |
-| **Bounty Board** | Hero, Gold | Common | Crowned chests hold +25 gold, and the first chest the hero takes each night also gives a reroll | Chests hold +50 gold |
+| **Bounty Board** | Hero, Gold | Common | Crowned and boss chests hold double gold, and the first chest the hero takes each night also gives a reroll | Every chest gives a reroll |
 | **Banner of the Road** | Soldier | Common | Soldiers on Hold within 2 tiles of a wall or gate take 30% less damage and never leave their post to chase | They also deal +25% damage while holding |
 | **Tar Barrels** | Trap, Fire | Common | A spike trap sets its 3×3 area burning for 4 s when it triggers (5 fire damage per second) | 8 s, and the burning ground slows by 30% |
 | **Thousand Cuts** | Hero, Tower | Rare | Hero hits apply Bleed (one stack per hit, up to 5, 4 s). Towers deal +8% damage per Bleed stack on their target | Up to 8 stacks |
@@ -141,33 +141,28 @@ These twelve are the MVP's whole boon pool (slice S2) and every new player's sta
 | **Open Gates** | Wall, Gold | Epic | Gates never close: enemies path through them as open ground. Towers within 2 tiles of a gate deal +100% damage. Enemies killed inside the walls drop +2 gold | — |
 | **Echoing Horn** | Hero | Epic | When you sound the horn, choose a gap: your Ability 1 is cast there at once, without starting its cooldown | — |
 
-### 4.2 General boons: renown unlocks
-
-| Boon | Tags | Rarity | Effect | Tier II |
-|---|---|---|---|---|
-| **Signal Arrows** | Tower, Hero | Common | Enemies hit by a tower are marked for 4 s. The hero and soldiers deal +25% damage to marked enemies | Marks last 8 s |
-| **Outriders** | Soldier, Gold | Rare | At the horn, each staffed outer building gets one free soldier of your core melee type, who guards it until dawn and then leaves. Workers there do not flee while it stands | Two soldiers per building |
-| **Fall Outward** | Wall, Trap | Epic | When a wall becomes rubble it falls outward: 150 damage to enemies within 2 tiles, and the rubble blocks movement until dawn | — |
-
-### 4.3 General boons: lesson (counter) items
+### 4.2 General boons: lesson (counter) items
 
 Each of these enters the pool when its source reaches *Understood* in the archive (§10). They are the answers the frontier learned.
 
 | Boon | Source | Tags | Rarity | Effect | Tier II |
 |---|---|---|---|---|---|
-| **Spiked Coping** | Goblin Raider | Wall | Common | Raiders can climb a palisade or living wall only below 25% HP (not 50%), and each climber takes 15 damage | Palisades and living walls cannot be climbed |
+| **Spiked Coping** | Goblin Raider | Wall | Common | Raiders can climb a palisade only below 25% HP (not 50%), and each climber takes 15 damage | Palisades cannot be climbed |
+| **Mantlets** | Goblin Bowman | Wall, Soldier | Common | Soldiers and workers within 2 tiles inside a wall line take no damage from Goblin Bowmen on the far side of it | Covers 4 tiles |
 | **Sappers' Bane** | Goblin Sapper | Trap | Rare | A Goblin Sapper killed by a trap detonates on its own side: 120 explosive damage in 2 tiles, to enemies only | Radius 3 tiles |
 | **Tripwire** | Wolf Rider | Trap | Common | A Wolf Rider that sets off a trap is dismounted: it becomes a Goblin Raider and the wolf runs | Wolf Riders do not use up the trap |
 | **Kill Box** | Orc Shieldman | Tower, Wall | Common | Towers deal +50% damage to enemies attacking a wall or gate, and −25% to all others | +75% against attackers |
+| **Iron-Shod Gates** | Brute | Wall | Rare | Brutes deal double, not triple, damage to gates. A Brute that breaks a gate is stunned for 3 s in the gateway | Brutes deal normal damage to gates |
 | **Iron Bell** | Listener | Tower, Hero | Rare | Listeners inside any tower's range heal 50% less. The hero deals +50% damage to Listeners | Inside the range of two towers, Listeners heal nothing |
 | **Crown-Breaker** | Crowned | Hero, Tower | Rare | The hero and hero-operated structures deal +50% damage to Crowned enemies. A Crowned killed by the hero drops its chest at the hero's feet | +100% |
 | **Hooded Lamps** | Clear Sky | Tower | Common | On Clear Sky nights, towers ignore the range penalty | Towers also fire 10% faster on Clear Sky nights |
+| **Stakes and Ditch** | Siege | Trap, Wall | Common | Each gate gets a free stake ditch in front of it: Brutes crossing it are slowed by 50% and take 30 damage. Never used up | Also in front of every stone wall tile next to a gate |
 | **Watch Fires** | Hollow Fog | Fire, Tower | Common | Each tower lights the ground within 3 tiles. On Hollow Fog nights, towers ignore the fog's range penalty against lit enemies, and lit enemies show on the minimap | Lights 5 tiles |
 | **Road Map** | Wagon-laager | Gold | Rare | Each threat draft shows 3 night cards instead of 2 | Rerolls can also redraw the threat cards |
 
 Bosses have no counter item: their *Understood* tier changes names and telegraphs only (see `10-narrative-and-theme.md` §8.3).
 
-### 4.4 Faction boons
+### 4.3 Faction boons
 
 Three per faction, offered only to that faction (from S5). In 1.0 each faction has one hero, so a faction boon may name that hero's passive; such a boon is marked with the hero and is offered only with that hero.
 
@@ -185,7 +180,7 @@ Three per faction, offered only to that faction (from S5). In 1.0 each faction h
 
 Faction mechanics (Morale, regrowth, runes) are in `02-factions.md`. Hero passives (Hold the Line, Far Sight, Measure Twice) are in `05-hero-control.md`.
 
-### 4.5 Pale Gifts
+### 4.4 Pale Gifts
 
 Pale Gifts arrive in S3 and are offered only as the optional fourth card (§3.5). Each has a strong upside and a cost that lasts the rest of the run. No text ever names a giver.
 
@@ -197,13 +192,15 @@ Pale Gifts arrive in S3 and are offered only as the optional fourth card (§3.5)
 
 **After 1.0** (with the Watch): **Pale Bargain** (take an epic boon of your choice now; cost: one more Crowned every night and no dawn keep heal) and further gifts with the costs `10-narrative-and-theme.md` §11.1 lists (a worker leaves the fort, a higher elite chance).
 
-### 4.6 MVP and slice scope
+### 4.5 MVP and slice scope
+
+**After 1.0** (renown unlocks, not in the 1.0 count): *Signal Arrows* (Tower, Hero: enemies hit by a tower are marked; the hero and soldiers deal +25% to marked enemies), *Outriders* (Soldier, Gold: a free soldier guards each staffed outer building at night), *Fall Outward* (Wall, Trap, epic: a wall that falls deals 150 damage outward and its rubble blocks until dawn).
 
 | Slice | Boon content |
 |---|---|
 | **S2 (MVP)** | The 12 starting boons (§4.1), no Tier II, no synergies, no Pale Gifts. Drafts alternate with the 3 MVP blueprints |
 | **S3** | About 24 boons, Tier II upgrades, the first synergies, The Quiet Hour, A Cold Coin and Unasked Mercy |
-| **S4** | All 24 general boons, 6 synergies, all blueprints; renown and lesson unlocks |
+| **S4** | All 24 general boons (lesson items unlock through dispatches), 6 synergies, all 10 blueprints; renown unlocks |
 | **S5** | Faction boons |
 
 ---
@@ -227,24 +224,24 @@ Star-Blind needs two Pale Gifts. It is rare by design: the reward for leaning in
 
 ## 6. Blueprints
 
-Ten for 1.0. A run starts with the core kit (see `02-factions.md` §3); blueprints add to it. Costs, HP and upgrades are in `04-buildings.md`.
+Ten for 1.0. A run starts with the core kit (see `02-factions.md` §3); blueprints add to it. This table gives each blueprint's job and pool; costs, HP and exact numbers are in `04-buildings.md` §6.
 
 | Blueprint | Tags | Pool | Effect |
 |---|---|---|---|
-| **Ballista** | Hero, Tower | Start (MVP) | Built on a wall line or high ground. Fires only while the hero operates it: 60 pierce damage that passes through a line of enemies, 0.5 shots per second, range 10 |
-| **Fire Tower** | Tower, Fire | Start (MVP) | Short range (4). Lobs pitch: 10 fire damage on impact and a 2-tile burning patch for 4 s (5 per second). Lights the ground around it |
-| **Outpost** | Wall, Gold | Start (MVP) | Can be built outside the build radius beside an outer node. Extends the build radius by 4 tiles around itself. At the horn, workers in that area shelter inside it instead of staying exposed. Fires a light bolt (6 damage) |
-| **Oil Cauldron** | Hero, Fire | Start (1.0) | Fitted above a gate. The hero operates it: every 20 s, pour for 80 fire damage on the 3×2 tiles in front of the gate, leaving burning ground for 5 s |
-| **Healer's Tent** | Soldier, Hero | Start (1.0) | Soldiers and the hero within 4 tiles heal 4 HP per second at night. While it stands, the hero revives here instead of at the keep |
-| **Catapult** | Tower | Renown | Range 12, minimum range 4. Every 4 s, 40 damage in a 1.5-tile radius on the densest group in range |
-| **Portcullis** | Hero, Wall | Renown | Fitted to a gate. The hero pulls the lever: for 6 s the gate takes no damage and enemies under it take 60 damage. Cooldown 30 s |
-| **Mantlets** | Wall, Soldier | Lesson: Goblin Bowman | Cheap one-tile wooden cover that does not block movement. Units beside a mantlet take no damage from ranged enemies on its far side |
-| **False Gate** | Wall, Trap | Lesson: Brute | A wall piece that gate-seekers treat as a gate and prefer. When it falls it collapses for 100 damage within 2 tiles |
-| **Stakes and Ditch** | Trap, Wall | Lesson: Siege | A 1×3 earthwork outside a wall line. Brutes crossing it are slowed by 50% and take 30 damage. Never used up |
+| **Ballista** | Hero, Tower | Start (MVP) | **Hero-operated.** 60 piercing damage along a line, 0.5 shots per second, range 10. Idle without the hero |
+| **Fire Tower** | Tower, Fire | Start (MVP) | Auto-fire tower whose hits set the target and enemies within 1 tile burning |
+| **Outpost** | Wall, Gold | Start (MVP) | Built outside the build radius near a resource node. Fires like a small tower, shelters nearby workers at the horn, and extends the build radius around itself |
+| **Oil Cauldron** | Hero, Fire, Wall | Start (1.0) | **Hero-operated**, on a gate. Pours burning oil on the 3×2 tiles in front of it: 80 fire damage |
+| **Healer's Tent** | Hero, Soldier | Start (1.0) | The hero and soldiers within 4 tiles regain HP over time; the hero revives faster |
+| **Portcullis** | Hero, Wall | Renown | **Hero-operated** lever on a gate: the gate takes no damage for a few seconds |
+| **Caltrops Field** | Trap | Renown | A 3×3 field outside the walls that slows and wounds enemies. Never used up |
+| **Signal Tower** | Soldier, Tower | Renown | At the horn, nearby soldiers fight faster and never flee for the night. By day it reveals the next night's "?" group |
+| **Onager** | Tower | Renown | Long-range catapult: area damage on groups, cannot hit close in |
+| **Mercenary Camp** | Soldier, Gold | Renown | Hire up to 2 mercenaries each day for gold; they fight that night outside the soldier cap and leave at dawn |
 
-The Ballista, Oil Cauldron and Portcullis are **hero-operated structures**: the hero snaps to them with Interact and leaves with movement (see `05-hero-control.md`). They are idle otherwise.
+The Ballista, Oil Cauldron and Portcullis are **hero-operated structures**: the hero takes them with Interact and leaves by moving (see `05-hero-control.md`). They are idle otherwise.
 
-**After 1.0:** Caltrops Field, Bell Tower, Mercenary Camp, Signal Tower.
+A new player's blueprint pool holds five, so the four blueprint drafts of a 1.0 run never run dry. In the MVP all three blueprints are in the pool from the start.
 
 ---
 
@@ -286,10 +283,9 @@ A won run earns about 155 renown. A run lost on night 6 earns about 45. Renown n
 
 | Unlock | Count | Cost each |
 |---|---|---|
-| General boons (§4.2) | 3 | 60–100 |
+| Blueprints: Portcullis, Caltrops Field, Signal Tower, Onager, Mercenary Camp | 5 | 60–100 |
 | Pale Gift: Unasked Mercy | 1 | 80 |
 | Synergy boons | 4 | 60–80 |
-| Blueprints: Catapult, Portcullis | 2 | 80–100 |
 | Night cards: events (see `07-waves.md`) | about 4 | 40–60 |
 | Map features (see `04-buildings.md`) | about 4 | 40–60 |
 | Charters (§7.3) | 5 | 80–120 |
@@ -305,9 +301,9 @@ A charter is chosen with the faction and hero at the start of a run. It changes 
 | Charter | Gives | Costs |
 |---|---|---|
 | **Garrison Charter** (default) | The standard loadout | — |
-| **Frontier Charter** | +1 worker | No free starting structure |
+| **Frontier Charter** | A house already built (+2 workers) | Start with no gold |
 | **Mercenary Charter** | +60 gold | No starting soldiers |
-| **Stonewright Charter** | The first 8 wall tiles upgrade to stone (or Thornwood) free | Half starting wood |
+| **Stonewright Charter** | The first 8 palisade tiles upgrade to stone free (not offered to Elves) | Half starting wood |
 | **Surveyor's Charter** | Start with one blueprint from your pool, chosen from 3 | No boon draft at dawn 1 |
 | **Veteran's Charter** | Start with one common boon, chosen from 3 | No Last Stand this run |
 
@@ -367,16 +363,16 @@ Dispatch content, knowledge tiers and the archive are in `10-narrative-and-theme
 | Source | Counter item | Kind |
 |---|---|---|
 | Goblin Raider | Spiked Coping | Boon |
-| Goblin Bowman | Mantlets | Blueprint |
+| Goblin Bowman | Mantlets | Boon |
 | Goblin Sapper | Sappers' Bane | Boon |
 | Wolf Rider | Tripwire | Boon |
 | Orc Shieldman | Kill Box | Boon |
-| Brute | False Gate | Blueprint |
+| Brute | Iron-Shod Gates | Boon |
 | Listener | Iron Bell | Boon |
 | Crowned | Crown-Breaker | Boon |
 | Clear Sky | Hooded Lamps | Boon |
 | Hollow Fog | Watch Fires | Boon |
-| Siege | Stakes and Ditch | Blueprint |
+| Siege | Stakes and Ditch | Boon |
 | Wagon-laager | Road Map | Boon |
 
 4. **Separate channels.** Counter items can only be unlocked by lessons. Renown can never buy them, and no item is on both lists.

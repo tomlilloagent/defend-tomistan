@@ -42,10 +42,10 @@ Every faction has the same parts, so the player can compare them and the game ca
 1. **A keep.** The same 1,000 HP for all three, persistent across the run (see `01-core-loop.md`). The look differs: a Human principia, a tall Elf hall, a squat Dwarf anvil-keep. There is no per-faction keep bonus.
 2. **One hero for 1.0**, with a role, two cooldown abilities and a rule passive (see `05-hero-control.md`). More heroes per faction come after 1.0 (§11).
 3. **The core kit.** Every run starts with the same core kit of buildings: palisade/stone wall, gate, tower, spike trap, lumber camp, quarry, market, house and barracks. Each faction changes one or two entries (§3.1). Blueprints add to the kit during a run (see `08-boons-events.md`).
-4. **Units.** Two core units (melee and ranged) trained at the barracks, and one special unit unlocked by the barracks level 2 upgrade. Units cost gold only. The faction resource is never a unit cost. Soldier cap is 6, plus 2 per barracks level (see `04-buildings.md`).
+4. **Units.** Two core units (melee and ranged) trained at the barracks, and one special unit unlocked by the barracks Level 2 upgrade. Units cost gold only. The faction resource is never a unit cost. Soldier cap is 6, plus 2 per barracks level; one barracks per fort (see `03-resources-economy.md` §4).
 5. **A faction resource** that drives the faction mechanic. It never pays for hero abilities; heroes use cooldowns only.
 6. **One faction structure** that feeds or enables the faction mechanic.
-7. **A starting loadout:** workers, soldiers, resources and one free structure.
+7. **A starting loadout:** workers, soldiers and resources. Every run starts with only the keep built.
 8. **Two or more viable builds**, each with different draft priorities, and a known worst night.
 
 Workers are the same for all three factions: visible people who walk, flee and die, auto-assigned to buildings (see `03-resources-economy.md`). There is no food and no upkeep for any faction.
@@ -55,18 +55,18 @@ Workers are the same for all three factions: visible people who walk, flee and d
 | Faction | Change to the core kit |
 |---|---|
 | Humans | None. Adds the **Shrine**. The Human gate upgrade is the **Reinforced Gate** (see `04-buildings.md`) |
-| Elves | **Living walls replace palisade and stone walls.** Elves cannot build stone walls. Adds the **Grove**. Elf quarries yield 30% less stone |
-| Dwarves | **All stone costs are 30% lower.** Units cost about 1.5× the Human equivalent in gold. Adds the **Forge** |
+| Elves | **Living walls replace palisade and stone walls.** Elves cannot build stone walls. Adds the **Grove** |
+| Dwarves | Adds the **Forge**, which enables rune inscription |
 
 ### 3.2 Starting loadouts
 
-| Faction | Workers | Soldiers | Wood | Stone | Gold | Faction resource | Free structure |
+| Faction | Workers | Soldiers | Wood | Stone | Gold | Faction resource | Scope |
 |---|---|---|---|---|---|---|---|
-| Humans | 4 | 2 Militia | 150 | 60 | 40 | Morale meter (per night, §4.2) | 1 tower |
-| Elves | 4 | 2 Longbows | 170 | 30 | 40 | 20 mana | 1 Grove |
-| Dwarves | 3 | 2 Guards | 110 | 120 | 60 | 20 rune ore | 1 Forge |
+| Humans | 4 | 2 Militia | 160 | 60 | 40 | Morale meter (per night, §5.2) | MVP |
+| Elves | 4 | 2 Longbows | 190 | 20 | 40 | 20 mana | 1.0, provisional |
+| Dwarves | 4 | 2 Guards | 120 | 120 | 30 | 20 rune ore | 1.0, provisional |
 
-These are starting values for tuning. A charter (see `08-boons-events.md`) can change a loadout as a sidegrade, never as a strict improvement.
+Every run starts with the keep and nothing else built (see `03-resources-economy.md` §2). These are starting values for tuning; the Elf and Dwarf rows are owned here and provisional until S5 sweeps. A charter (see `08-boons-events.md`) can change a loadout as a sidegrade, never as a strict improvement.
 
 ---
 
@@ -124,8 +124,8 @@ The tier is shown on the HUD as a banner beside the keep HP, with a sound cue on
 A small columned aedicula inside the walls, facing south. One per fort.
 
 - Raises the night's starting Morale from 25 to 40.
-- Soldiers within 5 tiles heal 2 HP per second at night.
-- If the Shrine is rubble, neither effect applies that night.
+- All Morale gains are 50% larger while it stands.
+- If the Shrine is rubble, neither effect applies for the rest of that night.
 
 Cost and HP are in `04-buildings.md`.
 
@@ -149,7 +149,7 @@ Numbers for all units are in §9.
 1. **Balanced economy.** Normal wood, stone and gold. No resource is a hard bottleneck early.
 2. **Best gates.** The Reinforced Gate and the Unbroken tier make a Human gate the hardest in the game to break.
 3. **Flexible builds.** Wall, tower and soldier forts are all viable.
-4. **Forgiving.** Morale resets each night, and the starting tower gives night 1 a safety margin.
+4. **Forgiving.** Morale resets each night, and the most wood and stone at the start of any faction gives night 1 a safety margin.
 
 **Weaknesses**
 1. **No extreme strength.** No best unit, no best tower, no best economy.
@@ -182,12 +182,10 @@ An older forest people who hold forts for the Empire by treaty. They fight from 
 
 | Rule | Value |
 |---|---|
-| Cost | Palisade cost (see `04-buildings.md`) |
-| HP | Between palisade and stone (first draft: 220) |
-| Climbing | Goblin Raiders can climb a living wall at 50% HP or less, as with a palisade |
+| Cost and HP | 8 wood, 220 HP (see `04-buildings.md`): cheaper than a stone wall, between a palisade and stone in HP |
+| Climbing | Not climbable |
 | Weakness | Takes **+50% fire and explosive damage** (sapper blasts, fire) |
-| Upgrade | **Thornwood** (wood only, no stone): more HP; climbing Raiders take damage. Numbers in `04-buildings.md` |
-| Regrowth at dawn | **A rubble living wall regrows to full at dawn for free.** Other factions pay 50% to rebuild rubble; Elf walls never do |
+| Regrowth at dawn | **A rubble living wall regrows at dawn at half HP, for free.** Other factions pay 50% to rebuild rubble; Elf walls never do |
 
 Gates and towers are normal structures for Elves and still cost stone.
 
@@ -210,7 +208,8 @@ Regrowth cannot raise rubble during the night unless a boon allows it (Grove Son
 A ring of trained trees inside the walls. More than one may be built.
 
 - +10 mana at dawn while intact.
-- Living walls within 6 tiles regrow 1% of max HP per second at night.
+- Must stand within 4 tiles of a living wall.
+- Living walls within 4 tiles regrow 1% of max HP per second at night.
 
 Cost and HP are in `04-buildings.md`.
 
@@ -239,15 +238,15 @@ The Elf draft also leans toward Pale Gifts (see `08-boons-events.md`).
 4. **Cheap walls.** Every gap can be walled on night 1.
 
 **Weaknesses**
-1. **Fragile walls.** Living walls have middling HP, can be climbed when hurt, and take +50% from fire and sapper blasts.
-2. **Short of stone.** Gates and towers are expensive for Elves.
+1. **Fragile walls.** Living walls have middling HP and take +50% from fire and sapper blasts.
+2. **Short of stone.** Elves start with 20 stone, and gates and towers still cost stone.
 3. **Fragile units.** Longbows and Wayfinders die fast in melee, so a breach is dangerous.
 4. **Mana timing.** Without mana, a breaking wall just breaks.
 
 ### 6.7 Builds
 
 1. **Killing field.** Wall the short routes so the enemy walks the long one, then line towers and Longbows behind the walls on that route. Saelith fires down the queue. Draft Tower and Hero boons (Ricochet, Thousand Cuts, Signal Arrows). Strong against Raiders and Bowmen.
-2. **Living maze.** Many cheap living walls and two Groves, letting walls fall and regrow, Thornwood on the main gap. Mana goes into regrowth every night. Draft Wall and Trap boons (Grove Song, Tar Barrels). Strong over a long run. Weak against Sapper nights.
+2. **Living maze.** Many cheap living walls and two Groves, letting walls fall and regrow, with a stone gate on the main gap. Mana goes into regrowth every night. Draft Wall and Trap boons (Grove Song, Tar Barrels). Strong over a long run. Weak against Sapper nights.
 
 ### 6.8 Worst nights
 
@@ -261,7 +260,7 @@ The Elf draft also leans toward Pale Gifts (see `08-boons-events.md`).
 
 Imperial engineers under contract. They built the forts, and now they hold the ones nobody else will. Slow, tough, rich in stone, and paid badly in gold. They dug too deep and found ore that hums, and they suspect they called something. The Forge makes the hum quiet.
 
-**One line:** slow, tough and rich. Cheap stone, expensive soldiers, and a few structures carved into something much stronger than a wall.
+**One line:** slow, tough and rich. Rich in stone, poor in gold and soldiers, and a few structures carved into something much stronger than a wall.
 
 ### 7.2 Faction resource: Rune ore and inscription
 
@@ -269,13 +268,12 @@ Imperial engineers under contract. They built the forts, and now they hold the o
 
 | Source | Ore |
 |---|---|
-| Forge (staffed, intact) | +8 at dawn |
 | Orc Shieldman or Brute killed | +1 each |
-| Crowned killed | +3 |
 | Boss killed | +5 |
+| Each staffed quarry | +3 per night, at dawn |
 | Cap | 100. Ore carries between nights |
 
-**Inscription.** During the day, the player spends ore to carve a rune onto one structure. A rune is **permanent for the run**. Each structure holds one rune. A rune on a structure that becomes rubble goes dormant and wakes when the structure is rebuilt. A rune can be scraped off to make room for another, with no refund. Inscribing needs an intact Forge. There is no inscribing at night.
+**Inscription.** At dawn, the player spends ore to carve runes onto structures. A rune is **permanent for the run**. Each structure holds one rune. A rune on a structure that becomes rubble goes dormant and wakes when the structure is rebuilt. A rune can be scraped off to make room for another, with no refund. Inscribing needs an intact Forge. Runes are carved only at dawn, never during the day or night.
 
 | Rune | On | Ore | Effect |
 |---|---|---|---|
@@ -287,15 +285,14 @@ Imperial engineers under contract. They built the forts, and now they hold the o
 
 Rune traps glow forge-amber, never Pale (see `11-art-direction.md`).
 
-**Why it plays differently:** a Dwarf fort is a small number of named, invested structures. The day question is which wall becomes the Rune of Return wall and which tower gets Chains. Every rune makes that structure worth defending, and a run of good inscriptions makes the late nights the Dwarves' best.
+**Why it plays differently:** a Dwarf fort is a small number of named, invested structures. The dawn question is which wall becomes the Rune of Return wall and which tower gets Chains. Every rune makes that structure worth defending, and a run of good inscriptions makes the late nights the Dwarves' best.
 
 ### 7.3 Faction structure: Forge
 
 A slate hall with a chimney stack and the strongest amber glow in the game. Its hum is the same note as the sapper hum, quieter.
 
-- +8 rune ore at dawn while staffed and intact.
-- Required for inscription.
-- Guards and Crossbowmen within 5 tiles gain +1 armour.
+- Required for inscription: no Forge, no runes. A rubble Forge blocks inscription until it is rebuilt.
+- Existing runes keep working whether or not the Forge stands.
 
 Cost and HP are in `04-buildings.md`.
 
@@ -303,7 +300,7 @@ Cost and HP are in `04-buildings.md`.
 
 | Unit | Role | Notes |
 |---|---|---|
-| **Guard** | Core melee | Heavy infantry with a large rectangular shield. High HP and armour, slow, expensive. Holds a gate against Brutes |
+| **Guard** | Core melee | Heavy infantry with a large rectangular shield. High HP and armour, slow. Holds a gate against Brutes |
 | **Crossbowman** | Core ranged | Medium range, high damage per bolt, slow rate, tough for a ranged unit. Survives where an Archer would die |
 | **Runesmith** (barracks L2) | Special | Support. Repairs an adjacent structure at 6 HP/s at night when not in melee; soldiers within 3 tiles gain +1 armour. Weak in direct combat |
 
@@ -314,16 +311,16 @@ Cost and HP are in `04-buildings.md`.
 ### 7.6 Strengths and weaknesses
 
 **Strengths**
-1. **Cheap stone.** A full stone wall on every gap by night 2 or 3 is normal.
+1. **Rich in stone.** 120 starting stone, and every staffed quarry also yields rune ore. Stone on every gap by night 3 is normal.
 2. **Tough units.** Guards and Crossbowmen outlast every other core unit.
 3. **Customised structures.** Runes make a few structures far stronger than anything other factions can build.
 4. **Strong late game.** Runes accumulate, and nothing a Dwarf carves is lost.
 
 **Weaknesses**
 1. **Slow.** The hero and all units are slow, so a second gap or a wolf rider is hard to answer.
-2. **Short of gold.** Units cost about 1.5× the Human equivalent; a Dwarf fort fields fewer soldiers.
-3. **Weak early game.** Three workers, little ore and few soldiers make nights 1 to 3 harder than for Humans.
-4. **Ore comes from fighting orcs.** Nights of only goblins give little ore beyond the Forge.
+2. **Short of gold and wood.** The lowest starting gold and little wood; a Dwarf fort fields fewer soldiers and fewer towers early.
+3. **Weak early game.** Little ore, little gold and slow soldiers make nights 1 to 3 harder than for Humans.
+4. **Ore comes from fighting orcs.** Nights of only goblins give little ore beyond the quarries.
 
 ### 7.7 Builds
 
@@ -332,7 +329,7 @@ Cost and HP are in `04-buildings.md`.
 
 ### 7.8 Worst nights
 
-**Goblin Raiders on two routes, nights 1 to 3, and Wolf Riders, night 8.** Dwarves are slow to reach the second gap, and Raiders climb a palisade before Guards arrive. The answer is stone on the second gap early (it is cheap), traps there, and Crossbowmen behind it. More Guards is not the answer.
+**Goblin Raiders on two routes, nights 1 to 3, and Wolf Riders, night 8.** Dwarves are slow to reach the second gap, and Raiders climb a palisade before Guards arrive. The answer is stone on the second gap early (Dwarves have it), traps there, and Crossbowmen behind it. More Guards is not the answer.
 
 ---
 
@@ -342,9 +339,9 @@ Cost and HP are in `04-buildings.md`.
 |---|---|---|---|
 | Early game | Easiest | Medium | Hardest |
 | Late game | Steady | Medium | Strongest |
-| Economy | Balanced | Wood-rich, stone-poor | Stone-rich, gold-poor |
+| Economy | Balanced | Wood-rich, stone-poor | Stone-rich, gold- and wood-poor |
 | Best defence | Gate | Regrowing walls | Inscribed structures |
-| Cost of a bad night | High (rebuilds and Morale) | Lowest (walls regrow free) | Medium |
+| Cost of a bad night | High (rebuilds and Morale) | Lowest (walls regrow free at dawn) | Medium |
 | Hero role | Vanguard: holds one gap | Striker: roams, intercepts, regrows | Steward: repairs, traps, Fortify |
 | Best against | Shieldmen and Brutes at a gate | Raiders, Bowmen, Listeners | Shieldmen, Brutes, bosses |
 | Worst against | Shieldmen with Listeners | Sappers with Brutes | Early swarms on two routes; Wolf Riders |
@@ -355,19 +352,19 @@ Cost and HP are in `04-buildings.md`.
 
 ## 9. Unit numbers
 
-First-draft numbers for tuning. Damage is per hit; rate is hits per second; range and speed are in tiles and tiles per second. Gold is the only unit cost. Armour subtracts from each hit (minimum 1 damage). Training is instant during the day, within the soldier cap.
+First-draft numbers for tuning. Damage is per hit; rate is hits per second; range and speed are in tiles and tiles per second. Gold is the only unit cost, the same for every faction: core melee 15, core ranged 20, special 40 (see `03-resources-economy.md` §4). Armour subtracts from each hit (minimum 1 damage). Training is instant during the day, within the soldier cap.
 
 | Unit | Faction | Gold | HP | Armour | Damage | Rate | Range | Speed | Notes |
 |---|---|---|---|---|---|---|---|---|---|
 | Militia | Humans | 15 | 80 | 1 | 6 | 1.0 | 1 | 2.5 | MVP unit |
 | Archer | Humans | 20 | 50 | 0 | 6 | 0.8 | 5 | 2.5 | Shoots over walls |
-| Knight | Humans | 45 | 240 | 4 | 14 | 0.8 | 1.2 | 3.2 | Charge: double damage on the first hit after moving 3+ tiles |
-| Spearman | Elves | 18 | 70 | 1 | 7 | 1.1 | 1.5 | 3.0 | Reach |
-| Longbow | Elves | 25 | 40 | 0 | 8 | 0.8 | 6.5 | 3.0 | |
-| Wayfinder | Elves | 50 | 45 | 0 | 30 pierce | 0.5 | 9 | 3.2 | Targets Listeners and Crowned first |
-| Guard | Dwarves | 30 | 150 | 3 | 7 | 0.9 | 1 | 2.0 | |
-| Crossbowman | Dwarves | 30 | 80 | 2 | 12 | 0.6 | 5 | 2.0 | |
-| Runesmith | Dwarves | 55 | 90 | 2 | 4 | 1.0 | 1 | 2.0 | Repairs 6 HP/s; +1 armour aura |
+| Knight | Humans | 40 | 240 | 4 | 14 | 0.8 | 1.2 | 3.2 | Charge: double damage on the first hit after moving 3+ tiles |
+| Spearman | Elves | 15 | 70 | 1 | 7 | 1.1 | 1.5 | 3.0 | Reach |
+| Longbow | Elves | 20 | 40 | 0 | 8 | 0.8 | 6.5 | 3.0 | |
+| Wayfinder | Elves | 40 | 45 | 0 | 30 pierce | 0.5 | 9 | 3.2 | Targets Listeners and Crowned first |
+| Guard | Dwarves | 15 | 110 | 2 | 6 | 0.9 | 1 | 2.0 | |
+| Crossbowman | Dwarves | 20 | 70 | 1 | 10 | 0.6 | 5 | 2.0 | |
+| Runesmith | Dwarves | 40 | 90 | 2 | 4 | 1.0 | 1 | 2.0 | Repairs 6 HP/s; +1 armour aura |
 
 Units are tagged for the effect pipeline: all are `soldier`; Militia, Knight, Spearman and Guard are `melee`; Archer, Longbow, Wayfinder and Crossbowman are `ranged`. A boon that names "ranged soldiers" applies to every faction's ranged units, so a Dwarf player is never offered a dead card.
 
@@ -419,6 +416,5 @@ Each faction must be readable at a glance from the day camera and in a greyscale
 
 ## Open questions
 
-1. **Elf stone.** Is −30% quarry yield plus no stone walls too harsh, given that Elf gates and towers still cost stone? Check in S5 sweeps.
+1. **Elf stone.** Is 20 starting stone plus no stone walls too harsh, given that Elf gates and towers still cost stone? Check in S5 sweeps.
 2. **Morale carry-over.** Morale resets every night by design. If Humans feel flat on nights 1 to 3, try carrying 25% of the night's final Morale into the next night.
-3. **Inscription timing.** Inscription is a day action here. If the dawn panel proves the better place (it already blocks for the draft and threat), move it there.
