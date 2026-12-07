@@ -16,7 +16,7 @@ const CONTROLS_NIGHT = [
   ['WASD', 'move'],
   ['Mouse', 'aim'],
   ['Hold left', 'attack'],
-  ['Q / 1', 'Shield Wall'],
+  ['Q / 2', 'Shield Wall'],
   ['Hold E', 'repair (stand still)'],
   ['Hold Space', 'tactical view (½ speed)'],
   ['Esc', 'pause'],
@@ -249,6 +249,19 @@ export function createHud(root, app) {
     },
     /** @param {string} txt @param {string} icon @param {number} x @param {number} y */
     alert(txt, icon, x, y) {
+      // the same alert again refreshes the existing one (and moves it to newest)
+      for (let k = 0; k < alerts.length; k++) {
+        const a = alerts[k];
+        if (a.text === txt) {
+          a.t = performance.now() + 6000;
+          a.x = x;
+          a.y = y;
+          alerts.splice(k, 1);
+          alerts.push(a);
+          alertsEl.appendChild(a.el);
+          return;
+        }
+      }
       // newest wins, at most 3
       if (alerts.length >= 3) {
         const old = /** @type {any} */ (alerts.shift());

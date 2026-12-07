@@ -104,6 +104,7 @@ try {
   await page.goto(base + '?debug=1');
   await sleep(1200);
   await page.screenshot({ path: path.join(out, '0-menu.png') });
+  await sample('baselineMenu', 2500); // empty scene: the SwiftShader ceiling on this machine
   await page.click('button[data-a="run"]');
   await sleep(1500);
   let s = await state();
@@ -172,7 +173,10 @@ try {
     report.day2 = { res: s.res, keepHp: s.keepHp, structures: s.structures };
   }
 
-  // ---- perf scene
+  // ---- perf scene: same board with 0 units (baseline), then 500
+  await page.goto(base + '?scene=perf&n=0&debug=1');
+  await sleep(1500);
+  await sample('perfBaseline0', 3000);
   await page.goto(base + '?scene=perf&n=500&debug=1');
   await sleep(2000);
   for (const [x, y] of [

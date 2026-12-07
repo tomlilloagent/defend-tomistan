@@ -306,7 +306,7 @@ export function createGame(canvas, uiRoot) {
       } else if (t === EV.HERO_FELL) {
         hud.toast(`The Captain has fallen — back in ${Math.ceil(ev.v[k])} s`);
       } else if (t === EV.HERO_REVIVED) {
-        hud.toast('The Captain is back on his feet');
+        hud.toast('The Captain is back on her feet');
       } else if (t === EV.PHASE) {
         const p = ev.a[k];
         if (p === PHASE.NIGHT) hud.banner(`Night ${ev.b[k]} — the horn sounds`);
