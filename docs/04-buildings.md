@@ -1,303 +1,333 @@
-Section 4 Buildings
+# 04 Buildings and the Map
 
-Purpose
-This section expands buildings from PLAN.md, Section 2 and Section 3 into a full design. It is docs only. No code is built here. It builds on Section 1, which set the build phase timer and the run arc, on Section 2, which set the factions and their unique buildings, and on Section 3, which set costs, income rates and resource scarcity. Buildings are the main thing the player makes in the build phase, so each building should have a clear job, a clear cost and a clear weakness.
+Purpose: this document defines the board the player builds on and everything they can build: the terrain-gapped map, routes, resource nodes and terrain features, the placement rules, live path lines, structure states, and every structure's cost, HP, footprint and upgrade. Resource yields and the cost model (upgrade, rubble and refund rules) are in `03-resources-economy.md`. How enemies choose what to attack is in `06-enemies.md`. Which blueprints can be drafted, and when, is in `08-boons-events.md`.
 
-Design principles
-1. Every building should have a job the player can say in one sentence. If a building needs a paragraph to explain, it is too complex for the MVP.
-2. Placement should matter. A farm near open ground, a lumber camp near forest, a tower near a gate and a trap on a narrow approach should all be better than the same building in a random spot.
-3. Defence should be layered. Walls slow enemies, towers kill enemies, traps punish groups and the keep is the last line. No single building should win a wave alone.
-4. Upgrades should be a choice, not a chore. An upgrade should change how a building works, not just add a small number.
-5. Destruction should be readable. A damaged wall, a burning tower and a broken gate should be clear at a glance, from the top down camera.
+---
 
-Shared building structure
-Every building has the same fields, so the player can learn them once and compare them.
-1. Name and job, in one sentence.
-2. Cost, in wood, stone, food, gold or faction resource, from Section 3.
-3. Health, in hit points, with a clear number for the MVP.
-4. Footprint, in grid tiles, usually 1 tile for a small building and 2 by 2 tiles for a large building.
-5. Build time, in seconds, during the build phase. A small building takes 5 seconds, a large building takes 10 seconds, a wall segment takes 3 seconds.
-6. Placement rule, such as inside the fort, near forest, near stone, on a wall tile or outside the wall.
-7. Worker need, such as no worker, 1 worker to operate, or 1 worker to man a tower.
-8. Upgrade path, with 2 or 3 levels, each with a cost and a clear effect.
-9. Destruction effect, such as a wall leaves a gap, a tower falls and blocks a tile for one wave, or a farm stops earning food.
+## 1. Design principles
 
-Fort area and grid
-The fort area is a 12 by 12 tile area in the centre of a 48 by 48 tile map, from Section 1. Buildings that must be inside the fort, such as houses, farms, barracks and faction buildings, can only be placed inside that area. Walls, gates and towers can be placed on the edge of that area. Traps can be placed outside the wall, up to 6 tiles from the fort area, on approach routes. Income buildings that need a node, such as lumber camps and quarries, can be placed outside the fort area, near the node, but they are then at risk if enemies reach them. That risk is intentional, and it is a tradeoff the player must weigh.
+1. **Every map is a different puzzle.** The terrain closes most of the perimeter. The player decides how to hold the gaps that remain.
+2. **Placement must matter, and must be visible.** Path lines show the effect of every wall before it is placed. A tower by a gap, a trap on the long route and an outpost by the outer quarry should all be clearly better than the same structure in a random spot.
+3. **Every structure has a one-sentence job.** If it needs a paragraph, it is too complex.
+4. **Defence is layered.** Walls slow, towers kill, traps punish groups, the hero answers what the fort cannot, and the keep is the last line. No single structure wins a night alone.
+5. **Upgrades change a number you can feel**, +50% to the structure's main number. Rule changes come from boons and blueprints, not from upgrade trees.
+6. **Destruction is readable.** Intact, damaged and rubble are distinct at a glance from the top-down camera, by day and by night.
 
-Keep
-Job: The heart of the fort. If it falls, the run ends.
-Cost: Already built at the start of a run. It cannot be built, sold or moved.
-Health: 1000 hit points. It is the toughest building in the game.
-Footprint: 2 by 2 tiles, in the centre of the fort area.
-Build time: None, it is there at the start.
-Worker need: None to operate, but workers flee to the keep when enemies enter.
-Upgrade path: None in the MVP. A later version could add a keep upgrade that adds health or a small healing aura, for a high gold cost.
-Destruction effect: Run ends at once. There is no repair for a fallen keep.
-Placement notes: The keep site is fixed by the map generation, and it should be near open ground for farms, but not too close to an approach route. A keep that is too exposed makes the early game too hard, and a keep that is too sheltered makes the game too easy.
-Rewarding: Protecting the keep feels like protecting a home, not just a hit point bar. The keep should have a clear visual, with banners, a flag and a light at night. A small pale star is carved above the gate, put there by the first builders, for luck. Nobody remembers who carved it. See Section 10 for The Pale.
-Challenging: Enemies target the keep once they are inside the fort, so a broken wall is not just a gap, it is a direct threat to the run.
+---
 
-Houses
-Job: Raise the worker and soldier cap, and let the player train new workers.
-Cost: 50 wood. See Section 3 for full costs.
-Health: 150 hit points.
-Footprint: 1 tile, inside the fort.
-Build time: 5 seconds.
-Worker need: None to operate.
-Upgrade path: Level 2, cost 30 wood, raises the cap by 1 more and lets the player train a worker 25 percent faster. Max level 2.
-Destruction effect: The cap falls by 2, and any units over the cap cannot be trained until a new house is built. Existing units do not die when a house falls.
-Placement notes: Houses should be built near the keep, where they are safest, because a lost house hurts the economy for the rest of the run.
-Rewarding: A new house should feel like growth, with a new worker ready to assign.
-Challenging: A house takes a tile that could have been a farm or a barracks, so the player must choose between growth and income or defence.
+## 2. The map
 
-Farm
-Job: Earn food, with a worker assigned.
-Cost: 40 wood. See Section 3 for income rates.
-Health: 120 hit points.
-Footprint: 1 tile, inside the fort, on open ground.
-Build time: 5 seconds.
-Worker need: 1 worker to earn full income, 0 workers to earn 2 food per wave.
-Upgrade path: Level 2, cost 30 wood and 20 gold, plus 3 food per wave. Level 3, cost 40 wood and 30 gold, plus 3 food per wave. Max level 3.
-Destruction effect: Food income stops, and any worker assigned to the farm flees to the keep.
-Placement notes: Farms need open ground, so they compete with houses and barracks for tiles inside the fort. A farm near the keep is safest, a farm near the wall is riskier but frees a central tile for another building.
+### 2.1 Shape
 
-Lumber camp
-Job: Earn wood, with a worker assigned, near forest.
-Cost: 30 wood. See Section 3 for income rates.
-Health: 100 hit points.
-Footprint: 1 tile, near forest, within 3 tiles for full income and within 5 tiles for half income.
-Build time: 5 seconds.
-Worker need: 1 worker to earn full income.
-Upgrade path: Level 2, cost 20 wood and 20 gold, plus 2 wood per wave. Level 3, cost 30 wood and 30 gold, plus 2 wood per wave. Max level 3.
-Destruction effect: Wood income stops, and any worker assigned to the camp flees to the keep.
-Placement notes: A lumber camp near the forest edge is at risk from enemies, so the player should defend that approach route, or accept the risk for the wood income.
+- **Size:** 48 × 48 tiles. The keep stands on a plateau in the centre.
+- **Build radius:** about 10 tiles from the keep (data). Walls, towers, gates and most buildings may go on any buildable tile inside it. Barrier tiles are never buildable.
+- **Barrier ring:** a band of natural barrier 2–3 tiles thick, at radius 7–10, closing most of the perimeter. Each arc is one material: **cliff**, **water**, **dense forest** or **ruins**. Barriers block all movement, friendly and enemy.
+- **Gaps:** the openings in the barrier ring, each 2–5 tiles wide.
 
-Quarry
-Job: Earn stone, with a worker assigned, near stone.
-Cost: 40 wood and 20 stone. See Section 3 for income rates.
-Health: 120 hit points.
-Footprint: 1 tile, near stone, within 3 tiles for full income and within 5 tiles for half income.
-Build time: 5 seconds.
-Worker need: 1 worker to earn full income.
-Upgrade path: Level 2, cost 30 wood and 20 gold, plus 2 stone per wave. Level 3, cost 40 wood and 30 gold, plus 2 stone per wave. Max level 3.
-Destruction effect: Stone income stops, and any worker assigned to the quarry flees to the keep.
-Placement notes: A quarry near a stone node is often near a hill, which is also an approach route, so the player must defend it or lose stone income.
+| | MVP | 1.0 |
+|---|---|---|
+| Gaps per map | 2–3 | 3–4 |
+| Total wall tiles to close every gap | 9–12 | 9–16 |
+| Routes | 2, plus 1 dormant | 2–4, at most 1 dormant |
+| Terrain features | 2 | 2–3, from a pool of ~8 |
+| Rich outer nodes | 1 (a quarry) | 1–2 |
+| Biomes | Riverbank | Riverbank, Hill Roads, Pinewood Marches (by front position) |
 
-Mine, Dwarf only
-Job: Earn rune ore and stone, with a worker assigned, near stone.
-Cost: 50 wood and 30 stone. See Section 3 for income rates.
-Health: 150 hit points.
-Footprint: 1 tile, near stone, Dwarf only.
-Build time: 8 seconds.
-Worker need: 1 worker to earn full income.
-Upgrade path: Level 2, cost 40 wood and 30 gold, plus 2 rune ore and 2 stone per wave. Max level 2.
-Destruction effect: Rune ore and stone income stops, and any worker assigned to the mine flees to the keep.
-Placement notes: Dwarves start with 1 mine already built. A second mine is a strong late game choice, but it takes a worker and a tile near stone, so it competes with a quarry.
+Closing every gap with palisades costs 54–96 wood. Upgrading every gap tile to stone costs 90–160 stone. These two numbers anchor the economy (`03-resources-economy.md` §9).
 
-Trade post
-Job: Earn gold every wave, with no worker needed.
-Cost: 60 wood and 40 stone. See Section 3 for income rates.
-Health: 150 hit points.
-Footprint: 1 tile, inside the fort.
-Build time: 8 seconds.
-Worker need: None.
-Upgrade path: Level 2, cost 40 wood and 30 gold, plus 5 gold per wave. Level 3, cost 50 wood and 40 gold, plus 5 gold per wave. Max level 3.
-Destruction effect: Gold income stops.
-Placement notes: A trade post is best built in waves 5 to 7, when gold is needed for units and upgrades. Building it in wave 1 is a mistake, because it pays back too slowly.
+### 2.2 Routes
 
-Barracks
-Job: Train melee units, such as militia, spearmen and guards.
-Cost: 60 wood and 20 stone.
-Health: 200 hit points.
-Footprint: 2 by 2 tiles, inside the fort.
-Build time: 10 seconds.
-Worker need: None to operate, but units take time to train, 10 seconds for a militia, 15 seconds for a guard.
-Upgrade path: Level 2, cost 50 wood and 30 gold, trains units 25 percent faster and unlocks the special unit for that faction. Max level 2.
-Destruction effect: Units in training are lost, and no new melee units can be trained until a new barracks is built. Existing units keep fighting.
-Placement notes: A barracks near the keep is safest, a barracks near a gate is faster for units to reach the wall, but riskier. The player should choose based on the wave type.
+- **One route per gap.** Each route runs from a spawn point on the map edge, beside a wagon-laager, to its gap. Routes are procedural slots tied to gaps, never fixed compass directions. The UI names the actual side ("the north ford", "the east gap").
+- **Each route has a character:**
+  - **Short:** fast arrival, little time under tower fire.
+  - **Long:** an open killing field, good for traps and towers.
+  - **Narrow:** cheap to wall, but sappers and wolf riders favour it.
+- **Dormant route:** one route may be closed at the start. It is drawn faded from night 1, labelled with the night it opens ("The north pass opens on night 5"). Planned escalation, never a surprise.
+- **Which routes are active** on a given night is set by the threat card chosen for it (`07-waves.md`).
 
-Archery range
-Job: Train ranged units, such as archers, crossbowmen and rangers.
-Cost: 50 wood and 20 stone.
-Health: 180 hit points.
-Footprint: 2 by 2 tiles, inside the fort.
-Build time: 10 seconds.
-Worker need: None to operate, but units take time to train, 10 seconds for an archer, 20 seconds for a ranger.
-Upgrade path: Level 2, cost 50 wood and 30 gold, trains units 25 percent faster and unlocks the special unit for that faction. Max level 2.
-Destruction effect: Units in training are lost, and no new ranged units can be trained until a new archery range is built. Existing units keep fighting.
-Placement notes: An archery range near a tower is useful, because archers can move to the tower quickly. An archery range near the keep is safest.
+### 2.3 Resource nodes
 
-Wall segment
-Job: Block enemies, slow them down, and protect the fort inside.
-Cost: 10 wood and 10 stone. See Section 3 for full costs.
-Health: 300 hit points for a Human stone wall, 200 hit points for an Elf living wall, 400 hit points for a Dwarf stone wall. These numbers are tuning starting points.
-Footprint: 1 tile, on the edge of the fort area, in a line with other wall segments.
-Build time: 3 seconds per segment.
-Worker need: None to operate, but a worker is needed to repair it.
-Upgrade path: Level 2, cost 10 wood and 10 stone, plus 100 hit points and a small damage bonus to archers standing behind it. Max level 2.
-Destruction effect: Leaves a gap in the wall, which enemies will use. Goblins can climb over a damaged wall at 50 percent health or less, so a damaged wall is not just weak, it is climbable.
-Placement notes: A full wall ring of 12 segments is the goal for a wall fort, but a partial wall with a strong gate and towers can work if the player defends the gap with the hero. Walls should be built in a ring, not in a line, because enemies come from multiple routes.
-Rewarding: A completed wall ring should give a clear moment of safety, with a sound and a visual change, before the horn sounds, as in Section 1.
-Challenging: Walls are costly in stone, slow to build in a build phase timer, and weak to sappers who explode on them. A wall fort must be repaired in aftermath, not during battle.
+| Node | Where | Supports |
+|---|---|---|
+| **Forest** | Forest terrain inside the barrier ring, and dense-forest barrier arcs | Lumber camps: a camp needs at least 3 forest tiles within 2 tiles of it, and no other lumber camp within 3 tiles |
+| **Inner stone node** | Always inside the barrier ring, 4–8 tiles from the keep | 1 quarry, 12 stone per night |
+| **Rich outer node** | Outside the barrier ring, 4–8 tiles beyond a gap, on that gap's side | 1 quarry, 24 stone per night |
 
-Gate
-Job: Let workers and soldiers pass through the wall, and block enemies at a choke point.
-Cost: 20 wood and 60 stone. Human reinforced gate costs 60 stone and 20 wood, with more health, see Section 2.
-Health: 500 hit points for a normal gate, 700 hit points for a Human reinforced gate.
-Footprint: 1 tile, on the edge of the fort area, in a wall line, on an approach route.
-Build time: 8 seconds.
-Worker need: None to operate.
-Upgrade path: Level 2, cost 20 wood and 40 stone, plus 200 hit points and a small damage bonus to archers near the gate. Max level 2.
-Destruction effect: Leaves a wide gap in the wall, which orc brutes will use first. A broken gate is the most dangerous gap, because it is wide and on an approach route.
-Placement notes: A gate should be placed on the main approach route, where the player wants enemies to come, because a gate is easier to defend than a random wall gap. A second gate on a second route is a risk, because it is another gap to defend.
+- Nodes never run out.
+- **A quarry on the rich outer node may be built outside the build radius.** It is the only income building that can be.
+- The outer node creates the map's key spatial-economy decision. The player can:
+  - extend the wall line outward to enclose it (more tiles);
+  - build an **outpost** beside it (a blueprint, §6);
+  - or staff it and accept that raiders will come for its worker.
 
-Tower
-Job: Shoot enemies from range, from a high position, with a long range.
-Cost: 40 wood and 40 stone.
-Health: 250 hit points.
-Footprint: 1 tile, on the edge of the fort area, or just inside the wall.
-Build time: 8 seconds.
-Worker need: 1 worker or 1 archer to man the tower for full damage, or the tower shoots at half damage with no one manning it.
-Upgrade path: Level 2, cost 40 wood and 40 gold, plus range and damage, and a small bonus to the unit manning it. Max level 2.
-Destruction effect: The tower falls, blocks its tile for one wave, and any unit manning it falls to the ground with half health.
-Placement notes: A tower near a gate is strong, because it can shoot enemies at the gate. A tower near a corner is strong, because it can shoot along two wall lines. A tower in the middle of the fort is weak, because its range is wasted.
-Rewarding: A manned tower that kills a group should feel like a good investment, with clear kills and loot.
-Challenging: A tower needs a worker or an archer to man it, so it competes with income and with wall defence. An unmanned tower is only half as strong.
+### 2.4 Terrain features
 
-Trap, normal
-Job: Damage a group of enemies once, when they step on it.
-Cost: 10 wood and 10 gold.
-Health: Not applicable, a trap is one use only and disappears after it triggers.
-Footprint: 1 tile, outside the wall, up to 6 tiles from the fort area, on an approach route.
-Build time: 3 seconds.
-Worker need: None.
-Upgrade path: None in the MVP. A later version could add a trap upgrade that adds damage or a slow effect.
-Destruction effect: The trap triggers, damages all enemies on its tile and on adjacent tiles, then disappears. A trap that is not triggered stays for the next wave.
-Placement notes: A trap on a narrow approach is strong, because many enemies will step on it at once. A trap on open ground is weak, because enemies can walk around it. A trap at a gate is strong, because orc brutes will step on it.
+Each feature is one rule on a few tiles. The MVP places 2 per map; 1.0 places 2–3 from a pool of about 8.
 
-Trap, rune, Dwarf only
-Job: Damage a group of enemies in an area, break shields, and punish a group at a gate.
-Cost: 30 stone and 20 rune ore. See Section 2 for the Dwarf hero and forge.
-Health: Not applicable, one use only.
-Footprint: 1 tile, outside the wall, up to 6 tiles from the fort area.
-Build time: 5 seconds.
-Worker need: None.
-Upgrade path: None in the MVP.
-Destruction effect: The trap explodes in an area, damages all enemies, breaks shields, then disappears.
-Placement notes: A rune trap is expensive, so it should be placed where it will hit many enemies, such as a narrow approach or a gate. A rune trap placed in open ground is a waste of rune ore.
+| Feature | Rule | Scope |
+|---|---|---|
+| **Ford** | Where a route crosses water. Enemies crossing it move 30% slower | MVP |
+| **High ground** | Beside a gap. A tower on it gains +2 range | MVP |
+| **Ruins** | In or near a gap. Pre-built ruined walls with 200 HP (half a stone wall). Upgrade to a full stone wall for 5 stone | 1.0 |
+| **Bridge** | A choke where a route crosses water. During the day the player can burn it for 10 wood: its tiles become impassable and the route takes its longer detour, shown by the path lines. It cannot be rebuilt | 1.0 |
+| Further features | About 4 more, each one rule (`09-technical-plan.md` §7) | 1.0 |
 
-Living wall, Elf only
-Job: Block enemies, with a wall that regrows health after battle.
-Cost: 50 wood and 10 stone. See Section 2 for the Elf grove.
-Health: 200 hit points, regrows 20 hit points per wave, plus 20 more near a grove.
-Footprint: 1 tile, on the edge of the fort area, in a line with other wall segments.
-Build time: 3 seconds.
-Worker need: None to operate.
-Upgrade path: Level 2, cost 40 wood and 10 stone, plus 100 hit points and faster regrowth. Max level 2.
-Destruction effect: Leaves a gap in the wall, like a normal wall, but a living wall that is not destroyed will regrow after battle, so the player spends less stone on repairs.
-Placement notes: Living walls are cheap in stone, so Elves can build a full ring early, but they are weak to sappers and to fire, so the player must defend them with archers and Entangle.
+### 2.5 The teaching map
 
-Faction buildings
-Shrine, Human only
-Job: Earn morale, heal soldiers near the keep, and support the Human hero.
-Cost: 80 wood and 40 stone. See Section 2 for morale.
-Health: 200 hit points.
-Footprint: 1 tile, inside the fort.
-Build time: 8 seconds.
-Worker need: None.
-Upgrade path: Level 2, cost 60 wood and 40 gold, plus 5 morale per wave and a stronger healing bonus. Max level 2.
-Destruction effect: Morale income stops, and the healing bonus stops.
-Placement notes: A shrine near the keep is safest, and it should be built early if the player wants morale for the mid waves.
-Grove, Elf only
-Job: Earn mana, heal living walls nearby, and support the Elf hero.
-Cost: 100 wood and 20 stone. See Section 2 for mana.
-Health: 180 hit points.
-Footprint: 1 tile, inside the fort, near a living wall to heal it.
-Build time: 8 seconds.
-Worker need: None.
-Upgrade path: Level 2, cost 80 wood and 40 gold, plus 5 mana per wave and faster wall healing. Max level 2.
-Destruction effect: Mana income stops, and living wall healing stops.
-Placement notes: A grove must be near a living wall to heal it, so the player should build the grove near the wall ring, not in the centre of the fort.
-Forge, Dwarf only
-Job: Earn rune ore, boost guards and crossbowmen near the keep, and support the Dwarf hero.
-Cost: 60 wood and 100 stone. See Section 2 for rune ore.
-Health: 250 hit points.
-Footprint: 1 tile, inside the fort.
-Build time: 10 seconds.
-Worker need: None.
-Upgrade path: Level 2, cost 50 wood and 80 stone, plus 5 rune ore per wave and a stronger damage bonus. Max level 2.
-Destruction effect: Rune ore income stops, and the damage bonus stops.
-Placement notes: A forge is expensive in stone, so it should be built after a stone wall is started, not before. A forge built too early will starve the wall.
+The first run uses a fixed seed: one route on nights 1–2, its gap 3 tiles wide and pre-marked with palisade ghosts, a second gap that opens on night 3, and the outer quarry in plain view.
 
-Workshop, all factions, later version
-Job: A future building that lets the player upgrade walls, towers and traps in one place, instead of upgrading each building separately. It is not in the MVP, because it adds complexity without adding a clear choice. It is listed here so later sections can refer to it, and so the player knows it is planned, not forgotten.
-Cost: To be decided in a later section, with a high wood and stone cost.
-Health: To be decided.
-Placement: Inside the fort, 2 by 2 tiles.
+---
 
-Repair and destruction in detail
-Repair cost
-Wall segment: 5 wood and 5 stone, for full repair from any damage, if the wall is not destroyed. A destroyed wall must be rebuilt at full cost.
-Gate: 10 wood and 20 stone, for full repair.
-Tower: 10 wood and 10 stone, for full repair.
-Other buildings: Half the original cost in wood and stone, for full repair.
-Repair speed
-Human workers repair 25 percent faster than other factions, see Section 2. A repair takes 5 seconds for a wall segment, 8 seconds for a gate and 10 seconds for a tower, if a worker is assigned. The hero can repair a wall in an emergency with Quick Repair, see Section 2, but that uses wood and stone at once.
-Repair in battle versus in aftermath
-Repairs in aftermath are at a discount, 25 percent cheaper, because the player has time and no enemies are attacking. Repairs in battle are at full cost and take longer, because the worker is at risk. This rewards a player who repairs in aftermath, not during battle, as in Section 1.
+## 3. Placement rules
 
-Defence layouts
-Wall ring fort
-Build a full wall ring of 12 segments, with 1 gate on the main approach and 2 towers near the gate. Strong against orcs, weak against sappers. Best for Humans and Dwarves.
-Tower cluster fort
-Build 3 towers near a gate, with archers manning them, and a partial wall. Strong against goblins, weak against orc brutes who break the gate. Best for Elves and Humans.
-Trap field fort
-Build many traps on narrow approaches, with a wall behind them. Strong against groups, weak if the player runs out of gold or rune ore for traps. Best for Dwarves.
-Hero fort
-Build a shrine, grove or forge early, spend faction resource on hero abilities, keep the hero at the weakest wall. Strong in battle, weak in economy if the faction building is built too early. Best for all factions, with a different hero.
-Economy fort
-Build 2 farms, 1 lumber camp and 1 trade post early, with a partial wall and towers. Strong in the late game, weak in the early game if a wave comes before the economy is ready. Best for Humans.
+1. **Inside the build radius:** walls, gates, towers, houses, the barracks, the market, lumber camps, the inner quarry and most blueprint structures.
+2. **On a node:** quarries must stand on a stone node. Lumber camps must meet the forest rule (§2.3).
+3. **Outside the build radius:** only the outer-node quarry, traps (§5.6) and the outpost.
+4. **Walls, gates and towers may stand in a line together.** A tower or a gate in a wall line closes its tile like a wall does.
+5. **Free tiles must remain:** a placement is refused if it would leave the keep unreachable from any active route at any cost. (Every structure is breakable, so in practice this only stops placements on barrier or route-spawn tiles.)
+6. **Friendly units pass only through gates and open tiles.** Workers, soldiers and the hero cannot cross a wall. A worker at the outer quarry needs a gate in its gap, or an open gap, to get there. If no friendly path exists, the building cannot be staffed and its toggle shows why.
+7. **Drag to place walls.** A drag lays a line of palisades along the dragged tiles, showing the total cost before release. There is no rotation; every structure is square.
 
-Balance rules
-1. No building should be useless in any wave. A farm, a wall, a tower and a trap should all be useful in waves 1 to 10.
-2. No building should be so strong that it wins a wave alone. A tower should kill a group, not a whole wave. A wall should slow enemies, not stop them forever.
-3. A building that costs more should be stronger, but not in a straight line. A tower that costs twice as much as a wall segment should not be twice as strong, or the player will always build towers.
-4. Upgrades should cost about half the original building cost, and should give about a 50 percent improvement, so an upgrade feels worth it, but not mandatory.
-5. A destroyed building should hurt, but not end a run. A lost tower is a setback, a lost keep is the end. That distinction should be clear.
+Construction is instant during the day and impossible during the night. Undo, demolish and rebuild rules are in `03-resources-economy.md` §8.
 
-Rewarding, challenging and replayable, by building
-Rewarding
-1. A completed wall ring, with a sound and a visual change, as in Section 1.
-2. A tower that kills a group, with clear kills and loot.
-3. A farm that pays back its cost in two or three waves, with a visible income tick.
-4. A faction building that earns morale, mana or rune ore every wave, with a clear tick.
-Challenging
-1. Choosing between a wall segment and a farm, when both are needed.
-2. Choosing between a tower and a trap, when gold is scarce.
-3. Repairing a damaged wall in the build phase timer, when time is short.
-4. Defending a lumber camp or a quarry outside the wall, when enemies come from that side.
-Replayable
-1. Different maps have different node placements, so the best building placement changes each run.
-2. Different factions have different unique buildings and defences, so the best fort changes each run.
-3. Different boons boost different buildings, such as stronger arrows for towers, or cheaper walls, so a tower fort run plays differently from a wall fort run.
-4. Different wave modifiers, such as night or fog, make towers less useful and traps more useful, so the player must adapt.
+---
 
-Visual identity
-Humans: warm wood and stone, blue banners, a keep with a flag, walls with a crenellated top, towers with a pointed roof.
-Elves: green and gold, living wood walls with leaves, towers that look like trees, a grove with glowing leaves.
-Dwarves: grey stone and orange forge light, rune glow on walls and traps, a forge with smoke, towers with a flat top.
-These are design notes for later art work, not code. The Three.js models should use simple low poly shapes and clear colours, so each building is readable at a glance from the top down camera, as in Section 1.
+## 4. Path lines and enemy pathing
 
-What is not in Section 4
-Hero control and abilities in detail are in Section 5. Enemy types and how they attack buildings are in Section 6. Wave tables and which buildings are best against which wave are in Section 7. Tech and rendering of buildings are in a later tech section. This section sets the buildings, so those later sections can refer back to health, costs and placement without repeating them.
+### 4.1 How enemies choose a path
 
-Open questions for Thomas
-1. Selling buildings. Should the player be able to sell a building for half its cost, to recover from a bad placement, as asked in Section 3, or should placement be permanent?
-2. Wall dragging. Should the player be able to drag a wall line across multiple tiles at once, or place one segment at a time?
-3. Tower manning. Should a tower need a worker or an archer to man it for full damage, as above, or should it shoot at full damage on its own?
-4. Trap limit. Should there be a limit on how many traps the player can place, such as 5 traps per run, or should traps be limited only by gold and rune ore?
-5. Workshop. Should the workshop building be in the MVP, or stay as a later version as above?
+Enemies follow a shared flow field toward the keep. **Walls are not blocked tiles: enemies can path through any structure at a cost based on its HP.** The result:
 
-Next section
-Section 5 Hero Control and Abilities. Hero movement, camera, orders for other units, hero abilities in detail, hero death and revival, and how the hero interacts with walls, towers and traps.
+- If a gap is open, enemies take it.
+- If every gap is walled, they hit the weakest structure near their route, or detour to a weaker one when walking is cheaper than breaking.
+- A stronger wall moves the attack somewhere else. A weaker one draws it in.
+- Rubble is a hole.
+
+Brutes and sappers use a variant that cares less about wall strength (they seek walls), goblins climb damaged palisades, and wolf riders look for a different gap than their group. The full targeting rules are in `06-enemies.md`.
+
+### 4.2 Live path lines (MVP)
+
+During the day the game draws the predicted path from each active route to the keep, and keeps it live:
+
+- **The predicted breach point**, the first structure on each line, is marked.
+- **A fainter wall-seeker line** is added when the next night has sappers or Brutes.
+- **Dormant routes** are drawn faded, with their opening night.
+- **Hovering a placement** shows the lines as they would be with the new structure, before the click.
+- Threat cards draw their own routes with the same lines.
+
+The path lines are how the spatial game becomes readable. A player should be able to look at them and say "they'll hit the east gap, at that palisade", and be right.
+
+---
+
+## 5. Core kit
+
+Every run starts with the core kit in the build menu. Blueprints add to it (§6). Faction structures replace or add to it (§7).
+
+**MVP core kit:** keep, palisade → stone wall, gate, tower, spike trap, lumber camp, quarry, house, barracks (Militia). **1.0 adds the market.**
+
+### 5.1 Summary table
+
+Costs are W = wood, S = stone, G = gold. Level 2 costs gold, half the base wood plus stone, rounded down to the nearest 5, for +50% to the main number (`03-resources-economy.md` §8.1).
+
+| Structure | Cost | HP | Footprint | Main number | Level 2 | Scope |
+|---|---|---|---|---|---|---|
+| **Keep** | Pre-built | 1000, persistent | 2 × 2 | Fires 8 damage, 1.0/s, range 5 | — | MVP |
+| **Palisade** | 6 W | 150 | 1 | Climbable by Goblin Raiders at ≤ 50% HP | Becomes a stone wall (+10 S) | MVP |
+| **Stone wall** | Palisade + 10 S (or 6 W + 10 S new) | 400 | 1 | Not climbable | — | MVP |
+| **Gate** | 15 W + 20 S | 500 | 1 | Friendly units pass; enemies treat it as a wall | 15 G: 750 HP | MVP |
+| **Tower** | 35 W + 20 S | 250 | 1 | 12 damage, 1.0/s, range 6 | 25 G: 18 damage | MVP |
+| **Spike trap** | 5 W + 10 G | — | 1 | 60 damage in 3 × 3, one use | — | MVP |
+| **Lumber camp** | 30 W | 120 | 1 | 20 wood per night, 1 worker | 15 G: 30 wood | MVP |
+| **Quarry** | 30 W | 150 | 1 | 12 stone (inner) or 24 stone (outer) per night, 1 worker | 15 G: 18 or 36 stone | MVP |
+| **House** | 40 W | 100 | 1 | +2 workers | — | MVP |
+| **Barracks** | 50 W + 20 S | 250 | 2 × 2 | Trains soldiers; soldier cap +2 | 35 G: soldier cap +2 more; faction special unit (1.0) | MVP |
+| **Market** | 40 W + 20 S | 200 | 2 × 2 | 12 gold per night, no worker | 30 G: 18 gold | 1.0 |
+
+### 5.2 Keep
+
+- **Job:** the heart of the fort. If it falls and the Last Stand is spent, the run ends.
+- **HP:** 1000, persistent across the whole run, +50 at each dawn (`01-core-loop.md` §8.4). Assist mode doubles it.
+- **Defence:** a light bolt thrower, 8 damage per second at range 5. It cleans up leakers; it cannot hold a breach alone.
+- **Cannot** be built, sold, moved, upgraded or repaired by the dawn rule.
+- **Placement:** fixed by the map, at the plateau's centre.
+- **Identity:** the principia, with the **keep lamp** burning in its forecourt: the fort's signal to the next tower that it is still here. When the keep falls, the lamp goes out. A small pale star is carved above its door by the first builders, for luck. Nobody remembers who carved it.
+
+### 5.3 Palisade and stone wall
+
+- **Job:** close a gap. Slow enemies down and make them pay to get through.
+- **Palisade:** cheap timber, 150 HP. **At 50% HP or less, Goblin Raiders climb over it** instead of breaking it. A damaged palisade is not just weak, it is open to swarms.
+- **Stone wall:** the palisade upgraded with 10 stone. 400 HP and not climbable. A stone wall can also be placed directly for 6 W + 10 S.
+- **Destruction:** a wall at 0 HP becomes rubble, and rubble is a hole.
+- **Placement notes:** wall the gaps, not a ring. A gap fully walled in stone sends the attack to the next weakest place. Walling an inner ring is possible (more tiles, but towers overlap), and leaving a gap open on purpose as a killing funnel is a real strategy (§8).
+
+### 5.4 Gate
+
+- **Job:** let your own people through a wall line, and give enemies one hard place to hit.
+- **Rules:** friendly units pass freely. Enemies treat it as a wall with 500 HP. **Brutes deal triple damage to gates** (`06-enemies.md`), so a gate is the strongest tile in the line against everything except the enemies built to break it.
+- **Why build one:** the outer quarry's worker, soldiers ordered forward and the hero all need a way out. A gap with no gate is a sealed gap.
+- **Level 2 (15 G):** 750 HP.
+
+### 5.5 Tower
+
+- **Job:** kill enemies from range, automatically.
+- **Rules:** towers fire on their own and need no crew. Default targeting is the enemy closest to the keep along its path (other policies come from boons). Range goes through the modifier pipeline: **Clear Sky −15%**, Hollow Fog −20%, high ground +2.
+- **Placement notes:** a tower in or just behind a wall line near a gap is strong. A tower where two routes converge covers both. A tower in the middle of the plateau wastes its range. A tower in the wall line closes its tile like a wall, and will be attacked like one.
+- **Level 2 (25 G):** 18 damage.
+- **Destruction:** rubble; rebuild at 50%.
+
+### 5.6 Spike trap
+
+- **Job:** punish a group once.
+- **Rules:** triggers when an enemy steps on it, dealing 60 damage to every enemy in a 3 × 3 area, then is spent. **Traps hit sappers.** A spent trap leaves a marker. Re-arming it costs the full price during the day. An untriggered trap stays for the next night.
+- **Placement:** any walkable tile inside the build radius or up to 6 tiles beyond it, but not on barrier tiles or in a wall line. Traps can be placed on routes outside the gaps.
+- **Placement notes:** on the long route where groups bunch, in front of a gate where Brutes stand, at the mouth of a narrow gap. Open ground lets enemies spread out.
+- There is no limit on trap count. Gold is the limit.
+
+### 5.7 Lumber camp
+
+- **Job:** turn a worker and some forest into 20 wood per night.
+- **Rules:** needs 3 forest tiles within 2 tiles, and no other camp within 3 tiles. One worker. Produces nothing on a night it became rubble.
+- **Level 2 (15 G):** 30 wood per night.
+- **Placement notes:** the best forest is often near a barrier arc of dense forest, at the edge of the plateau and far from the keep. Camps inside the barrier are safe; their workers walk to the keep at the horn.
+
+### 5.8 Quarry
+
+- **Job:** turn a worker and a stone node into stone.
+- **Rules:** must stand on a stone node, one quarry per node. 12 stone per night on the inner node, 24 on the rich outer node. The outer quarry's worker stays at it during the night.
+- **Level 2 (15 G):** 18 or 36 stone.
+- **Placement notes:** the inner node is safe and slow. The outer node is the map's prize. See §2.3.
+
+### 5.9 House
+
+- **Job:** grow the workforce.
+- **Rules:** +2 workers, who move in at once. Up to 4 houses (12 workers in total). If a house becomes rubble, its workers stay, but no replacements can be hired above the lower cap until it is rebuilt.
+- **Placement notes:** near the keep, where they are safe and out of the way of wall lines.
+
+### 5.10 Barracks
+
+- **Job:** train soldiers.
+- **Rules:** one per fort. Soldiers are trained instantly during the day with gold (`03-resources-economy.md` §4). Raises the soldier cap from 6 to 8.
+- **Level 2 (35 G):** soldier cap 10. In 1.0, also unlocks the faction's special unit.
+- **Destruction:** existing soldiers keep fighting; no training until it is rebuilt.
+- **Placement notes:** near a gate if soldiers will hold forward positions; near the keep for safety. MVP trains Militia only.
+
+### 5.11 Market (1.0)
+
+- **Job:** turn a 2 × 2 plot into 12 gold per night, with no worker.
+- **Level 2 (30 G):** 18 gold per night.
+- **Placement notes:** a slow investment that pays back in about three nights. Best on days 2–4, worst after night 7.
+
+---
+
+## 6. Blueprint structures
+
+Blueprints are drafted at dawn and add one structure to this run's build menu (`08-boons-events.md`). Their stats live here. Hero-operated structures fire only while the hero operates them (`05-hero-control.md`).
+
+### 6.1 MVP blueprints
+
+| Blueprint | Cost | HP | Footprint | Job and rules | Tags |
+|---|---|---|---|---|---|
+| **Ballista** | 30 W + 10 S + 30 G | 300 | 1 | **Hero-operated.** 60 piercing damage along a line, 0.5/s, range 10. Idle without the hero | Hero, Tower |
+| **Fire Tower** | 35 W + 20 S + 20 G | 250 | 1 | Auto-fire, 8 damage, 0.8/s, range 5. Each hit sets the target and enemies within 1 tile burning (4 damage per second for 3 s). Level 2 (25 G): burn 6 per second | Tower, Fire |
+| **Outpost** | 30 W + 20 S + 10 G | 400 | 1 | May be placed outside the build radius, within 4 tiles of a resource node. Fires like a small tower (8 damage, 1.0/s, range 5). Workers of buildings within 3 tiles shelter inside it at the horn and are safe while it stands. Extends the build radius by 3 tiles around itself | Wall, Gold |
+
+### 6.2 1.0 blueprints (added to the pool)
+
+| Blueprint | Cost | HP | Job and rules | Tags |
+|---|---|---|---|---|
+| **Oil Cauldron** | 20 W + 20 S + 25 G | Part of its gate | **Hero-operated**, mounted on a gate. Pours burning oil on a 3 × 2 area in front of the gate: 80 fire damage, 12 s cooldown | Hero, Fire, Wall |
+| **Portcullis** | 10 W + 20 G | Part of its gate | **Hero-operated** lever on a gate: the gate takes no damage for 5 s, 20 s cooldown | Hero, Wall |
+| **Caltrops Field** | 10 W + 15 G | — | A 3 × 3 field outside the walls: enemies move 40% slower and take 2 damage per second. Not consumed | Trap |
+| **Signal Tower** | 40 W + 20 S + 20 G | 250 | At the horn, soldiers within 6 tiles gain +15% attack speed for the night and never flee. During the day, reveals the composition of the next night's hidden "?" group | Soldier, Tower |
+| **Healer's Tent** | 40 W + 20 G | 150 | The hero and soldiers within 4 tiles regain 5 HP per second. The hero revives 5 s faster | Hero, Soldier |
+| **Onager** | 50 W + 30 S + 30 G | 250 | Auto-fire catapult: 40 damage in a 1.5-tile radius, 0.25/s, range 12, cannot hit within 4 tiles | Tower |
+| **Mercenary Camp** | 40 W + 20 S | 200 | Each day, hire up to 2 mercenaries for 20 G each. They fight that night, outside the soldier cap, and leave at dawn | Soldier, Gold |
+
+That makes 10 blueprints for 1.0. Further blueprints are pool unlocks bought with renown.
+
+---
+
+## 7. Faction structures (1.0)
+
+Each faction changes the core kit. The mechanics (morale tiers, mana regrowth, rune effects) are defined in `02-factions.md`. Costs and HP are here.
+
+| Faction | Structure | Cost | HP | Footprint | Rule summary |
+|---|---|---|---|---|---|
+| **Humans** | **Shrine** | 40 W + 30 S | 200 | 1 | Raises starting Morale and Morale gains; faces south |
+| **Elves** | **Living Wall** | 8 W | 220 | 1 | Replaces the palisade and stone wall: Elves cannot build stone walls. Not climbable. If it becomes rubble, it regrows at dawn at half HP instead of needing a rebuild. Mana regrows it in battle |
+| **Elves** | **Grove** | 60 W + 10 S | 180 | 1 | +10 mana at each dawn. Must stand within 4 tiles of a living wall |
+| **Dwarves** | **Forge** | 40 W + 60 S | 300 | 2 × 2 | Required to inscribe runes on structures at dawn, paid in rune ore |
+
+---
+
+## 8. Structure states, repair and destruction
+
+### 8.1 States
+
+| State | Meaning | Look |
+|---|---|---|
+| **Intact** | Full HP | Clean |
+| **Damaged** | Below full HP, above 0 | Cracks and scorch marks at 50%, fire and broken crenels at 25% |
+| **Rubble** | 0 HP | A low heap on the same tile. Passable to enemies. Keeps its identity, so it can be rebuilt and so the Ledger knows what fell where |
+
+### 8.2 Repair
+
+1. **At dawn, every damaged structure returns to full HP for free.** There is no repair cost, no repair queue and no repair time.
+2. **Rubble is rebuilt during the day at 50% of its base cost.** It comes back at Level 1.
+3. **During the night**, only the hero's channelled repair restores HP: stand next to a damaged structure and hold the repair key (`05-hero-control.md`). It cannot raise rubble. Faction exceptions (Elf Regrowth and Groves, the Dwarf Runesmith) are in `02-factions.md`.
+4. A building that became rubble during the night produces nothing at that dawn.
+
+### 8.3 Alerts
+
+A structure that crosses 50% or 25% HP, or becomes rubble, raises a breach alert: a toast naming the gap ("East gap: wall 30%"), an edge-of-screen arrow, and a ping on the minimap. Alerts never rely on colour alone (`05-hero-control.md`).
+
+---
+
+## 9. Defence layouts
+
+These are the fort shapes the systems are built to support. Each should be viable, and each has a weakness.
+
+| Layout | How | Strong against | Weak against |
+|---|---|---|---|
+| **Gap walls** | Stone on every gap tile, towers just behind the most-hit gap, a gate on the gap facing the outer node | Shieldmen, Raiders, steady pressure | Sappers and Brutes concentrating on one tile |
+| **Killing funnel** | Wall every gap but one; leave it open and pack towers and traps around it. Enemies take the open path | Swarms, Bowmen; very cheap in stone | Wolf riders looking for a different gap; a leak goes straight for the keep |
+| **Inner ring** | Ignore the outer gaps; wall a tighter ring around the keep | Multi-route nights (towers overlap every side) | Costs many more tiles; outer buildings are abandoned |
+| **Outpost line** | Claim the outer quarry with an outpost and extend the line to it | Stone-hungry builds | Raider-heavy nights; more to defend |
+| **Trap field** | Spike traps and caltrops along the long route, a wall behind | Large groups | Runs short of gold; sappers on short routes |
+| **Hero fort** | Few towers, a ballista or oil cauldron at the main gap, the hero always at the breach | Bosses and elites | Two breaches at once |
+
+---
+
+## 10. Balance rules
+
+1. **No structure is useless on any night.** A palisade, a tower and a trap all matter on night 9.
+2. **No structure wins a night alone.** A tower kills a group, not a night. A wall slows a warband, it never stops one forever.
+3. **Cost buys strength, but not linearly.** A tower costs about ten wall tiles' worth of resources and should not be worth ten wall tiles in every situation.
+4. **Level 2 is always worth considering and never mandatory.** +50% for about half the base value, paid in gold.
+5. **A lost structure hurts, a lost keep ends the run.** Rubble costs half. The keep's HP never comes back in full.
+6. **The cheapest way through must be visible.** If players are surprised by where enemies broke in, the path lines or alerts have failed, and that is a bug.
+
+---
+
+## 11. Visual identity
+
+Structures follow the Lantern Diorama direction (`11-art-direction.md`): late-imperial castella in pale ashlar with red brick lacing, red tile roofs, a timber palisade around the vulnerable outer works, the principia as the keep with its lamp in the forecourt, vexillum standards on gates. Elf structures use tall hexagonal towers with verdigris roofs and a hedge-palisade living wall. Dwarf structures use dark slate, battered plinths and the amber glow of the forge. Every structure must read its state (intact, damaged, rubble) from the default camera at night.
+
+---
+
+## 12. Scope summary
+
+| Content | MVP | 1.0 |
+|---|---|---|
+| Core kit | Keep, palisade → stone wall, gate, tower, spike trap, lumber camp, quarry, house, barracks (Militia) | + market |
+| Blueprints | Ballista, Fire Tower, Outpost | + Oil Cauldron, Portcullis, Caltrops Field, Signal Tower, Healer's Tent, Onager, Mercenary Camp |
+| Faction structures | — | Shrine; Living Wall and Grove; Forge |
+| Map | 2–3 gaps, 9–12 wall tiles, 2 routes + 1 dormant, 1 outer quarry, 2 features | 3–4 gaps, 9–16 wall tiles, 2–4 routes, 1–2 outer nodes, ~8 features, 3 biomes |
+| Path lines, drag-to-place walls, undo | Yes | Yes |
+
+---
+
+## Open questions
+
+1. **Light radius.** Should towers and the hero project a lit radius inside which defenders gain accuracy (an art-driven mechanic to test in the first playable)? If yes, it belongs in the tower and hero rules here and in `05-hero-control.md`.
+2. **Second barracks.** Is one barracks per fort right, or should a second barracks be allowed at a higher cost for soldier-heavy builds?

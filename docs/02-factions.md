@@ -1,247 +1,420 @@
-Section 2 Factions
+# 02 Factions
 
-Purpose
-This section expands the three factions from PLAN.md into full designs. It is docs only. No code is built here. It builds on Section 1, which set the run loop, the build phase, the battle phase, the aftermath, permadeath and meta progression. Factions are the first big replay choice in a run, and they should change how the whole run feels, not just the colour of the walls. All three factions are normal fantasy peoples, and all three are afraid of the same sky, in different ways. Humans pray to keep the pale star out of their dreams, Elves listen to trees that have started listening back, and Dwarves dug too deep and found rune ore that hums when the pale star is up. See Section 10 for The Pale.
+This doc covers the three peoples of the Empire who hold forts on the Tomistan frontier: the Limitanei (Humans), the Treaty Kin (Elves) and the Fabricae (Dwarves). It sets what each faction plays like, its faction resource and the mechanic it drives, its units, its faction structure, its starting loadout, its strengths, gaps and worst nights, and the balance rules between them.
 
-Design principles
-1. Clear identity. A player should be able to tell a faction from its fort at a glance, from its units, its hero, its buildings and its sound.
-2. Real asymmetry. Each faction should play differently in the build phase and in battle, with a different resource pressure, a different best defence and a different hero role.
-3. No best faction. Each faction should be viable to wave 10, and each faction should have a wave type or enemy type that is hard for it. Balance is about distinct strengths and distinct gaps, not about making all three the same.
-4. Easy to learn, hard to master. Humans are the teaching faction. Elves and Dwarves add one new system each, so a player who learns Humans can learn the other two without relearning the whole game.
-5. Replayable by choice. Picking a different faction should feel like a new run, with new starting decisions, new boon priorities and new builds.
+Heroes are in `05-hero-control.md`. Building costs and HP, including the faction structures, are in `04-buildings.md`. Resources and income are in `03-resources-economy.md`. Enemies are in `06-enemies.md`. Faction unlocks and faction boons are in `08-boons-events.md`. Names, voice and each faction's stance toward the Pale come from `10-narrative-and-theme.md` §7.
 
-Shared faction structure
-Every faction has the same skeleton, so the player can compare them and the game can balance them.
-1. A keep, with the same health at the start, but a different look and a different small bonus.
-2. A hero, with a name archetype, a weapon, a movement speed, a health pool and three abilities.
-3. Two core units, one melee and one ranged, with different costs, speed, damage and health.
-4. One special unit, unlocked later in a run, with a strong role and a clear weakness.
-5. A faction resource, used for the faction building and for hero abilities, in addition to wood, stone, food and gold.
-6. One unique building, with a strong effect and a clear cost.
-7. One unique defence, a wall, tower or trap variant that fits the faction.
-8. A starting loadout, with starting workers, starting resources and one starting building.
-9. A best build and a risky build, both viable, with different boon priorities.
+---
 
-Unlock order
-Humans are available from the first run. They are the MVP faction and the teaching faction.
-Elves unlock after the player reaches wave 5 in any run, or after spending 300 renown. The wave 5 rule teaches the player the game first, and the renown rule gives a second path for a player who likes Elves.
-Dwarves unlock after the player reaches wave 7 in any run, or after spending 500 renown. Dwarves are the most complex economy, so they come last.
-These numbers are starting points for tuning, not final values. The unlock should feel earned, not grindy, and a player who wins a run should unlock at least one new faction.
+## 1. Design principles
 
-Humans
-Fantasy
-A frontier town that became a fort. Ordinary people, organised well, with strong walls, good farms and a captain who holds the line.
+1. **Clear identity.** A player can tell a faction from its fort at a glance: its buildings, its units, its hero, its colours and its sound.
+2. **Different play patterns, not stat tables.** Each faction resource drives a different mechanic, so each faction asks a different question in the day and at night. Humans ask "can I keep the line clean?", Elves ask "where do I spend my regrowth?", Dwarves ask "which structure do I invest in?"
+3. **No best faction.** Each faction can win a run, and each has a night that is hard for it. Balance comes from distinct strengths and distinct gaps, not from making all three the same.
+4. **Easy to learn, then one new system each.** Humans are the teaching faction. Elves and Dwarves each add one new system on top of the same skeleton, so a player who knows Humans can learn the others without relearning the game.
+5. **Replayable by choice.** Picking another faction is a new run: new starting decisions, new draft priorities, new fort shapes on the same map.
+6. **Theme never changes the numbers.** Each faction has its own stance toward the star (see `10-narrative-and-theme.md` §7.1). It shows in text, sound and small visual details. The mechanics below are set for play, not for theme.
 
-Identity in one line
-Balanced, flexible and forgiving. Good at everything, best at nothing, and the easiest faction to recover from a mistake.
+---
 
-Starting loadout
-1. Keep, 4 workers, 2 militia.
-2. Starting resources: 120 wood, 100 stone, 80 food, 50 gold, 20 morale.
-3. Starting building: 1 farm, already built.
-4. Build time bonus: none. Humans use the normal build timer from Section 1.
+## 2. The three peoples at a glance
 
-Faction resource: morale
-Morale is earned by clearing a wave with no wall damage, by a hero ability, and by the shrine building. Morale is spent on rally abilities, on a temporary repair speed bonus, and on training knights. Morale does not carry across waves in large amounts, it caps at 100, so the player must use it or lose it. This makes Humans rewarding to play well, because good defence earns morale, and morale helps the next defence.
+All three are peoples of the same tired Empire, and all three fear the same sky in different ways.
 
-Hero: Captain
-Role: front line leader, support and repair.
-Movement: medium speed, medium health, medium damage.
-Weapon: sword and shield, short range, steady damage.
-Ability 1 Rally. Nearby soldiers and archers gain damage and speed for 8 seconds. Cost 20 morale. Cooldown 25 seconds. Best used when a wall section is about to break.
-Ability 2 Shield Wall. The captain plants the shield and blocks damage in a small area for 5 seconds, while soldiers behind the shield gain a defence bonus. Cost 10 morale. Cooldown 20 seconds. Best used at a gate.
-Ability 3 Quick Repair. The captain repairs a nearby wall, gate or tower for a large amount at once, using wood and stone from the store. Cost 0 morale, but uses 20 wood and 20 stone. Cooldown 30 seconds. Best used in an emergency during battle, not as a routine repair.
+| | **Humans, the Limitanei** | **Elves, the Treaty Kin** | **Dwarves, the Fabricae** |
+|---|---|---|---|
+| Place in the Empire | Citizens and regular frontier troops. Most forts are theirs | An older forest people bound by an ancient treaty: they hold forts, and their groves are left alone | Imperial engineers and arms-makers under contract. They built the forts, and they hold the ones nobody else will |
+| Commander title | Tribune | Warden (of the Treaty) | Magister |
+| 1.0 hero | **Tribune Calla Marro**, Captain (Vanguard) | **Saelith** of the Treaty Kin, Ranger (Striker) | **Magister Fennick Burr**, Engineer (Steward) |
+| Faction resource | **Morale** | **Mana** | **Rune ore** |
+| Mechanic | Momentum: a meter that fills while the line holds and collapses on a breach | Living wood: cheap, fragile walls that regrow, plus in-battle regrowth | Inscription: permanent runes carved onto chosen structures |
+| Faction structure | Shrine | Grove | Forge |
+| Play pattern | Tidy walls, hero at the main gap | Elastic defence, the hero manages regrowth | Few, very strong, customised structures |
+| Stance toward the Pale | Denial and duty | Intimacy and temptation | Guilt |
+| One line | Balanced, forgiving, rewards a clean line | Fast and far-reaching, fragile up close | Slow, tough and rich in stone, poor in soldiers |
 
-Core units
-1. Militia. Cheap melee unit, fast to train, low health, low damage, good in numbers. Cost 20 food and 10 gold. Use them to hold a wall section or to chase goblins inside the fort.
-2. Archer. Ranged unit, medium cost, medium damage, long range, low health. Cost 30 food and 20 gold. Use them on walls and in towers. Archers are the main Human damage in the early waves.
-Special unit
-Knight. Unlocked at wave 4, or by a boon. Heavy melee unit, high health, high damage, slow movement, high cost. Cost 60 food and 50 gold. Use knights to stop orc brutes at a gate. Knights are weak against sappers, who explode on them, and against shamans who heal the enemies knights are fighting.
+---
 
-Unique building: Shrine
-Cost 80 wood and 40 stone. The shrine earns 5 morale per wave cleared, and gives a small healing bonus to soldiers near the keep. It takes one grid tile inside the fort, and it cannot be built outside the wall. The shrine is the Human economy engine for morale, and it rewards a player who protects the keep area.
+## 3. Shared skeleton
 
-Unique defence: Reinforced Gate
-Cost 60 stone and 20 wood. A gate with more health than a normal gate, and a small damage bonus to archers standing near it. It is slow to build, so it must be placed early in a build phase if it is to be ready for the next wave.
+Every faction has the same parts, so the player can compare them and the game can balance them.
 
-Strengths
-1. Balanced economy. Farms are cheap, wood income is steady, stone income is normal.
-2. Fast repairs. Human workers repair 25 percent faster than other factions.
-3. Flexible builds. Wall fort, tower fort, archer fort and hero fort are all viable.
-4. Forgiving. A mistake in one wave can be repaired in the next, because repairs are cheap and morale rewards good play.
+1. **A keep.** The same 1,000 HP for all three, persistent across the run (see `01-core-loop.md`). The look differs: a Human principia, a tall Elf hall, a squat Dwarf anvil-keep. There is no per-faction keep bonus.
+2. **One hero for 1.0**, with a role, two cooldown abilities and a rule passive (see `05-hero-control.md`). More heroes per faction come after 1.0 (§11).
+3. **The core kit.** Every run starts with the same core kit of buildings: palisade/stone wall, gate, tower, spike trap, lumber camp, quarry, market, house and barracks. Each faction changes one or two entries (§3.1). Blueprints add to the kit during a run (see `08-boons-events.md`).
+4. **Units.** Two core units (melee and ranged) trained at the barracks, and one special unit unlocked by the barracks Level 2 upgrade. Units cost gold only. The faction resource is never a unit cost. Soldier cap is 6, plus 2 per barracks level; one barracks per fort (see `03-resources-economy.md` §4).
+5. **A faction resource** that drives the faction mechanic. It never pays for hero abilities; heroes use cooldowns only.
+6. **One faction structure** that feeds or enables the faction mechanic.
+7. **A starting loadout:** workers, soldiers and resources. Every run starts with only the keep built.
+8. **Two or more viable builds**, each with different draft priorities, and a known worst night.
 
-Weaknesses
-1. No extreme strength. Humans have no best in class unit, no best in class tower and no best in class economy.
-2. Slow stone income. Stone is the bottleneck for a Human wall fort, and a player who spends stone early will struggle later.
-3. Fragile archers. Archers die quickly if goblins get inside the fort, so the wall must hold.
-4. Morale cap. Morale is wasted if it is not used, so a passive player loses a key resource.
+Workers are the same for all three factions: visible people who walk, flee and die, auto-assigned to buildings (see `03-resources-economy.md`). There is no food and no upkeep for any faction.
 
-Best builds for Humans
-1. Archer fort. Build 2 archery ranges, 3 towers, man towers with archers, use Rally to boost damage. Strong against goblins, weak against armoured orcs.
-2. Wall fort. Build a full wall ring early, reinforce the gate, repair fast, use Shield Wall at the gate. Strong against orcs, weak against sappers who explode on walls.
-3. Hero fort. Build a shrine early, spend morale on Rally and Shield Wall, keep the captain at the weakest wall. Strong in battle, weak in economy if the shrine is built too early.
+### 3.1 Core kit by faction
 
-Worst matchup
-Armoured orcs in waves 7 to 9, with shaman support. Human archers do less damage to armour, and knights are slow to reach the shaman. The answer is traps and tower focus fire, not more archers.
+| Faction | Change to the core kit |
+|---|---|
+| Humans | None. Adds the **Shrine**. The Human gate upgrade is the **Reinforced Gate** (see `04-buildings.md`) |
+| Elves | **Living walls replace palisade and stone walls.** Elves cannot build stone walls. Adds the **Grove** |
+| Dwarves | Adds the **Forge**, which enables rune inscription |
 
-Elves
-Fantasy
-A woodland people who live in the trees and fight from range. Fast, graceful and deadly at a distance, fragile up close.
+### 3.2 Starting loadouts
 
-Identity in one line
-Fast, ranged and magical. Best archers in the game, living defences that regrow, fragile walls and slow stone income.
+| Faction | Workers | Soldiers | Wood | Stone | Gold | Faction resource | Scope |
+|---|---|---|---|---|---|---|---|
+| Humans | 4 | 2 Militia | 160 | 60 | 40 | Morale meter (per night, §5.2) | MVP |
+| Elves | 4 | 2 Longbows | 190 | 20 | 40 | 20 mana | 1.0, provisional |
+| Dwarves | 4 | 2 Guards | 120 | 120 | 30 | 20 rune ore | 1.0, provisional |
 
-Starting loadout
-1. Keep, 3 workers, 2 archers.
-2. Starting resources: 140 wood, 60 stone, 70 food, 50 gold, 20 mana.
-3. Starting building: 1 grove, already built.
-4. Build time bonus: none. Elves use the normal build timer from Section 1.
+Every run starts with the keep and nothing else built (see `03-resources-economy.md` §2). These are starting values for tuning; the Elf and Dwarf rows are owned here and provisional until S5 sweeps. A charter (see `08-boons-events.md`) can change a loadout as a sidegrade, never as a strict improvement.
 
-Faction resource: mana
-Mana is earned by the grove building, by killing enemies with magic, and by a boon. Mana is spent on hero abilities, on regrowing living walls, and on training rangers. Mana caps at 100, and it regenerates slowly during battle, so the player must spend it at the right moment. Mana makes Elves rewarding to play aggressively, because kills earn mana, and mana earns more kills.
+---
 
-Hero: Ranger
-Role: mobile damage dealer, scout and sniper.
-Movement: fast speed, low health, high damage.
-Weapon: longbow, long range, high damage, slow fire rate.
-Ability 1 Volley. A rain of arrows in a target area for 3 seconds, damaging all enemies in the area. Cost 25 mana. Cooldown 25 seconds. Best used on a swarm at a gate.
-Ability 2 Entangle. Roots enemies in a small area for 4 seconds, stopping them from moving or attacking. Cost 20 mana. Cooldown 30 seconds. Best used to hold orc brutes away from a wall.
-Ability 3 Swift Step. The ranger dashes a short distance and gains speed for 5 seconds. Cost 10 mana. Cooldown 15 seconds. Best used to escape a swarm or to reach a tower quickly.
+## 4. Scope and unlock order
 
-Core units
-1. Archer. Better than the Human archer, with longer range, higher damage and faster movement, but lower health and higher cost. Cost 40 food and 30 gold. Use them on walls, in trees and in towers.
-2. Spearman. Fast melee unit, medium health, medium damage, good against goblins, weak against orcs. Cost 30 food and 20 gold. Use them to hold a gap while archers shoot.
-Special unit
-Ranger. Unlocked at wave 4, or by a boon. A hero like archer unit, with very long range, very high damage and very low health. Cost 70 food and 60 gold. Use rangers to kill shamans and brutes from safety. Rangers die quickly if enemies reach them, so they need a wall or a spearman screen.
+| Scope | Factions |
+|---|---|
+| **MVP (S2)** | Humans only, with Tribune Calla Marro. The core kit, Militia only (no Archer, no special unit), **no Morale meter and no Shrine**. The MVP proves hero, fort and drafting before faction mechanics |
+| **1.0 (S5)** | All three factions, one hero each, with their full mechanics, units and faction structures |
+| **After 1.0** | Two more heroes per faction (§11). No new factions are planned |
 
-Unique building: Grove
-Cost 100 wood and 20 stone. The grove earns 5 mana per wave cleared, and heals nearby living walls slowly. It takes one grid tile inside the fort, and it must be near a living wall to heal it. The grove is the Elf economy engine for mana, and it rewards a player who builds living walls.
+**Unlocks are milestones, never purchases.** Renown never buys a faction or a hero (see `08-boons-events.md`).
 
-Unique defence: Living Wall
-Cost 50 wood and 10 stone. A wall made of living wood that regrows health slowly after battle, and faster near a grove. It has less health than a Human stone wall, and it is weak to fire and to sappers, but it is cheap and it repairs itself. It is the Elf answer to a long run, where stone is scarce.
+1. **Humans** are available from the first run. The first run is locked to Humans and the Captain on the teaching seed (see `01-core-loop.md`).
+2. **Elves** unlock when the player reaches night 5 in any run.
+3. **Dwarves** unlock when the player wins any run (holds a fort through night 10). Dwarves have the most involved mechanic, so they come last.
 
-Strengths
-1. Best ranged damage in the game. Archers and rangers kill goblins quickly and kill shamans from range.
-2. Fast movement. The hero and most units move fast, so they can react to a second approach route.
-3. Self repairing walls. Living walls regrow, so the player spends less time and stone on repairs.
-4. Strong boon synergy. Boons that boost arrows, range or mana are very strong for Elves.
+A player who wins a run has therefore unlocked all three factions.
 
-Weaknesses
-1. Fragile walls. Living walls have low health and are weak to sappers and to fire.
-2. Slow stone income. Elves have the slowest stone income, so a stone wall fort is not viable.
-3. Fragile units. Archers and rangers die quickly in melee, so a broken wall is very dangerous.
-4. Mana dependence. Without mana, the hero is just a good archer, and the living walls do not regrow fast.
+---
 
-Best builds for Elves
-1. Archer fort. Build 2 archery ranges, many archers, use Volley on swarms. Strong against goblins, weak against armoured orcs.
-2. Living wall fort. Build living walls in a ring, build a grove early, let walls regrow between waves. Strong in a long run, weak against sappers.
-3. Ranger fort. Build rangers, use Entangle to hold brutes, use Swift Step to reposition. Strong against bosses, weak if the player loses a ranger early.
+## 5. Humans, the Limitanei
 
-Worst matchup
-Sappers in waves 6 to 9, with orc brutes. Sappers explode on living walls, and brutes break through the gap. The answer is Entangle on the sappers, and spearmen to kill them before they reach the wall.
+### 5.1 Fantasy and identity
 
-Dwarves
-Fantasy
-A mountain people who live deep in stone. Slow, tough and rich in ore, with heavy infantry, deep mines and rune traps.
+A frontier fort held by ordinary soldiers who do their duty and do not look up. Strong gates, steady towers, a Tribune who holds the main gap with her militia around her. The shrines face south.
 
-Identity in one line
-Slow, tough and rich. Best stone income, best heavy infantry, best traps, slow movement and expensive food.
+**One line:** balanced, flexible and forgiving. Good at everything, best at nothing, and the easiest faction to recover with. Clean defence is rewarded within the night.
 
-Starting loadout
-1. Keep, 3 workers, 2 guards.
-2. Starting resources: 80 wood, 140 stone, 60 food, 60 gold, 20 rune ore.
-3. Starting building: 1 mine, already built.
-4. Build time bonus: none. Dwarves use the normal build timer from Section 1.
+### 5.2 Faction resource: Morale
 
-Faction resource: rune ore
-Rune ore is earned by the mine building, by killing orcs, and by a boon. Rune ore is spent on hero abilities, on rune traps, and on training guards. Rune ore caps at 100, and it does not regenerate during battle, so the player must save it for the right moment. Rune ore makes Dwarves rewarding to play patiently, because saving ore for a boss wave is often better than spending it early.
+Morale is a fort-wide meter from 0 to 100. It is **momentum within one night**: it fills while the line holds and collapses when something falls. It does not carry between nights.
 
-Hero: Engineer
-Role: trap setter, area damage dealer and wall defender.
-Movement: slow speed, high health, medium damage.
-Weapon: hammer and crossbow, short to medium range, steady damage, with a slow fire rate.
-Ability 1 Bomb. The engineer throws a bomb that explodes in an area, damaging all enemies and breaking shields. Cost 25 rune ore. Cooldown 30 seconds. Best used on a group at a gate.
-Ability 2 Rune Trap. The engineer places a rune trap on a tile that explodes when an enemy steps on it. Cost 15 rune ore. Cooldown 20 seconds. Best used on a narrow approach.
-Ability 3 Fortify. The engineer fortifies a nearby wall, gate or tower for 10 seconds, giving it a large defence bonus and stopping it from taking damage from sappers. Cost 20 rune ore. Cooldown 35 seconds. Best used when a boss is attacking a wall.
+| Rule | Value |
+|---|---|
+| Start of each night | 25 (40 with an intact Shrine) |
+| Fill | +2 per enemy killed while it is attacking a wall or gate; +1 per enemy killed within 5 tiles of the hero (not both for one kill); +5 per Crowned killed |
+| Drain | −20 when any structure becomes rubble; −10 when the hero falls; −5 the first time each wall or gate drops below 25% in a night |
+| Cap | 100 |
+| At dawn | Resets. The night's peak Morale is logged for the Ledger |
 
-Core units
-1. Guard. Heavy melee unit, high health, medium damage, slow movement, high cost. Cost 50 food and 40 gold. Use guards to hold a gate against orc brutes.
-2. Crossbowman. Ranged unit, medium damage, medium range, high health for a ranged unit, slow fire rate. Cost 40 food and 30 gold. Use crossbowmen on walls and in towers, where their health helps them survive.
-Special unit
-Runesmith. Unlocked at wave 4, or by a boon. A support unit that repairs nearby walls slowly, boosts nearby guards, and can place a small rune trap. Cost 60 food and 50 gold. Use runesmiths behind a wall to keep it standing. Runesmiths are weak in direct combat, so they need guards in front of them.
+**Tiers** (fort-wide, through the normal effect pipeline):
 
-Unique building: Forge
-Cost 60 wood and 100 stone. The forge earns 5 rune ore per wave cleared, and gives a damage bonus to guards and crossbowmen near the keep. It takes one grid tile inside the fort, and it must be built early if the player wants rune ore for the mid waves. The forge is the Dwarf economy engine for rune ore, and it rewards a player who invests in stone.
+| Tier | Reached at | Effect | Lost when |
+|---|---|---|---|
+| **Steady** | 50 | Towers fire 15% faster | Morale drops below 50 |
+| **Unbroken** | 100 | Soldiers deal +25% damage; gates and the keep take 25% less damage | Morale drops below 75 (then Steady applies) |
 
-Unique defence: Rune Trap
-Cost 30 stone and 20 rune ore. A trap that explodes in an area, damaging all enemies and breaking shields. It is one use only, and it is expensive, but it is the strongest trap in the game. It is best placed on a narrow approach or at a gate, where many enemies will step on it at once.
+The tier is shown on the HUD as a banner beside the keep HP, with a sound cue on gain and loss. A drain from rubble is always shown with its cause ("East gate fell: −20").
 
-Strengths
-1. Best stone income in the game. Mines are cheap and productive, so a Dwarf wall fort is viable.
-2. Toughest units. Guards and crossbowmen survive longer than Human or Elf units.
-3. Best traps. Rune traps kill groups and break shields, which is strong against orcs.
-4. Strong late game. Dwarves get stronger as the run goes on, because stone and rune ore accumulate.
+**Why it plays differently:** a Human player wants no structure to fall, ever, because one rubble tile costs a whole tier. Walls kept intact and enemies killed at the walls snowball the night. A breach cascades. Free dawn repair means the next night starts fresh, so a bad night hurts but never compounds.
 
-Weaknesses
-1. Slow movement. The hero and most units move slowly, so reacting to a second approach route is hard.
-2. Expensive food. Food is the bottleneck for Dwarves, because guards and crossbowmen eat a lot, and farms are expensive.
-3. Weak early game. Dwarves start slow, with few workers and low wood, so waves 1 to 3 are harder than for Humans.
-4. Rune ore dependence. Without rune ore, the hero is just a tough guard, and rune traps cannot be placed.
+### 5.3 Faction structure: Shrine
 
-Best builds for Dwarves
-1. Wall fort. Build a full stone wall ring early, use Fortify on the gate, place rune traps on approaches. Strong against orcs, weak against goblins who swarm over a damaged wall.
-2. Trap fort. Build many rune traps, use Bomb on groups, let traps do the work. Strong against groups, weak if the player runs out of rune ore.
-3. Guard fort. Build guards, use Runesmiths to repair and boost, hold the gate. Strong in a long fight, weak against sappers who explode on guards.
+A small columned aedicula inside the walls, facing south. One per fort.
 
-Worst matchup
-Fast goblin swarms in waves 2 to 5, with two approach routes. Dwarves are slow to react, and goblins can get inside the fort before guards arrive. The answer is traps on the second route, and crossbowmen on the wall, not more guards.
+- Raises the night's starting Morale from 25 to 40.
+- All Morale gains are 50% larger while it stands.
+- If the Shrine is rubble, neither effect applies for the rest of that night.
 
-Comparison at a glance
-1. Early game. Humans are easiest, Elves are medium, Dwarves are hardest.
-2. Late game. Dwarves are strongest, Elves are medium, Humans are steady.
-3. Economy. Humans are balanced, Elves are wood and mana rich, Dwarves are stone and rune ore rich.
-4. Defence. Humans have the best gate, Elves have the best regrowing wall, Dwarves have the best trap.
-5. Hero. Human captain is support, Elf ranger is damage, Dwarf engineer is area control.
-6. Best against goblins. Elves, because of range and Volley.
-7. Best against orcs. Dwarves, because of guards, traps and Bomb.
-8. Best against bosses. Elves with rangers, or Dwarves with Bomb and Fortify, depending on the boss.
+Cost and HP are in `04-buildings.md`.
 
-Balance rules
-1. No faction should win more than 55 percent of runs at the same skill level, in playtesting. If one faction wins more, nerf its best build, not its whole faction.
-2. No faction should lose more than 45 percent of runs at the same skill level. If one faction loses more, buff its early game, not its late game.
-3. Each faction should have at least two viable builds, and at least one viable build against each enemy type.
-4. A faction resource should be useful in every wave, not just in the late game, and it should cap at 100 so it cannot be hoarded without a cost.
-5. A hero ability should be strong enough to turn a fight, but not strong enough to win a wave alone. Cooldowns and costs should force a choice.
+### 5.4 Units
 
-Rewarding, challenging and replayable, by faction
-Rewarding
-1. Humans reward good defence with morale, and morale rewards the next defence.
-2. Elves reward aggressive kills with mana, and mana rewards more kills.
-3. Dwarves reward patient saving with rune ore, and rune ore rewards a big moment, such as a boss wave.
-Challenging
-1. Humans challenge the player with stone scarcity and fragile archers.
-2. Elves challenge the player with fragile walls and mana dependence.
-3. Dwarves challenge the player with slow movement and expensive food.
-Replayable
-1. Picking a different faction changes the starting loadout, the hero, the units, the unique building, the unique defence and the best boons.
-2. The same map plays differently for each faction, because resource nodes and approach routes matter differently.
-3. The same boon is strong for one faction and weak for another, so boon choices change with the faction.
+| Unit | Role | Notes |
+|---|---|---|
+| **Militia** | Core melee | Cheap, quick to train, good in numbers. Holds a gap or chases Raiders inside the walls. The only unit in the MVP |
+| **Archer** | Core ranged | Shoots over walls from behind them. Fragile: dies fast if Raiders get inside |
+| **Knight** (barracks L2) | Special | Mounted heavy melee. High HP and armour; the first hit after moving 3 or more tiles deals double damage. Stops Brutes at a gate. Weak to sapper blasts and to Listeners healing what it fights |
 
-Visual and audio identity
-Humans: warm wood and stone, blue banners, farm fields, a steady horn, a captain voice that is calm and direct.
-Elves: green and gold, living wood, leaves, a soft bow sound, a ranger voice that is fast and light.
-Dwarves: grey stone and orange forge light, rune glow, a deep drum, an engineer voice that is slow and gruff.
-These are design notes for later art and sound work, not code. The Three.js models should use simple low poly shapes and clear colours, so each faction is readable at a glance from the top down camera.
+Numbers for all units are in §9.
 
-What is not in Section 2
-Resources in detail, buildings in detail, hero abilities in detail beyond the three abilities per hero, enemy types in detail, wave tables in detail, and tech in detail are in later sections. This section sets the factions, so those later sections can refer back to a faction when they describe a building, a unit or a boon.
+### 5.5 Hero
 
-Open questions for Thomas
-1. Unlock order. Is wave 5 for Elves and wave 7 for Dwarves right, or should all three factions be available from the first run?
-2. Faction resource caps. Is 100 the right cap for morale, mana and rune ore, or should the cap grow with unlocks?
-3. Hero names. Should the heroes have proper names and a short backstory, or stay as archetypes, Captain, Ranger and Engineer?
-4. Special units. Is one special unit per faction enough, or should each faction have two, one for defence and one for attack?
-5. Visual identity. Do the colour and sound notes above fit the fantasy you want, or should one faction feel different?
+**Tribune Calla Marro, Captain (Vanguard).** She holds the main gap; soldiers near her never flee and fight in her armour. Abilities, passive and numbers are in `05-hero-control.md` §5.1. Her draft affinity tags are **Wall** and **Soldier** (see `08-boons-events.md`).
 
-Next section
-Section 3 Resources and Economy. Wood, stone, food, gold and the three faction resources in detail, with income rates, worker assignment, trade, scarcity and tuning numbers.
+### 5.6 Strengths and weaknesses
+
+**Strengths**
+1. **Balanced economy.** Normal wood, stone and gold. No resource is a hard bottleneck early.
+2. **Best gates.** The Reinforced Gate and the Unbroken tier make a Human gate the hardest in the game to break.
+3. **Flexible builds.** Wall, tower and soldier forts are all viable.
+4. **Forgiving.** Morale resets each night, and a balanced start of wood and stone gives night 1 a safety margin.
+
+**Weaknesses**
+1. **No extreme strength.** No best unit, no best tower, no best economy.
+2. **Breaches cost twice.** A structure lost costs its rebuild and a Morale tier, so a Human fort that leaks plays well below its paper strength.
+3. **Fragile archers.** Raiders inside the walls kill Archers quickly.
+4. **One gap at a time.** The Captain is a Vanguard: she is strong at one gap and slow to reach a second.
+
+### 5.7 Builds
+
+1. **Gate fort.** Funnel the main route into one Reinforced Gate, towers just behind it, Militia on Hold at the gate, the Captain beside them. Keep every other gap walled in stone. Draft Wall and Soldier boons (Banner of the Road, Bonded Courses, Burning Pitch). Strong against Orc Shieldmen and Brutes. Weak when a second gap opens late.
+2. **Tower line.** Stone walls with towers behind each gap, few soldiers, the Captain as the mobile plug. Draft Tower boons (Ricochet, Kill Box). Strong against Raiders and Bowmen. Weak against Listeners, who heal faster than spread-out towers kill.
+
+### 5.8 Worst nights
+
+**Orc Shieldmen with Listeners, nights 7 to 9.** Armoured lines with healers behind them grind down Militia and Archers, and every wall that falls drains Morale. The answer is concentrated tower fire on the gate the Shieldmen push, traps in front of it, and the Captain holding the gate while towers kill the Listener. More Militia is not the answer.
+
+---
+
+## 6. Elves, the Treaty Kin
+
+### 6.1 Fantasy and identity
+
+An older forest people who hold forts for the Empire by treaty. They fight from range, they move fast, and their walls are woven living trunks that grow back. They hear the star best of anyone and want to hear more. Their walls lean north as they regrow.
+
+**One line:** fast, far-reaching and elastic. The best ranged damage in the game, walls that regrow, fragile up close and short of stone.
+
+### 6.2 Faction resource: Mana and living wood
+
+**Living walls.** Elves build living walls instead of palisades and stone walls.
+
+| Rule | Value |
+|---|---|
+| Cost and HP | 8 wood, 220 HP (see `04-buildings.md`): cheaper than a stone wall, between a palisade and stone in HP |
+| Climbing | Not climbable |
+| Weakness | Takes **+50% fire and explosive damage** (sapper blasts, fire) |
+| Regrowth at dawn | **A rubble living wall regrows at dawn at half HP, for free.** Other factions pay 50% to rebuild rubble; Elf walls never do |
+
+Gates and towers are normal structures for Elves and still cost stone.
+
+**Mana** pays for regrowth during the night.
+
+| Rule | Value |
+|---|---|
+| Start of run | 20 |
+| Regeneration | +0.5 per second at night |
+| Grove | +10 at dawn per intact Grove |
+| Cap | 100. Mana carries between nights |
+| **Regrowth** | 20 mana: a living structure within 6 tiles of the hero regains 50% of its max HP over 2 s. An Elf-only hero action, not an ability: no cooldown, only mana (key in `05-hero-control.md`) |
+
+Regrowth cannot raise rubble during the night unless a boon allows it (Grove Song, see `08-boons-events.md`).
+
+**Why it plays differently:** Elves spend little on walls and lose them often. The day question is where to put cheap walls; the night question is where to spend 20 mana before a wall breaks. A Ranger who runs between gaps healing walls and shooting sappers is the Elf fort working as intended.
+
+### 6.3 Faction structure: Grove
+
+A ring of trained trees inside the walls. More than one may be built.
+
+- +10 mana at dawn while intact.
+- Must stand within 4 tiles of a living wall.
+- Living walls within 4 tiles regrow 1% of max HP per second at night.
+
+Cost and HP are in `04-buildings.md`.
+
+### 6.4 Units
+
+| Unit | Role | Notes |
+|---|---|---|
+| **Spearman** | Core melee | Fast, with reach (1.5 tiles). Holds a gap while Longbows shoot. Good against Raiders, poor against Shieldmen |
+| **Longbow** | Core ranged | The best line archer in the game: long range, high damage, low HP, costs more than a Human Archer |
+| **Wayfinder** (barracks L2) | Special | A sniper. Very long range, high pierce damage, very low HP. Prefers Listeners and Crowned when they are in range. Needs a wall or Spearmen in front |
+
+The special unit is the **Wayfinder**, so it never collides with the Ranger hero's class name.
+
+### 6.5 Hero
+
+**Saelith of the Treaty Kin, Ranger (Striker).** Fast and fragile; her arrows pierce. She is the best sapper interceptor in the game, and she carries the fort's regrowth. Abilities, passive and numbers are in `05-hero-control.md` §5.2. Her draft affinity tags are **Tower** and **Hero**.
+
+The Elf draft also leans toward Pale Gifts (see `08-boons-events.md`).
+
+### 6.6 Strengths and weaknesses
+
+**Strengths**
+1. **Best ranged damage.** Longbows and Wayfinders kill Raiders and Listeners from range.
+2. **Speed.** The hero and units move fast, so a second gap is reachable.
+3. **Free wall recovery.** Rubble walls regrow at dawn, so a bad night costs Elves less than anyone.
+4. **Cheap walls.** Every gap can be walled on night 1.
+
+**Weaknesses**
+1. **Fragile walls.** Living walls have middling HP and take +50% from fire and sapper blasts.
+2. **Short of stone.** Elves start with 20 stone, and gates and towers still cost stone.
+3. **Fragile units.** Longbows and Wayfinders die fast in melee, so a breach is dangerous.
+4. **Mana timing.** Without mana, a breaking wall just breaks.
+
+### 6.7 Builds
+
+1. **Killing field.** Wall the short routes so the enemy walks the long one, then line towers and Longbows behind the walls on that route. Saelith fires down the queue. Draft Tower and Hero boons (Ricochet, Thousand Cuts, Iron Bell). Strong against Raiders and Bowmen.
+2. **Living maze.** Many cheap living walls and two Groves, letting walls fall and regrow, with a stone gate on the main gap. Mana goes into regrowth every night. Draft Wall and Trap boons (Grove Song, Tar Barrels). Strong over a long run. Weak against Sapper nights.
+
+### 6.8 Worst nights
+
+**Goblin Sappers (from night 4) with Brutes (from night 6).** Sapper blasts deal +50% to living walls, and Brutes walk through the hole. The answer is Saelith intercepting sappers before the fuse ends, Spearmen at the gap, traps on the sapper route, and a stone gate where the Brutes come. Regrowth cannot outpace a sapper that reaches the wall.
+
+---
+
+## 7. Dwarves, the Fabricae
+
+### 7.1 Fantasy and identity
+
+Imperial engineers under contract. They built the forts, and now they hold the ones nobody else will. Slow, tough, rich in stone, and paid badly in gold. They dug too deep and found ore that hums, and they suspect they called something. The Forge makes the hum quiet.
+
+**One line:** slow, tough and rich. Rich in stone, poor in gold and soldiers, and a few structures carved into something much stronger than a wall.
+
+### 7.2 Faction resource: Rune ore and inscription
+
+**Rune ore** is earned, not regenerated.
+
+| Source | Ore |
+|---|---|
+| Orc Shieldman or Brute killed | +1 each |
+| Boss killed | +5 |
+| Each staffed quarry | +3 per night, at dawn |
+| Cap | 100. Ore carries between nights |
+
+**Inscription.** At dawn, the player spends ore to carve runes onto structures. A rune is **permanent for the run**. Each structure holds one rune. A rune on a structure that becomes rubble goes dormant and wakes when the structure is rebuilt. A rune can be scraped off to make room for another, with no refund. Inscribing needs an intact Forge. Runes are carved only at dawn, never during the day or night.
+
+| Rune | On | Ore | Effect |
+|---|---|---|---|
+| **Rune of Return** | Wall or gate | 25 | Reflects 30% of melee damage taken back to the attacker |
+| **Rune of Chains** | Tower | 30 | Each bolt jumps to 2 more enemies within 2 tiles, for 40% damage each |
+| **Rune of Thunder** | Gate | 30 | Every 5 s while it is attacked, shocks every attacker within 1.5 tiles: 20 damage and a 0.5 s stun |
+| **Rune of Holding** | Spike trap | 15 | The trap re-arms once per night (a "rune trap") |
+| **Rune of Stillness** | Any structure | 25 | Takes 50% less explosive damage |
+
+Rune traps glow forge-amber, never Pale (see `11-art-direction.md`).
+
+**Why it plays differently:** a Dwarf fort is a small number of named, invested structures. The dawn question is which wall becomes the Rune of Return wall and which tower gets Chains. Every rune makes that structure worth defending, and a run of good inscriptions makes the late nights the Dwarves' best.
+
+### 7.3 Faction structure: Forge
+
+A slate hall with a chimney stack and the strongest amber glow in the game. Its hum is the same note as the sapper hum, quieter.
+
+- Required for inscription: no Forge, no runes. A rubble Forge blocks inscription until it is rebuilt.
+- Existing runes keep working whether or not the Forge stands.
+
+Cost and HP are in `04-buildings.md`.
+
+### 7.4 Units
+
+| Unit | Role | Notes |
+|---|---|---|
+| **Guard** | Core melee | Heavy infantry with a large rectangular shield. High HP and armour, slow. Holds a gate against Brutes |
+| **Crossbowman** | Core ranged | Medium range, high damage per bolt, slow rate, tough for a ranged unit. Survives where an Archer would die |
+| **Runesmith** (barracks L2) | Special | Support. Repairs an adjacent structure at 6 HP/s at night when not in melee; soldiers within 3 tiles gain +1 armour. Weak in direct combat |
+
+### 7.5 Hero
+
+**Magister Fennick Burr, Engineer (Steward).** Slow and tough; the fastest channelled repair in the game; places one trap by hand each night; Fortify stops sapper damage to a structure. Abilities, passive and numbers are in `05-hero-control.md` §5.3. His draft affinity tags are **Trap** and **Wall**.
+
+### 7.6 Strengths and weaknesses
+
+**Strengths**
+1. **Rich in stone.** 120 starting stone, and every staffed quarry also yields rune ore. Stone on every gap by night 3 is normal.
+2. **Tough units.** Guards and Crossbowmen outlast every other core unit.
+3. **Customised structures.** Runes make a few structures far stronger than anything other factions can build.
+4. **Strong late game.** Runes accumulate, and nothing a Dwarf carves is lost.
+
+**Weaknesses**
+1. **Slow.** The hero and all units are slow, so a second gap or a wolf rider is hard to answer.
+2. **Short of gold and wood.** The lowest starting gold and little wood; a Dwarf fort fields fewer soldiers and fewer towers early.
+3. **Weak early game.** Little ore, little gold and slow soldiers make nights 1 to 3 harder than for Humans.
+4. **Ore comes from fighting orcs.** Nights of only goblins give little ore beyond the quarries.
+
+### 7.7 Builds
+
+1. **Stone and runes.** Stone walls on every gap by night 3, Rune of Return on the main wall, Rune of Thunder on the gate, Chains on the tower behind it. Guards on Hold at the gate. Draft Wall boons (Bonded Courses, Burning Pitch). Strong against Shieldmen and Brutes.
+2. **Trap field.** Spike traps where the path lines bend on narrow routes, Rune of Holding on the best ones, the Engineer's night trap for whatever the plan missed. Draft Trap and Fire boons (Tar Barrels, Salvage, Sappers' Bane). Strong against groups and sappers. Weak against Wolf Riders, who pick another gap.
+
+### 7.8 Worst nights
+
+**Goblin Raiders on two routes, nights 1 to 3, and Wolf Riders, night 8.** Dwarves are slow to reach the second gap, and Raiders climb a palisade before Guards arrive. The answer is stone on the second gap early (Dwarves have it), traps there, and Crossbowmen behind it. More Guards is not the answer.
+
+---
+
+## 8. Comparison at a glance
+
+| | Humans | Elves | Dwarves |
+|---|---|---|---|
+| Early game | Easiest | Medium | Hardest |
+| Late game | Steady | Medium | Strongest |
+| Economy | Balanced | Wood-rich, stone-poor | Stone-rich, gold- and wood-poor |
+| Best defence | Gate | Regrowing walls | Inscribed structures |
+| Cost of a bad night | High (rebuilds and Morale) | Lowest (walls regrow free at dawn) | Medium |
+| Hero role | Vanguard: holds one gap | Striker: roams, intercepts, regrows | Steward: repairs, traps, Fortify |
+| Best against | Shieldmen and Brutes at a gate | Raiders, Bowmen, Listeners | Shieldmen, Brutes, bosses |
+| Worst against | Shieldmen with Listeners | Sappers with Brutes | Early swarms on two routes; Wolf Riders |
+| Speed | Medium | Fast | Slow |
+| Night question | "Can I keep the line clean?" | "Where do I spend regrowth?" | "Is my rune wall holding?" |
+
+---
+
+## 9. Unit numbers
+
+First-draft numbers for tuning. Damage is per hit; rate is hits per second; range and speed are in tiles and tiles per second. Gold is the only unit cost, the same for every faction: core melee 15, core ranged 20, special 40 (see `03-resources-economy.md` §4). Armour subtracts from each hit (minimum 1 damage). Training is instant during the day, within the soldier cap.
+
+| Unit | Faction | Gold | HP | Armour | Damage | Rate | Range | Speed | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| Militia | Humans | 15 | 80 | 1 | 6 | 1.0 | 1 | 2.5 | MVP unit |
+| Archer | Humans | 20 | 50 | 0 | 6 | 0.8 | 5 | 2.5 | Shoots over walls |
+| Knight | Humans | 40 | 240 | 4 | 14 | 0.8 | 1.2 | 3.2 | Charge: double damage on the first hit after moving 3+ tiles |
+| Spearman | Elves | 15 | 70 | 1 | 7 | 1.1 | 1.5 | 3.0 | Reach |
+| Longbow | Elves | 20 | 40 | 0 | 8 | 0.8 | 6.5 | 3.0 | |
+| Wayfinder | Elves | 40 | 45 | 0 | 30 pierce | 0.5 | 9 | 3.2 | Targets Listeners and Crowned first |
+| Guard | Dwarves | 15 | 110 | 2 | 6 | 0.9 | 1 | 2.0 | |
+| Crossbowman | Dwarves | 20 | 70 | 1 | 10 | 0.6 | 5 | 2.0 | |
+| Runesmith | Dwarves | 40 | 90 | 2 | 4 | 1.0 | 1 | 2.0 | Repairs 6 HP/s; +1 armour aura |
+
+Units are tagged for the effect pipeline: all are `soldier`; Militia, Knight, Spearman and Guard are `melee`; Archer, Longbow, Wayfinder and Crossbowman are `ranged`. A boon that names "ranged soldiers" applies to every faction's ranged units, so a Dwarf player is never offered a dead card.
+
+Soldier orders (Hold, Follow, Fall back) are in `05-hero-control.md` §8.5.
+
+---
+
+## 10. Balance rules
+
+1. **Win-rate band.** In the headless balance runner and in playtests at the same skill, the three factions' win rates sit within 10 points of each other. If one is ahead, nerf its best build, not the whole faction. If one is behind, buff its early game before its late game.
+2. **Two viable builds each.** Each faction wins with at least two different headless policies, and has at least one viable answer to every enemy type.
+3. **Every night uses the mechanic.** Morale, mana and rune ore each matter from night 1, not only late.
+4. **The mechanic turns a night, it does not win it.** No Morale tier, regrowth budget or rune makes a night safe by itself.
+5. **Caps.** Every percentage bonus to one stat, from all sources together, caps at +50% (see `09-technical-plan.md` §6.4). Faction tiers and runes count toward the cap.
+6. **No faction gets a stat meta.** Meta progression adds 0% stats to every faction (see `08-boons-events.md`).
+
+---
+
+## 11. After 1.0: more heroes
+
+Each faction gets two more heroes after 1.0, completing three roles per faction. Each unlocks by a milestone with its faction (winning a run with that faction unlocks its next hero; see `08-boons-events.md`). Full designs are in `05-hero-control.md` §7.
+
+| Faction | Vanguard | Striker | Steward |
+|---|---|---|---|
+| Humans | Captain (Calla Marro, 1.0) | Duelist (Corvin Vey) | Marshal (Old Tamsa) |
+| Elves | Thornkeeper (Ilys) | Ranger (Saelith, 1.0) | Druid (Aunveth) |
+| Dwarves | Shieldbearer (Brannoc Holt) | Slayer (Grisa Ninefold) | Engineer (Fennick Burr, 1.0) |
+
+A later hero changes the faction's draft affinity tags to the hero's own, and adds that hero's boons to the pool. The faction mechanic stays the same.
+
+---
+
+## 12. Look, sound and voice
+
+Full visual rules are in `11-art-direction.md`. Voice rules are in `10-narrative-and-theme.md` §7.1. These are the faction-level notes.
+
+| | Humans | Elves | Dwarves |
+|---|---|---|---|
+| Accent colour | Imperial red | Verdigris | Forge amber |
+| Buildings | Red tile roofs, plaster over stone, right angles | Tall, round or hexagonal, curved copper roofs | Squat slate plinths, barrel vaults, an anvil-shaped keep |
+| Units | Undyed tunics, mail, red oval shields; Knights on horses | Long bows, narrow leaf-shaped shields, hooded cloaks | Broad and short, large rectangular shields, hammers and crossbows |
+| Sound | A steady horn; the bell rung when Morale tiers up | Soft bowstrings, leaves; a creak as walls regrow | A deep drum; the forge hum, the same note as the sapper hum |
+| Voice | Procedural military log: "Wall raised. Two lost. Holding." | Present tense, plural, quiet: "We count the trees. There are more facing north tonight." | Blunt, counting: "Forty stone. Thirty-nine. Wall's up. Hum's down." |
+| Small tell | Shrine candles lean south | Living walls lean north as they regrow | Rune glow steadies when the forge is lit |
+
+Each faction must be readable at a glance from the day camera and in a greyscale screenshot.
+
+---
+
+## Open questions
+
+1. **Elf stone.** Is 20 starting stone plus no stone walls too harsh, given that Elf gates and towers still cost stone? Check in S5 sweeps.
+2. **Morale carry-over.** Morale resets every night by design. If Humans feel flat on nights 1 to 3, try carrying 25% of the night's final Morale into the next night.

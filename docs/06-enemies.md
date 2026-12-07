@@ -1,323 +1,353 @@
-Section 6 Enemies
+# 06 Enemies
 
-Purpose
-This section expands enemies from PLAN.md, Section 1, Section 2, Section 4 and Section 5 into a full design. It is docs only. No code is built here. It sets every enemy type the player will face in waves 1 to 10, with health, damage, speed, behaviour, counters and loot, so Section 7 can build wave tables without repeating enemy numbers, and so the hero roles from Section 5 and the buildings from Section 4 have clear counters.
+This doc defines every enemy the fort faces: the seven types of the 1.0 roster, the Crowned elite, and the two bosses, Haimareiks the Wagon King and Gaisawulfs the Unsleeping. For each it gives stats, behaviour, targeting, counters and bounty, plus per-night scaling and a time-to-kill check against the fort.
 
-Design principles
-1. Every enemy should have a job the player can say in one sentence. If an enemy needs a paragraph to explain, it is too complex for the MVP.
-2. Every enemy should have a clear counter. A goblin swarm should be countered by area damage, a sapper by range, a brute by a hero or a trap, a shaman by a Striker hero, a boss by a whole fort.
-3. Enemies should work together. A wave should not be one enemy type alone, it should be a mix that forces a choice, such as goblins in front, orcs behind, and a shaman healing them.
-4. Enemies should be readable at a glance. Size, colour, weapon and sound should tell the player what an enemy does, without a health bar tooltip.
-5. No enemy should be unfair. A sapper should be visible, a shaman should be killable, a brute should be slow, a boss should be telegraphed. A death should feel like a mistake the player can learn from, not a surprise.
+How enemies are combined into nights (budgets, templates, the threat draft, modifiers) is in `07-waves.md`. The hero is in `05-hero-control.md`. Tower, trap and wall numbers are owned by `04-buildings.md` and only assumed here. Names come from `10-narrative-and-theme.md` §6.
 
-Shared enemy framework
-Every enemy has the same fields, so the player can learn them once and compare them.
-1. Name and job, in one sentence.
-2. First wave. The wave where the enemy first appears, so the player is not surprised by a new type.
-3. Health, in hit points, with a tuning number.
-4. Damage, in hit points per hit, with a target, such as soldiers, walls, or the keep.
-5. Speed, slow, medium or fast, with a tuning number in tiles per second.
-6. Range, short, medium or long, with a tuning number in tiles.
-7. Behaviour. What the enemy does first, what it targets, and what it does when it reaches a wall, a gate, a tower or the keep.
-8. Special ability, if any, such as climbing a damaged wall, exploding on a wall, healing other enemies, or breaking a shield.
-9. Counter. The best hero, building, unit or trap to use against it.
-10. Loot. Gold, wood, stone, food or faction resource dropped when it dies, with a chance, as in Section 3.
-11. Visual. Size, colour and weapon, so the enemy is readable from the top down camera.
+---
 
-Enemy families
-Goblins
-Small, fast, weak alone, strong in a group. Goblins are the early game enemy, and they stay useful as a swarm in the late game. They are green, small, and carry a knife or a short bow. They make a high pitched chatter sound.
-Orcs
-Large, slow, tough, strong alone. Orcs are the mid and late game enemy, and they are the main threat to walls and gates. They are dark green or grey, large, and carry a club, an axe or a shield. They make a low grunt sound.
-Bosses
-Very large, very tough, with a special ability and a name. Bosses are the wave 10 threat, and they should feel like a final test, not just a bigger orc. They are much larger than a normal orc, with a distinct colour and a distinct weapon.
+## 1. Who they are
 
-Goblin types, in detail
-Goblin Grunt
-Job: Run at the fort in a swarm, attack soldiers and walls.
-First wave: Wave 1.
-Health: 30 hit points.
-Damage: 5 damage per hit to soldiers, 3 damage per hit to walls.
-Speed: Fast, 3 tiles per second.
-Range: Short, 1 tile.
-Behaviour: Runs at the nearest wall, gate or soldier, attacks it, and keeps attacking until it dies or the wall falls. If a wall is damaged to 50 percent health or less, a goblin grunt can climb over it, as in Section 4.
-Special ability: None, except climbing a damaged wall.
-Counter: Towers, archers, area damage from a Striker hero, and traps on a narrow approach.
-Loot: 1 gold, 30 percent chance to drop 1 wood, 10 percent chance to drop 1 food.
-Visual: Small green goblin, knife, no armour.
-Goblin Archer
-Job: Shoot soldiers and workers from range, while grunts hold the front.
-First wave: Wave 2.
-Health: 25 hit points.
-Damage: 4 damage per shot to soldiers, 2 damage per shot to workers, 1 damage per shot to walls.
-Speed: Fast, 3 tiles per second.
-Range: Long, 6 tiles.
-Behaviour: Stays at range, shoots the nearest soldier or worker, and moves away if a hero gets close. Does not attack walls unless there is no soldier in range.
-Special ability: None.
-Counter: Towers, archers, a Striker hero who can dash to it, and a wall to block its shots.
-Loot: 1 gold, 20 percent chance to drop 1 wood.
-Visual: Small green goblin, short bow, no armour.
-Goblin Sapper
-Job: Explode on a wall or a gate, dealing high damage to a building, then die.
-First wave: Wave 3.
-Health: 20 hit points.
-Damage: 80 damage in an area to walls, gates and towers, 20 damage to soldiers nearby.
-Speed: Fast, 3 tiles per second.
-Range: Short, 1 tile, then explodes.
-Behaviour: Runs at the nearest wall or gate, ignores soldiers, and explodes on contact. It has a visible fuse, a flashing light and a loud ticking sound, so the player has 2 seconds to kill it before it explodes.
-Special ability: Explodes on a wall, dealing high damage in an area. A Dwarf Shieldbearer Fortify ability can stop a sapper from exploding, as in Section 5.
-Counter: Towers, archers, a Striker hero who can kill it at range, and a trap on a narrow approach. A Vanguard hero should not stand next to a sapper, because the explosion will hurt the hero.
-Loot: 2 gold, 20 percent chance to drop 1 stone.
-Visual: Small green goblin, backpack with a bomb, flashing fuse, no armour.
-Goblin Shaman, small
-Job: Heal goblins and orcs nearby, and slow soldiers. In flavour only, the fort calls shamans Listeners, because they listen to the pale star.
-First wave: Wave 4, small shaman only. A larger orc shaman appears in wave 6, see below.
-Health: 40 hit points.
-Damage: 3 damage per shot to soldiers, with a slow effect for 3 seconds.
-Speed: Medium, 2 tiles per second.
-Range: Medium, 5 tiles.
-Behaviour: Stays behind grunts, heals nearby enemies for 5 hit points per second, and shoots a slow bolt at soldiers. If the shaman is killed, the healing stops, and the wave becomes much easier.
-Special ability: Heals nearby enemies, and slows soldiers.
-Counter: A Striker hero, such as a Human Duelist, Elf Ranger or Dwarf Slayer, who can dash to it and kill it first. Towers and archers can also kill it if it comes into range.
-Loot: 3 gold, 30 percent chance to drop 1 faction resource, morale, mana or rune ore, depending on the faction.
-Visual: Small green goblin, staff with a glowing stone, robes, no armour.
-Goblin Wolf Rider
-Job: Run fast around the fort, attack workers outside the wall, and find a gap.
-First wave: Wave 5.
-Health: 50 hit points.
-Damage: 8 damage per hit to soldiers and workers, 5 damage per hit to walls.
-Speed: Very fast, 4 tiles per second.
-Range: Short, 1 tile.
-Behaviour: Runs around the fort, looking for a gap in the wall, attacks workers outside the wall first, then runs inside if a gap opens. Does not attack a full health wall for long, it moves to the next wall segment.
-Special ability: Very fast, and ignores traps half the time, because it runs over them quickly.
-Counter: Towers, archers, a Striker hero who can catch it, and a full wall ring with no gap.
-Loot: 2 gold, 20 percent chance to drop 1 food.
-Visual: Small green goblin on a grey wolf, spear, fast movement.
+The enemy is the **Farthiuda**, "the people on the road": a goblin and orc confederation crossing the river Vadra with wagons, herds and families, driven south by the Pale. The Empire calls them the Trans-Vadrans. They are not raiding. They are leaving, and the fort is in the way.
 
-Orc types, in detail
-Orc Grunt
-Job: Walk at the fort in a group, attack walls and gates, and hold the front.
-First wave: Wave 2.
-Health: 80 hit points.
-Damage: 10 damage per hit to soldiers, 8 damage per hit to walls.
-Speed: Medium, 2 tiles per second.
-Range: Short, 1 tile.
-Behaviour: Walks at the nearest wall or gate, attacks it, and keeps attacking until it dies or the wall falls. If a gate is open, it walks through the gate to the keep.
-Special ability: None.
-Counter: Towers, archers, a Vanguard hero holding the gate, and traps on a narrow approach.
-Loot: 2 gold, 30 percent chance to drop 1 wood, 20 percent chance to drop 1 stone.
-Visual: Large grey orc, club, light armour.
-Orc Brute
-Job: Break a wall or a gate with high damage, and kill soldiers in melee.
-First wave: Wave 4.
-Health: 200 hit points.
-Damage: 20 damage per hit to soldiers, 15 damage per hit to walls, 10 damage per hit to towers.
-Speed: Slow, 1 tile per second.
-Range: Short, 1 tile.
-Behaviour: Walks at the nearest gate or wall, attacks it with high damage, and keeps attacking until it dies or the gate falls. If a hero is nearby, it will attack the hero, not the wall.
-Special ability: Breaks shields, so a Vanguard hero shield ability does half its normal block against a brute. A Dwarf rune trap breaks a brute shield, as in Section 4.
-Counter: A Striker hero who can kill it at range, a rune trap at a gate, towers, and a Vanguard hero with soldiers behind.
-Loot: 5 gold, 40 percent chance to drop 1 stone, 20 percent chance to drop 1 faction resource.
-Visual: Very large dark green orc, large axe, heavy armour, shield.
-Orc Shaman
-Job: Heal orcs and goblins nearby, buff their damage, and shoot a fireball at soldiers.
-First wave: Wave 6.
-Health: 100 hit points.
-Damage: 10 damage per fireball to soldiers, with a small area effect.
-Speed: Medium, 2 tiles per second.
-Range: Long, 7 tiles.
-Behaviour: Stays behind brutes, heals nearby enemies for 10 hit points per second, buffs nearby enemies to deal plus 20 percent damage, and shoots a fireball at soldiers or at the hero.
-Special ability: Heals and buffs nearby enemies, and shoots a fireball.
-Counter: A Striker hero, such as a Human Duelist, Elf Ranger or Dwarf Slayer, who can dash to it and kill it first. Towers and archers can also kill it if it comes into range. Killing the shaman first is the best play in a wave with a shaman.
-Loot: 8 gold, 50 percent chance to drop 2 faction resource.
-Visual: Large grey orc, staff with a glowing stone, robes, heavy armour.
-Orc Sapper
-Job: Explode on a wall or a gate, dealing very high damage, then die.
-First wave: Wave 6.
-Health: 60 hit points.
-Damage: 150 damage in an area to walls, gates and towers, 40 damage to soldiers nearby.
-Speed: Medium, 2 tiles per second.
-Range: Short, 1 tile, then explodes.
-Behaviour: Walks at the nearest wall or gate, ignores soldiers, and explodes on contact. It has a visible fuse, a flashing light and a loud ticking sound, so the player has 3 seconds to kill it before it explodes.
-Special ability: Explodes on a wall, dealing very high damage in an area.
-Counter: Towers, archers, a Striker hero who can kill it at range, and a trap on a narrow approach. A Vanguard hero should not stand next to an orc sapper, because the explosion will hurt the hero badly.
-Loot: 5 gold, 30 percent chance to drop 1 stone.
-Visual: Large grey orc, backpack with a large bomb, flashing fuse, heavy armour.
-Orc Berserker
-Job: Run fast at soldiers and the hero, deal high damage in melee, and ignore pain.
-First wave: Wave 7.
-Health: 120 hit points.
-Damage: 15 damage per hit to soldiers and heroes, 5 damage per hit to walls.
-Speed: Fast, 3 tiles per second.
-Range: Short, 1 tile.
-Behaviour: Runs at the nearest soldier or hero, attacks it with high damage, and keeps attacking until it dies. Does not attack walls unless there is no soldier or hero in range.
-Special ability: Gains plus 50 percent damage when its health falls below half, and does not slow down when hit.
-Counter: A Vanguard hero holding the line, towers, archers, and a Warden hero who can root it or slow it.
-Loot: 4 gold, 30 percent chance to drop 1 wood, 20 percent chance to drop 1 food.
-Visual: Large dark green orc, two axes, no armour, red eyes.
+- **Goblins** (*Leitilans*, "the small ones"): small, quick, many. Raiders, Bowmen, Sappers, Wolf Riders.
+- **Orcs** (*Mikilans*, "the great ones"): large, slow, armoured. Shieldmen and Brutes.
+- **Listeners**: those who heard the star too long. They walk with the warbands and keep them going.
+- **Chieftains**: the bosses, each a test of one part of the fort.
 
-Bosses, in detail
-Boss design rules
-1. A boss should be introduced with a horn, a name banner and a clear visual, so the player knows it is a boss, not just a big orc.
-2. A boss should have a health bar at the top of the screen, with its name and its health, so the player can track it.
-3. A boss should have two abilities, one that is used often and one that is used rarely, with a clear telegraph, so the player can dodge it.
-4. A boss should not be killed by one hero ability alone. It should take a whole fort, towers, traps and the hero together, to kill.
-5. A boss should drop a large amount of loot, and a boon choice, as in Section 1.
+**Display names.** The large UI name is the **imperial** name, because the player is an imperial officer. Design keys never change. The horde's own name for a type appears in small text once that type is *Understood* in the Codex (§9). Bosses are shown by their Latin imperial form (*Haimaricus*, *Gaisulfus*) until they are *Understood*.
 
-Wave 10 boss, Orc Warlord Grommash
-Job: Break the fort, kill the hero, and end the run if the keep falls.
-First wave: Wave 10 only, as the win condition, as in Section 1.
-Health: 1000 hit points.
-Damage: 30 damage per hit to soldiers and heroes, 25 damage per hit to walls and gates.
-Speed: Slow, 1 tile per second.
-Range: Short, 1 tile, with a long range axe throw every 10 seconds, dealing 20 damage at 5 tiles.
-Behaviour: Walks at the nearest gate, attacks it with high damage, and keeps attacking until the gate falls or it dies. If a hero is nearby, it will attack the hero. Every 10 seconds, it throws an axe at a tower or at the hero, dealing 20 damage.
-Special ability 1, War Cry. Every 20 seconds, nearby orcs and goblins gain plus 20 percent damage and plus 20 percent speed for 10 seconds. The player should kill nearby enemies first, or the boss will buff them.
-Special ability 2, Ground Slam. Every 30 seconds, the boss slams the ground, dealing 30 damage in an area and stunning soldiers for 2 seconds. The player should move the hero away when the boss raises its axe, as a telegraph.
-Counter: A whole fort, with towers, traps, a Vanguard hero holding the gate, a Striker hero killing shamans first, and a Warden hero healing and repairing.
-Loot: 100 gold, 20 wood, 20 stone, 20 food, and a choice of 3 boons, as in Section 1. If the boss dies, the run is won.
-Visual: Very large dark green orc, much larger than a brute, large axe, heavy armour, crown, red cape, pale eyes. In flavour only, his second name is Grommash, Vessel of the Pale. He is still Grommash, and he is not The Pale itself. See Section 10 for The Pale.
-Wave 5 mini boss, Goblin King
-Job: Test the player in the mid game, with a swarm and a shaman.
-First wave: Wave 5 only, as a mini boss, not as the win condition.
-Health: 300 hit points.
-Damage: 15 damage per hit to soldiers and heroes, 10 damage per hit to walls.
-Speed: Medium, 2 tiles per second.
-Range: Short, 1 tile, with a long range knife throw every 8 seconds, dealing 10 damage at 4 tiles.
-Behaviour: Walks at the nearest wall, attacks it, and calls a goblin swarm every 20 seconds, spawning 3 goblin grunts nearby.
-Special ability 1, Call Swarm. Every 20 seconds, spawns 3 goblin grunts nearby.
-Special ability 2, Knife Throw. Every 8 seconds, throws a knife at a soldier or at the hero, dealing 10 damage.
-Counter: A Striker hero who can kill it at range, towers, archers, and a Vanguard hero holding the gate.
-Loot: 30 gold, 10 wood, 10 stone, and a choice of 3 boons, as in Section 1.
-Visual: Large green goblin, much larger than a grunt, crown, two knives, red cape. In flavour only, his second name is Goblin King, the Pale Crown.
-Wave 7 mini boss, Orc Shaman Chief
-Job: Test the player in the late game, with healing and buffs.
-First wave: Wave 7 only, as a mini boss.
-Health: 400 hit points.
-Damage: 15 damage per fireball to soldiers and heroes, with a small area effect.
-Speed: Medium, 2 tiles per second.
-Range: Long, 7 tiles.
-Behaviour: Stays behind brutes, heals nearby enemies for 15 hit points per second, buffs nearby enemies to deal plus 30 percent damage, and shoots a fireball at soldiers or at the hero.
-Special ability 1, Mass Heal. Every 20 seconds, heals all nearby enemies for 50 hit points at once.
-Special ability 2, Fireball. Every 10 seconds, shoots a large fireball that deals 20 damage in an area.
-Counter: A Striker hero who can dash to it and kill it first, towers, archers, and a Vanguard hero who can hold the brutes while the Striker kills the chief.
-Loot: 40 gold, 10 wood, 10 stone, and a choice of 3 boons, as in Section 1.
-Visual: Large grey orc, staff with a large glowing stone, robes, crown, heavy armour. In flavour only, his second name is Orc Shaman Chief, the First Listener.
+---
 
-Enemy AI, in detail
-Target selection
-1. Goblins target the nearest wall, gate or soldier, whichever is closer.
-2. Orcs target the nearest gate or wall, unless a hero is nearby, then they target the hero.
-3. Shamans target the nearest soldier or hero, from range, and heal nearby enemies.
-4. Sappers target the nearest wall or gate, and ignore soldiers.
-5. Brutes target the nearest gate or wall, unless a hero is nearby, then they target the hero.
-6. Bosses target the nearest gate, unless a hero is nearby, then they target the hero.
-Pathfinding
-Enemies follow approach routes from the map edge to the fort, as in Section 1. They will walk around a wall if there is a gap, and they will attack a wall if there is no gap. Goblins will climb a damaged wall at 50 percent health or less. Wolf riders will run around the fort to find a gap. Enemies will not walk through a trap on purpose, but they will walk over a trap if it is on their route.
-Group behaviour
-Enemies spawn in groups, with a mix of types, as in Section 7. A group has a leader, usually an orc grunt or a brute, and followers, usually goblin grunts and archers. If the leader dies, the group keeps attacking, but without a clear target, so it becomes easier to kill. A shaman is not a leader, it is a support, and it stays behind the group.
+## 2. Design principles
 
-Enemy counters, by hero role
-Vanguard heroes
-Strong against: Orc grunts, orc brutes, goblin grunts, berserkers, because a Vanguard hero can hold the line and block damage.
-Weak against: Shamans, archers, sappers, because a Vanguard hero is slow and cannot reach a shaman or kill a sapper at range.
-Best play: Stand at the gate, hold the line, let towers and archers kill shamans and sappers.
-Striker heroes
-Strong against: Shamans, archers, sappers, brutes, bosses, because a Striker hero can dash to a dangerous enemy and kill it first.
-Weak against: Goblin swarms, berserkers, wolf riders, because a Striker hero is fragile and dies quickly if surrounded.
-Best play: Roam, kill shamans and sappers first, then kill brutes and bosses, then return to a tower.
-Warden heroes
-Strong against: Goblin swarms, orc grunts, berserkers, because a Warden hero can root, slow and heal soldiers while they kill a swarm.
-Weak against: Brutes, bosses, sappers, because a Warden hero does low damage and cannot kill a brute or a boss alone.
-Best play: Stay near the keep or near a tower, heal and repair, root a swarm, let soldiers and towers do the killing.
+1. **One job, one sentence.** If an enemy needs a paragraph to explain, it is too complex.
+2. **A distinct answer for each.** Every type has a counter that is not "more towers": AoE for Raiders, a hero dive for Listeners, gate HP for Brutes, second-gap coverage for Wolf Riders.
+3. **Readable at a glance.** Silhouette, size, gait and sound tell the player what an enemy does before any tooltip, at night, at 150 units.
+4. **Nothing unfair.** Sappers have a visible, audible fuse. Bosses telegraph with ground decals. Every enemy is on the threat card before the night starts.
+5. **One new type per night** on nights 1–8, each with a one-line callout card when it first appears in a run.
+6. **No redundant pairs.** There is one sapper, one healer and one line infantry type, not a goblin and an orc version of each.
 
-Enemy counters, by building
-Walls
-Strong against: Orc grunts, orc brutes, goblin grunts, because walls block them and slow them down.
-Weak against: Sappers, goblin grunts who climb a damaged wall, wolf riders who find a gap.
-Towers
-Strong against: Goblin archers, goblin grunts, shamans, sappers, because towers shoot from range and kill them before they reach the wall.
-Weak against: Orc brutes, bosses, because brutes and bosses have high health and deal high damage to towers.
-Traps
-Strong against: Goblin swarms, orc grunts, wolf riders, because traps damage a group at once on a narrow approach.
-Weak against: Sappers, shamans, bosses, because sappers ignore traps, shamans stay behind, and bosses have too much health for one trap.
-Barracks and archery ranges
-Strong against: All enemies, if the player trains the right units, militia and guards against brutes, archers against shamans and sappers.
+---
 
-Enemy counters, by faction
-Humans
-Strong against: Orc grunts and brutes, because Human walls are strong, Human repair is fast, and Human militia are balanced.
-Weak against: Goblin swarms and shamans, because Human archers are not as strong as Elf archers, and Human walls are not as cheap as Elf living walls.
-Elves
-Strong against: Goblin swarms and shamans, because Elf archers are strong, Elf towers have long range, and Elf living walls regrow.
-Weak against: Orc brutes and sappers, because Elf living walls are weak to sappers and to brutes, and Elf soldiers have low health.
-Dwarves
-Strong against: Orc brutes and bosses, because Dwarf walls are tough, Dwarf guards have high health, and Dwarf rune traps break shields.
-Weak against: Goblin swarms and wolf riders, because Dwarf units are slow and cannot catch a fast swarm or a wolf rider.
+## 3. Shared fields and rules
 
-Loot tables
-Goblin grunt: 1 gold, 30 percent wood, 10 percent food.
-Goblin archer: 1 gold, 20 percent wood.
-Goblin sapper: 2 gold, 20 percent stone.
-Goblin shaman, small: 3 gold, 30 percent faction resource.
-Goblin wolf rider: 2 gold, 20 percent food.
-Orc grunt: 2 gold, 30 percent wood, 20 percent stone.
-Orc brute: 5 gold, 40 percent stone, 20 percent faction resource.
-Orc shaman: 8 gold, 50 percent 2 faction resource.
-Orc sapper: 5 gold, 30 percent stone.
-Orc berserker: 4 gold, 30 percent wood, 20 percent food.
-Goblin King, wave 5 mini boss: 30 gold, 10 wood, 10 stone, plus a boon choice.
-Orc Shaman Chief, wave 7 mini boss: 40 gold, 10 wood, 10 stone, plus a boon choice.
-Orc Warlord Grommash, wave 10 boss: 100 gold, 20 wood, 20 stone, 20 food, plus a boon choice, and the run is won.
-Loot is collected automatically at the end of a wave, as in Section 1, so the player does not need to walk over loot in battle.
+Every enemy has: name and key, job, budget cost, HP, armour, move speed (tiles per second), attack (damage against units and against structures, rate, range), targeting (§6), counters, bounty, debut night and visual tells.
 
-Scaling by wave
-Health scaling
-Enemy health grows by 10 percent per wave, so a goblin grunt with 30 health in wave 1 has about 60 health in wave 10. This is a tuning number, and it should be tested in playtesting.
-Damage scaling
-Enemy damage grows by 5 percent per wave, so an orc grunt with 10 damage in wave 2 has about 15 damage in wave 10.
-Speed scaling
-Enemy speed does not grow by wave, so the player can learn how fast each enemy is and plan for it.
-Count scaling
-Enemy count grows by wave, as in Section 7, with more goblins early, more orcs mid, and more brutes and shamans late.
-Elite enemies
-In waves 7 to 9, a small chance, about 10 percent, of an enemy spawning as an elite, with double health, plus 20 percent damage, and a gold crown visual. Elite enemies drop double loot, and they are a good test for a Striker hero.
+**Combat rules** (shared with the hero and the fort):
 
-Rewarding, challenging and replayable, by enemy
-Rewarding
-1. Killing a shaman first should make a wave much easier, with clear feedback, so the player learns to target shamans.
-2. Killing a sapper before it explodes should save a wall, with clear feedback, so the player learns to watch for fuses.
-3. Killing a boss should give a large amount of loot and a boon choice, as in Section 1.
-4. Killing an elite enemy should give double loot, with a gold crown visual.
-Challenging
-1. A mix of enemy types in a wave forces a choice, such as killing a shaman first or holding a gate against a brute.
-2. A sapper forces the player to watch for a fuse, not just hold a wall.
-3. A shaman forces the player to use a Striker hero, not just a Vanguard hero.
-4. A boss forces the player to use a whole fort, towers, traps and the hero together.
-Replayable
-1. Different waves have different enemy mixes, as in Section 7, so the same fort build does not work every run.
-2. Different maps have different approach routes, so the same enemy type comes from a different direction each run.
-3. Random wave modifiers, such as night, fog or rain, change how enemies behave, as in Section 1.
-4. Elite enemies spawn randomly in waves 7 to 9, so a late wave is never the same twice.
+- Damage types: *slash*, *pierce*, *blunt* and *fire* are reduced by armour. *Explosive* ignores armour. Final damage is `max(1, damage − armour)` before multipliers.
+- Enemies have no stamina, no morale and no retreat. They do not flee north. They go to the keep or die.
+- **Bounty** is gold, added to the dawn tally automatically. Enemies drop nothing else. **Chests** (Crowned elites and bosses) must be walked over by the hero before dawn (see `05-hero-control.md` §6.5).
+- Rubble is passable. A fallen wall is a hole.
 
-Visual identity
-Goblins: Small, green, knife or bow, high pitched chatter, no armour.
-Orcs: Large, dark green or grey, club or axe, low grunt, light or heavy armour.
-Shamans: Robes, staff with a glowing stone, slow movement, healing glow.
-Sappers: Backpack with a bomb, flashing fuse, ticking sound, fast movement.
-Brutes: Very large, heavy armour, shield, large axe.
-Bosses: Much larger than a normal orc, crown, red cape, distinct weapon, health bar at the top of the screen.
-These are design notes for later art work, not code. The Three.js models should use simple low poly shapes and clear colours, so each enemy is readable at a glance from the top down camera, as in Section 1.
+**Assumed fort numbers** (owned by `04-buildings.md`; used here only for checks):
 
-What is not in Section 6
-Wave tables, with exact enemy counts per wave, are in Section 7. Boons in detail, with enemy specific boons, are in a later boons section. Tech and rendering of enemies are in a later tech section. This section sets enemies, so those later sections can refer back to health, damage, speed, behaviour and loot without repeating them.
+| Structure | HP | Attack |
+|---|---|---|
+| Palisade (1 tile) | 150 | — |
+| Stone wall (1 tile) | 400 | — |
+| Gate | 500 | — |
+| Tower | 250 | 12 pierce, 1.0/s, range 6 |
+| Spike trap | — | 60 explosive in a 3×3 area, one use |
+| Ballista (hero-operated) | — | 60 pierce, line of 10 tiles, 0.5/s |
+| Keep | 1000, persists across nights | 8 pierce, 1.0/s, range 5 |
 
-Open questions for Thomas
-1. Elite enemies. Is a 10 percent chance of an elite in waves 7 to 9 right, with double health and double loot, or should elites be rarer, such as 5 percent?
-2. Mini bosses. Is a mini boss in wave 5 and in wave 7 right, or should there be only one mini boss, in wave 5, or three mini bosses, in waves 3, 5 and 7?
-3. Sappers. Is a 2 second fuse for a goblin sapper and a 3 second fuse for an orc sapper right, or should the fuse be longer, such as 4 seconds, to make sappers less punishing?
-4. Wolf riders. Should wolf riders ignore traps half the time, as above, or should they trigger traps like other enemies?
-5. Boss abilities. Should the wave 10 boss have two abilities, War Cry and Ground Slam, as above, or three abilities, with a third ability that spawns a goblin swarm?
+---
 
-Next section
-Section 7 Waves. Wave tables in detail, with enemy counts per wave, wave modifiers, difficulty scaling, and which hero and which fort build is best against each wave.
+## 4. The 1.0 roster
+
+Base values are night-1 values. Per-night scaling is in §7.
+
+### 4.1 Summary table
+
+| Imperial name | Key | Cost | HP | Armour | Speed | vs units | vs structures | Rate | Range | Bounty | Debut | MVP |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Goblin Raider** | `goblin` | 4 | 30 | 0 | 2.8 | 5 | 3 | 1.0/s | melee | 1 G | night 1 | yes |
+| **Goblin Bowman** | `goblinArcher` | 5 | 25 | 0 | 2.6 | 5 | 1 | 0.7/s | 6 | 1 G | night 2 | yes |
+| **Orc Shieldman** | `orc` | 10 | 90 | 3 | 1.8 | 10 | 8 | 0.8/s | melee | 2 G | night 3 | yes |
+| **Goblin Sapper** | `sapper` | 8 | 25 | 0 | 2.4 | 25 blast | 120 blast | once | contact | 2 G | night 4 | yes |
+| **Brute** | `brute` | 25 | 220 | 3 | 1.2 | 20 | 15 (45 vs gates) | 0.6/s | melee | 5 G | night 6 | — |
+| **Listener** | `shaman` | 20 | 100 | 0 | 1.8 | 4 + slow | 0 | 0.5/s | 5 | 8 G | night 7 | — |
+| **Wolf Rider** | `wolfRider` | 8 | 55 | 0 | 4.2 | 8 | 4 | 1.0/s | melee | 2 G | night 8 | — |
+| **Crowned** (elite) | modifier | — | ×2 | +0 | same | +20% | +20% | same | same | bounty + 20 G chest | night 6 | night 5 |
+
+Cost is the budget cost used by the wave generator (`07-waves.md`). Rune ore for Dwarves from orc and boss kills is in `02-factions.md`.
+
+### 4.2 Goblin Raider (`goblin`)
+
+*Soldier slang: "littles". Horde name: Gangans, "walkers".*
+
+- **Job:** run at the fort in numbers and get over a damaged palisade.
+- **Behaviour:** follows the climb-aware path to the keep. Attacks a soldier, hero or worker within 2 tiles. On reaching a structure it attacks it. A **palisade at 50% HP or less** can be climbed: the Raider spends 1.5 s climbing, then is inside. Stone walls and gates cannot be climbed.
+- **Counters:** area damage (Volley, Bomb, spike traps); keeping palisades above half HP; stone upgrades on the gap they favour.
+- **Visual:** small, hunched, a knife, a rag hood. Moves in loose packs with a quick, bobbing run. A high chatter.
+
+### 4.3 Goblin Bowman (`goblinArcher`)
+
+*Slang: "reed-shooters". Horde name: Arhwans, "arrow-folk".*
+
+- **Job:** shoot soldiers and workers from 6 tiles while the Raiders hold the front.
+- **Behaviour:** walks the keep path until a soldier or worker is in range and in line of sight, then stops and shoots. **Bowmen cannot shoot through structures.** If no target is visible, they advance to the wall line or a gap. They shoot the hero only when nothing else is in range, and shoot structures only when nothing living is in range.
+- **Counters:** a hero dive (they are fragile); walls that block their line; towers, which outrange them by nothing but outlast them; the Captain's Shield Wall.
+- **Visual:** small, a short bow taller than itself, a reed quiver. Stops still to shoot, which makes groups of them easy to pick out.
+
+### 4.4 Orc Shieldman (`orc`)
+
+*Slang: "shields". Horde name: Skildjans, "shield-men".*
+
+- **Job:** walk at the fort in a column, soak damage and hold the front.
+- **Behaviour:** follows the keep path. Attacks units within 2 tiles, otherwise the structure in its way. Usually the **leader** of its group (§6.3).
+- **Counters:** sustained damage; explosive damage, which ignores its armour (traps, Bomb); a Vanguard and soldiers in the gap. Armour 3 cuts a tower's 12 to 9, so a column is slow to kill with towers alone.
+- **Visual:** large, a round wagon-board shield painted with a spiral, a heavy club. Walks in step with other Shieldmen. A low grunt on every third step.
+
+### 4.5 Goblin Sapper (`sapper`)
+
+*Slang: "hummers". Horde name: Stainabairans, "stone-bearers".*
+
+- **Job:** walk to the weakest structure on its path and blow it open.
+- **Behaviour:** follows the **wall-seeker** path (§6.1) and ignores units. On contact with a structure it lights a **2.5 s fuse** (crouch, jitter, a rising hum). When the fuse ends it explodes: **120 explosive damage** to the structure it touched, 60 to other structures within 1.5 tiles, and **25 damage** to every unit within 1.5 tiles, friend or foe. A Sapper killed before the fuse ends **fizzles** and does nothing.
+- **Spike traps hit Sappers.** A Fortified structure (`05-hero-control.md` §5.3) takes no blast damage; the Sapper still explodes and still hurts units.
+- **Counters:** the hero (intercept in the open, or kill during the fuse); traps on the wall-seeker line, which the path preview shows; towers. At base damage, one Sapper reduces a palisade to 30 HP (climbable); two make rubble. A stone wall survives one at 70%.
+- **Visual:** small, bent under a stone-and-pitch pack, one ember on top. The **hum** starts at 10 tiles and is panned toward the Sapper. The fuse crouch reads at full zoom-out.
+
+### 4.6 Brute (`brute`)
+
+*Slang: "hollowmen". Horde name: Daurbrikans, "gate-breakers".*
+
+- **Job:** walk to a gate and break it.
+- **Behaviour:** follows the **wall-seeker** path. Deals **triple damage to gates** (45 per hit). Ignores soldiers unless they block the way. **Aggroes the hero** if the hero comes within 3 tiles, and chases for up to 6 tiles before returning to its path. Brute hits are only 40% blocked by Shield Wall.
+- **Counters:** gate HP and upgrades; spike traps in front of the gate; kiting with the hero to pull it off the gate; the ballista; explosive damage.
+- **Visual:** very large, a hollow, a stooping walk, a long-hafted axe. Pale eyes under a hood. Heavy footfalls that shake the HP bars of nearby structures.
+
+### 4.7 Listener (`shaman`)
+
+*Slang: "listeners". Horde name: Hausjands, "the hearing ones".*
+
+- **Job:** keep the warband going: heal it, harden it, slow the defenders.
+- **Behaviour:** walks 3 tiles behind its group's leader and stops when the leader stops. **Aura (4 tiles):** allies regain **6 HP per second** and deal **+20% damage**. The aura does not heal the Listener itself or other Listeners, and several Listeners' auras do not stack (the strongest applies). Every 2 s it throws a bolt at a soldier or the hero within 5 tiles: 4 damage and 30% slow for 2 s. If its group dies, it walks on toward the keep alone.
+- **Counters:** a **hero dive** (it is the priority target); towers placed to reach where escorts stop; Ballista bolts down the line. A Listener behind a Shieldman column can out-heal a single tower on that column; killing it first is the lesson of night 7.
+- **Visual:** thin, robed, head tilted up and to the north. A faint pale glow at the throat. **The whisper** in the soundtrack rises and falls with the number of living Listeners.
+
+### 4.8 Wolf Rider (`wolfRider`)
+
+*Slang: "the quick". Horde name: Wulfarinnans, "wolf-runners".*
+
+- **Job:** find the gap nobody is watching, and the workers outside it.
+- **Behaviour:** heads for a **different gap** from the one its group uses, then for the keep. On the way it attacks workers first (aggro 3 tiles: workers, then soldiers, then the hero). It attacks a structure only when it has no other path; then it attacks the weakest structure in that gap.
+- **Counters:** walls on every gap, even the quiet ones; a tower or trap on the second gap; the hero moving to plug; keeping outer-node workers guarded or accepting the loss.
+- **Visual:** a goblin low on a grey wolf, a short spear. Fast, loping, always slightly off the main column. A howl when the group spawns.
+
+### 4.9 Crowned (elite modifier)
+
+*Slang: "crowns". Horde name: Fraujans, "lords".*
+
+- **Job:** any type, made dangerous, carrying something worth taking.
+- **Effect:** double HP, +20% damage. A pale circlet and a slightly larger scale. Same behaviour as its type.
+- **Drop:** its normal bounty plus a **chest with 20 G** where it dies. The hero must walk over the chest before dawn, or it is lost.
+- **Frequency:** one per night from night 6 (MVP: night 5). Never a Sapper (a Crowned Sapper would be a 50-HP bomb with no counterplay). The Watch adds more (see `08-boons-events.md`).
+
+---
+
+## 5. Bosses
+
+### 5.1 Boss rules
+
+1. A boss arrives with a horn, a name banner and a **boss bar** at the top of the screen.
+2. Every boss ability has a **ground-decal telegraph**: a ring, a line or a cone that fills over the wind-up time. Animation alone is never the only warning.
+3. Each boss **tests one part of the fort**, not "big HP".
+4. No hero ability kills a boss. It takes the fort and the hero together.
+5. Boss HP and damage are fixed values and do not use per-night scaling.
+6. A boss drops a **chest** that the hero must grab before dawn. After a boss night, the dawn draft is a **Rare+ boon draft** in place of the normal draft (see `08-boons-events.md`), except after the final night.
+
+### 5.2 Haimareiks, the Wagon King (`goblinKing`)
+
+*Imperial name Haimaricus until Understood. Second name, small: the Pale Crown. The name means "home-ruler": king of a home on wheels.*
+
+- **Night:** 5 in 1.0. **Final boss of the MVP on night 7.**
+- **Test:** the **swarm and the second gap**. Can the fort handle pressure from a route it is not watching?
+- **Stats:** HP 1,100, armour 2, speed 1.6. Rides a war-wagon pulled by two goblins (one entity). Attacks units within 1.5 tiles for 15, structures for 25, 1.0/s.
+- **Arrives:** at the end of the spawn window, with a group of Goblin Raiders, on the route the threat card shows.
+- **Call the Wagons.** Every 15 s, 4 Goblin Raiders spawn at the spawn point of **another** active route (the same route if only one is active). Telegraph: 3 s before, a horn sounds and that route's path line flashes.
+- **Wagon Ram.** Every 18 s, a 5-tile line decal fills over 1.5 s, then the wagon rams along it: 120 damage to the first structure hit, 30 damage and a knockback to units on the line. If there is no structure within 5 tiles, he does not ram.
+- **Behaviour:** follows the keep path. Does not chase the hero.
+- **Counters:** a second gap that holds without the hero (tower, trap, soldiers on Hold); area damage for the summons; stepping out of the ram line; killing him fast, because the summons never stop.
+- **Drop:** a chest with **30 G** at the wreck of the wagon.
+- **Visual:** a crowned goblin on a high-sided wagon hung with lamps that are not lit. The wagon is a cheap prop on the Lantern Diorama set.
+
+### 5.3 Gaisawulfs the Unsleeping (`warlord`)
+
+*Imperial name Gaisulfus until Understood. Title: thiudans, war-king. Second name, small: Vessel of the Pale. The name means "spear-wolf". He has not slept since the star rose, and he drives the horde south faster than it can eat.*
+
+- **Night:** 10, the final night of a 1.0 run. Killing him and clearing the night wins the run.
+- **Test:** the **wall and the gate**. Can the gate hold a charge, and can the hero dodge?
+- **Stats:** HP 2,600, armour 4, speed 1.4. Attacks units for 35, structures for 40, 0.8/s, melee 1.5 tiles.
+- **Arrives:** 15 s into the spawn window, with two Brutes, on the threat card's route.
+- **Ground Slam.** When a unit is within 3 tiles, at most every 10 s: a 3-tile ring decal fills over 2 s, then 45 damage and a 2 s stun to all units in the ring (hero included). Walk out of the ring.
+- **War Cry.** Every 20 s: allies within 6 tiles gain +25% damage and +20% speed for 8 s. A red banner shudder on the affected units. Kill or separate his escort.
+- **Gate Charge.** Every 20 s (offset from War Cry by 10 s): a line decal from him to the nearest gate or wall on his path, up to 8 tiles, fills over 2 s. He charges along it at 6 tiles per second: **300 damage** to the first structure hit, 40 damage and a knockback to units on the line. **If the structure survives, he is Staggered for 3 s and takes +50% damage.** A stone wall (400) or a gate (500) survives a fresh charge; a palisade does not.
+- **He Does Not Sleep.** At 50% HP, once: a horn from the north, and a final group (60 budget, mixed templates) spawns from every active route. His Gate Charge cooldown drops to 12 s.
+- **Counters:** a gate with HP to spare, Fortify, the ballista, traps on the charge line, the Last Stand, and a hero who leaves the slam ring.
+- **Drop:** a chest with **100 G** (meaningful in Endless).
+- **Visual:** the tallest figure on the field. A wolf-pelt cloak over scale armour, a spear as long as a wall tile, open pale eyes. He never blinks; the idle animation has no rest pose.
+
+### 5.4 Later bosses
+
+| Boss | Key | When | Test |
+|---|---|---|---|
+| **Runahausja, the First Listener** | `shamanChief` | v1.1, alternative night-5 boss | **Priority target.** Shields allies within 5 tiles (60-point shield every 15 s) and heals them. Must be dived through her escort. Imperial name in Latin form until Understood |
+
+---
+
+## 6. Targeting and AI
+
+### 6.1 Paths
+
+Enemies do not path individually. Shared flow fields cover the map, and each enemy follows the field for its type (implementation in `09-technical-plan.md` §5.2).
+
+- **Keep field:** the cheapest way to the keep. Barrier terrain (cliff, water without a ford, dense forest) is impassable. Player structures are **passable at a cost** equal to the time it would take to break them, so an enemy takes an open gap if there is one, and otherwise the wall that costs the least effort. "Hit the weakest wall near my route" comes out of this, not out of a special rule.
+- **Climb field:** like the keep field, but palisades at 50% HP or less are cheap. Used by Goblin Raiders.
+- **Wall-seeker field:** structures are cheap. Used by Sappers and Brutes, who want a structure. The day-phase path preview shows this line faintly when the next night has Sappers or Brutes.
+- **Gap fields:** one per gap. Wolf Riders follow a field to a gap other than their group's, then the keep field.
+- **Economy field:** to buildings on outer nodes and outposts. Used by forage-party templates (`07-waves.md`).
+
+Fields update when a structure is placed, falls, or crosses a 10% HP step, so a breach changes the flow of the whole night.
+
+### 6.2 Local aggro
+
+Every 0.2 s, each enemy checks its aggro radius for a preferred target. If it finds one, it steers to it; otherwise it follows its field. When its next step enters a structure, it attacks that structure.
+
+| Type | Field | Aggro radius | Prefers | Structures |
+|---|---|---|---|---|
+| Goblin Raider | climb | 2 | soldier, hero, worker | attacks; climbs palisades ≤ 50% |
+| Goblin Bowman | keep | 6 (line of sight) | soldier, worker, hero | only if nothing living in range |
+| Orc Shieldman | keep | 2 | soldier, hero | attacks |
+| Goblin Sapper | wall-seeker | — | none | lights fuse on contact |
+| Brute | wall-seeker | 3 | hero only | attacks; ×3 vs gates |
+| Listener | follows leader | 5 | soldier, hero | never |
+| Wolf Rider | gap, then keep | 3 | worker, soldier, hero | only if no other path |
+| Haimareiks | keep | 1.5 | nearest unit | attacks; Wagon Ram |
+| Gaisawulfs | keep | 1.5 | nearest unit | attacks; Gate Charge |
+
+### 6.3 Groups and leaders
+
+Enemies spawn in **groups** from templates (`07-waves.md`). A group usually has a **leader**: an Orc Shieldman or a Brute. If the leader dies, the group is **confused for 3 s** (no aggro, slowed by 30%), then each member carries on alone. A Listener is never a leader; it follows one.
+
+### 6.4 Outside the walls
+
+Workers at outer-node buildings stay out at the horn (`03-resources-economy.md`). Bowmen, Wolf Riders and forage parties will kill them. A worker killed at night is lost for the run and logged.
+
+---
+
+## 7. Scaling
+
+| Night | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| HP × | 1.00 | 1.08 | 1.16 | 1.24 | 1.32 | 1.40 | 1.48 | 1.56 | 1.64 | 1.72 |
+| Damage × | 1.00 | 1.04 | 1.08 | 1.12 | 1.16 | 1.20 | 1.24 | 1.28 | 1.32 | 1.36 |
+
+- **HP +8% per night, damage +4% per night**, additive, applied as effect-pipeline sources so the inspector shows them. Bosses are excluded.
+- **Speed never scales.** The player learns how fast each type is and can plan around it.
+- **Count** grows with the night budget (`07-waves.md`).
+- Endless and the Watch continue the same lines past night 10.
+
+**Scaled HP at a glance:**
+
+| Type | Night 1 | Night 4 | Night 7 | Night 10 |
+|---|---|---|---|---|
+| Goblin Raider | 30 | 37 | 44 | 52 |
+| Goblin Bowman | 25 | 31 | 37 | 43 |
+| Orc Shieldman | 90 | 112 | 133 | 155 |
+| Goblin Sapper | 25 | 31 | 37 | 43 |
+| Brute | — | — | 326 | 378 |
+| Listener | — | — | 148 | 172 |
+| Wolf Rider | — | — | — | 95 |
+
+---
+
+## 8. Counters and time-to-kill
+
+### 8.1 Counter map
+
+| Type | Hero job | Fort answer | Weak answer |
+|---|---|---|---|
+| Goblin Raider | Volley, Bomb, cleave | Spike traps, stone on their gap | Single-target towers alone |
+| Goblin Bowman | Dive | Walls that block line of sight | Soldiers in the open |
+| Orc Shieldman | Hold the gap | Traps, Bomb, many towers | One tower |
+| Goblin Sapper | Intercept, Fortify | Traps on the wall-seeker line | Soldiers (ignored) |
+| Brute | Kite, ballista | Gate HP, traps at the gate | Palisade gates |
+| Listener | Dive | Tower placed where escorts stop | Waiting it out |
+| Wolf Rider | Plug the second gap | Walls everywhere, a second-gap tower | Leaving a gap open |
+| Crowned | Take the chest | Focus fire | Ignoring it |
+
+### 8.2 Time-to-kill check
+
+Fort damage assumptions are from §3 (owned by `04-buildings.md`); hero numbers from `05-hero-control.md`.
+
+| Target (scaled HP) | One tower (12, armour applies) | One spike trap (60) | Captain (18) |
+|---|---|---|---|
+| Raider, night 1 (30) | 3 shots, 2 s | dead | 2 hits, 0.8 s |
+| Shieldman, night 3 (104, armour 3) | 12 shots, 11 s | 44 left | 7 hits, 5 s |
+| Sapper, night 4 (31) | 3 shots, 2 s | dead | 2 hits, 0.8 s |
+| Brute, night 6 (308, armour 3) | 35 shots, 34 s | 248 left | 21 hits, 16 s |
+| Listener, night 7 (148, no self-heal) | 13 shots, 12 s | 88 left | 9 hits, 6.4 s |
+| Wolf Rider, night 8 (86) | 8 shots, 7 s | 26 left | 5 hits, 3.2 s |
+
+A Wolf Rider crosses a 6-tile tower radius in about 3 s, so one tower does not stop it: it needs a wall. A Brute at a 500-HP gate does 45 × 1.20 = 54 per hit at night 6, so a lone Brute breaks a gate in about 15 s. Two towers plus a trap kill it in about 14 s. The gate is the clock, and an unupgraded gate only just wins.
+
+### 8.3 Night-level check
+
+| Night | Budget (standard card) | Enemy HP spawned (approx.) | Typical fort DPS by then | Seconds of focused fire | Spawn window |
+|---|---|---|---|---|---|
+| 1 | 30 | 210 | 15 (keep + hero) | 14 | 20 s |
+| 4 | 100 | 900 | 45 | 20 | 35 s |
+| 7 | 200 | 2,100 | 85 | 25 | 50 s |
+| 9 | 300 | 3,700 (4,800 on a ×1.3 card) | 110 | 34 (44) | 60 s |
+
+Average HP per budget point is about 7.5 before scaling. A good fort on night 9 has about 4 towers, 4 archers, 4 militia, the keep and the hero: about 110–130 DPS before boons. The seconds of focused fire the fort needs climb toward the length of the spawn window, which is the intended strain on nights 7–9; walls absorb what the fort cannot kill in time. These numbers are checks, not targets; the headless balance runner sets the final values (`09-technical-plan.md` §12.1).
+
+---
+
+## 9. The Codex of the Road (knowledge tiers)
+
+The bestiary is the Codex of the Road in the Archive at Tomistan. Each type, the Crowned, each boss and each condition has a knowledge tier, raised only by dispatch lessons after victories (`10-narrative-and-theme.md` §8).
+
+| Tier | Codex | In play |
+|---|---|---|
+| **Rumour** (default) | Imperial name, silhouette, one rumour line that may be wrong, qualitative stats ("tough", "fast") | Icon and count on threat cards |
+| **Observed** | Exact stats and timings from this doc | Numbers in tooltips, counter tags on threat cards |
+| **Understood** | Horde self-name, behaviour notes, one line from the horde side | One counter item enters the draft pool; this type's silhouette shows in "?" groups; bosses show their true name and a countdown pip on wind-up decals |
+
+**No tier changes a number in the sim.** A player with an empty archive sees full threat previews and fights the same enemies.
+
+---
+
+## 10. Readability
+
+Art rules are in `11-art-direction.md`. The enemy-side rules:
+
+- **Silhouette first.** Goblins are small and hunched, orcs tall and square, the Listener thin and tilted up, the Brute stooped and huge, the Wolf Rider low and long. Each reads as a flat shape from the tactical view.
+- **Pale is reserved.** Pale white appears only on the star, enemy eyes, the Listener's throat glow, the Crowned circlet and epic content. Enemy bodies use the horde's earth, rust and wagon-wood palette.
+- **Sound carries jobs.** The Sapper hum, the Wolf Rider howl, the Brute's footfalls, the Bowman's string and the whisper that tracks Listeners all tell the player something without a glance.
+- **Damaged things show it.** HP bars appear only when damaged. Bosses use the top bar.
+- **At 150 units** (Endless) swarms still read: instanced bodies, distinct gaits, desynchronised idles.
+
+---
+
+## 11. After 1.0
+
+| Type | Key | Role | Notes |
+|---|---|---|---|
+| **Wode** | `berserker` | Hunts soldiers and the hero; +50% damage below half HP | Siege nights, the Watch |
+| **Ram** | `ram` | Gate-only siege engine: high HP, armour 6, slow; ignores units | A clean gate check; Siege modifier |
+| Armoured orcs, trolls | — | Later Watch additions | Not designed yet |
+
+There is no orc sapper and no orc shaman: the Goblin Sapper and the Listener do those jobs.
+
+---
+
+## 12. Open questions
+
+1. **Listener heal.** Is 6 HP/s per ally right? It must out-heal one tower on a group, but not two.
+2. **Crowned Sappers.** They are excluded now. Would a Crowned Sapper with a longer fuse (4 s) be a fair hero test?
+3. **Haimareiks's summons.** Four Raiders every 15 s, from the other route, might be too strong on the MVP's night 7 with no AoE blueprint drafted. Watch S2 sweeps.
