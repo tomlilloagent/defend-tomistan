@@ -1,0 +1,8 @@
+node_modules/
+dist/
+docs/
+art/
+reports/
+package-lock.json
+*.md
+tools/shot.js
