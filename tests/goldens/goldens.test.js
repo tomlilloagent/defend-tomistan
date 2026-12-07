@@ -25,6 +25,8 @@ describe('golden replays', () => {
   for (const name of Object.keys(SOURCES)) {
     it(name, () => {
       const file = `${dir}${name}.replay.json`;
+      if (!existsSync(file) && process.env.CI)
+        throw new Error(`missing golden ${name}; run npm run goldens:update`);
       if (UPDATE || !existsSync(file)) {
         const replay = SOURCES[name]();
         const world = runReplay(replay);

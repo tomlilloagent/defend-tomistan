@@ -10,8 +10,9 @@ import { recordBotRun, runReplay } from '../helpers.js';
 
 const gc = /** @type {any} */ (globalThis).gc;
 
-async function measure(world, ticks) {
-  for (let t = 0; t < 120; t++) {
+async function measure(world, ticks, warmup = 120) {
+  // warm-up long enough for the JIT to finish compiling every path (respawns, re-targets)
+  for (let t = 0; t < warmup; t++) {
     step(world);
     world.events.clear();
   }
@@ -34,7 +35,7 @@ async function measure(world, ticks) {
 describe.skipIf(!gc)('zero per-tick allocation', () => {
   it('perf scene: 500 units on the flow field', async () => {
     const w = createWorld({ seed: 'alloc', mode: MODE.PERF, perfN: 500 });
-    const r = await measure(w, 1500);
+    const r = await measure(w, 1500, 3000);
     expect(r.gcs).toBe(0);
     expect(r.grew).toBeLessThan(64 * 1024);
   });

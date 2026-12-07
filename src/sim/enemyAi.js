@@ -7,7 +7,7 @@
 import { DT, DX, DY, DIR_NONE, EV, TEAM, USTATE, SSTATE, FLAG, ALERT, MODE } from './constants.js';
 import { damageStructure, gapNear } from './structures.js';
 import { hitUnit, killUnit, SRC } from './combat.js';
-import { nextInt, nextFloat } from '../core/rng.js';
+import { nextInt } from '../core/rng.js';
 
 /**
  * Is (x, y) inside a tile that unit i may not stand in?
@@ -140,8 +140,9 @@ function perfRespawn(world, i) {
   const sp = world.mapInfo.spawns[0];
   const t = sp[nextInt(world.rng.combat, sp.length)];
   const W = world.grid.W;
-  u.x[i] = u.px[i] = (t % W) + 0.2 + 0.6 * nextFloat(world.rng.combat);
-  u.y[i] = u.py[i] = ((t / W) | 0) + 0.2 + 0.6 * nextFloat(world.rng.combat);
+  // integer draws (Smi results) so a respawn never boxes a double across a call
+  u.x[i] = u.px[i] = (t % W) + 0.2 + 0.0006 * nextInt(world.rng.combat, 1000);
+  u.y[i] = u.py[i] = ((t / W) | 0) + 0.2 + 0.0006 * nextInt(world.rng.combat, 1000);
 }
 
 /**
@@ -302,9 +303,14 @@ export function updateEnemies(world) {
       } else {
         const t = Math.floor(y) * W + Math.floor(x);
         if (u.passTile[i] >= 0 && t !== u.passTile[i]) u.passTile[i] = -1;
-        if (perf && grid.goal[t]) {
-          perfRespawn(world, i);
-          continue;
+        if (perf) {
+          // the keep is solid: a perf body that reaches it respawns at an edge
+          const kx = x - kc.x,
+            ky = y - kc.y;
+          if (kx * kx + ky * ky < 2.9) {
+            perfRespawn(world, i);
+            continue;
+          }
         }
         const f = fields[a.field];
         const d = f.dir[t];
