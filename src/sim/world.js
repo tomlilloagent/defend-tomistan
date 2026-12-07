@@ -95,8 +95,10 @@ export function createWorld(opts = {}) {
     /** @type {number[]} structure ids with an attack */
     shooters: [],
     keepId: 0,
-    res: { wood: rules.run.start.wood, stone: rules.run.start.stone, gold: rules.run.start.gold },
-    pendingGold: 0,
+    /** Supplies: the one build currency */
+    supplies: rules.run.startSupplies,
+    /** kill bounties this night, paid at dawn */
+    loot: 0,
     hero: createHeroState(map.heroStart.x, map.heroStart.y),
     director: {
       t: new Int32Array(0),
@@ -120,7 +122,7 @@ export function createWorld(opts = {}) {
   };
 
   for (let i = 0; i < grid.N; i++) updateTileCost(world, i);
-  const keepS = addStructure(world, KIND.KEEP, map.keep.x, map.keep.y, { wood: 0, stone: 0, gold: 0 });
+  const keepS = addStructure(world, KIND.KEEP, map.keep.x, map.keep.y, 0);
   world.keepId = keepS.id;
   if (mode === MODE.RUN) spawnHero(world);
   computeAllFields(world);

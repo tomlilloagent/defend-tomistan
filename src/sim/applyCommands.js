@@ -15,28 +15,16 @@ import { castAbility } from './hero.js';
 
 const MAX_LINE = 64;
 
-/** @param {any} res @param {{wood:number,stone:number,gold:number}} c */
-function canAfford(res, c) {
-  return res.wood >= c.wood && res.stone >= c.stone && res.gold >= c.gold;
-}
-
-/** @param {any} res @param {{wood:number,stone:number,gold:number}} c @param {number} sign */
-function pay(res, c, sign) {
-  res.wood -= sign * c.wood;
-  res.stone -= sign * c.stone;
-  res.gold -= sign * c.gold;
-}
-
 /**
  * The cost to place `kind` on tile (x, y) given what is there now, or a REJECT code.
  * Shared by the command and by the HUD's drag preview.
  * @param {any} world @param {number} kind @param {number} x @param {number} y
- * @returns {{reject:number, cost:{wood:number,stone:number,gold:number}, action:string}}
+ * @returns {{reject:number, cost:number, action:string}} cost in Supplies
  */
 export function placementCost(world, kind, x, y) {
   const grid = world.grid;
   const k = world.content.kinds[kind];
-  const none = { wood: 0, stone: 0, gold: 0 };
+  const none = 0;
   if (!k || kind === KIND.KEEP) return { reject: REJECT.UNKNOWN, cost: none, action: '' };
   if (x < 0 || y < 0 || x >= grid.W || y >= grid.H)
     return { reject: REJECT.NOT_BUILDABLE, cost: none, action: '' };
@@ -52,11 +40,7 @@ export function placementCost(world, kind, x, y) {
         const fr = world.rules.costs.rebuildFrac;
         return {
           reject: 0,
-          cost: {
-            wood: Math.ceil(k.cost.wood * fr),
-            stone: Math.ceil(k.cost.stone * fr),
-            gold: Math.ceil(k.cost.gold * fr),
-          },
+          cost: Math.ceil(k.cost * fr),
           action: 'rebuild',
         };
       }
@@ -77,24 +61,22 @@ function place(world, kind, x, y) {
   if (world.phase !== PHASE.DAY) return REJECT.NOT_DAY;
   const pc = placementCost(world, kind, x, y);
   if (pc.reject) return pc.reject;
-  if (!canAfford(world.res, pc.cost)) return REJECT.CANT_AFFORD;
-  pay(world.res, pc.cost, 1);
+  if (world.supplies < pc.cost) return REJECT.CANT_AFFORD;
+  world.supplies -= pc.cost;
   const i = y * world.grid.W + x;
   if (pc.action === 'place') addStructure(world, kind, x, y, pc.cost);
   else {
     const s = world.structures[world.grid.building[i]];
     if (pc.action === 'rebuild') {
       restoreStructure(world, s);
-      s.paid = { wood: pc.cost.wood, stone: pc.cost.stone, gold: pc.cost.gold };
+      s.paid = pc.cost;
       s.dayPlaced = world.night;
     } else if (pc.action === 'replace') {
       removeStructure(world, s);
       addStructure(world, kind, x, y, pc.cost);
     } else if (pc.action === 'upgrade') {
       changeKind(world, s, kind);
-      s.paid.wood += pc.cost.wood;
-      s.paid.stone += pc.cost.stone;
-      s.paid.gold += pc.cost.gold;
+      s.paid += pc.cost;
     }
   }
   return 0;
@@ -114,9 +96,7 @@ function demolish(world, x, y) {
   if (s.kind === KIND.KEEP) return REJECT.NOTHING_TO_DEMOLISH;
   if (s.state !== SSTATE.RUBBLE) {
     const frac = s.dayPlaced === world.night ? 1 : world.rules.costs.demolishRefundFrac;
-    world.res.wood += Math.floor(s.paid.wood * frac);
-    world.res.stone += Math.floor(s.paid.stone * frac);
-    world.res.gold += Math.floor(s.paid.gold * frac);
+    world.supplies += Math.floor(s.paid * frac);
   }
   removeStructure(world, s);
   return 0;

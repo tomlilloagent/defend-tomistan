@@ -99,7 +99,7 @@ export const REJECT_TEXT = [
   'Outside the build radius',
   'Not buildable',
   'Tile occupied',
-  'Not enough resources',
+  'Not enough supplies',
   'Only at night',
   'Unknown command',
   'Nothing to remove',

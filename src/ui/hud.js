@@ -76,9 +76,9 @@ export function createHud(root, app) {
   // ---- top bar
   const top = el('div', 'top', hud);
   const resBox = el('div', 'res', top);
-  const wood = el('span', 'r wood', resBox);
-  const stone = el('span', 'r stone', resBox);
-  const gold = el('span', 'r gold', resBox);
+  el('span', 'label', resBox, 'Supplies');
+  const supEl = el('span', 'sup', resBox);
+  const supSub = el('span', 'supsub', resBox);
   const phaseEl = el('div', 'phase', top);
   const keepBox = el('div', 'keep', top);
   el('span', 'label', keepBox, 'Keep');
@@ -93,10 +93,22 @@ export function createHud(root, app) {
   const alertsEl = el('div', 'alerts', hud);
   const arrowsEl = el('div', 'arrows', hud);
 
+  // ---- day: cost tag beside the ghost (what this placement costs and what is left)
+  const tag = el('div', 'costtag', hud);
+  const tagMain = el('div', 'main', tag);
+  const tagSub = el('div', 'sub', tag);
+
   // ---- day: build bar
   const build = el('div', 'build', hud);
   /** @type {HTMLButtonElement[]} */
   const toolBtns = [];
+  /** cheapest use of each tool (an upgrade can be cheaper than a new one), and the full price */
+  /** @type {number[]} */
+  const toolCost = [];
+  /** @type {number[]} */
+  const toolFull = [];
+  /** @type {string[]} */
+  const toolName = [];
   const toolRow = el('div', 'tools', build);
   const costLine = el('div', 'costline', build);
   const horn = /** @type {HTMLButtonElement} */ (el('button', 'horn', build, 'Sound the Horn (H)'));
@@ -153,19 +165,27 @@ export function createHud(root, app) {
   function buildTools(w) {
     toolRow.innerHTML = '';
     toolBtns.length = 0;
+    toolCost.length = 0;
+    toolFull.length = 0;
+    toolName.length = 0;
     const menu = w.content.buildMenu;
     menu.forEach((/** @type {number} */ kind, /** @type {number} */ i) => {
       const k = w.content.kinds[kind];
-      const c = k.cost;
       const b = /** @type {HTMLButtonElement} */ (el('button', 'tool', toolRow));
-      b.innerHTML = `<kbd>${i + 1}</kbd> ${k.name}<small>${c.wood}W${c.stone ? ' ' + c.stone + 'S' : ''}${
-        k.upgradeFrom >= 0 ? ` · or upgrade ${k.upgradeCost.stone}S` : ''
-      }</small>`;
+      const up =
+        k.upgradeFrom >= 0
+          ? `<small>upgrade a ${w.content.kinds[k.upgradeFrom].name.toLowerCase()}: ${k.upgradeCost}</small>`
+          : '<small>&nbsp;</small>';
+      b.innerHTML = `<span class="tname"><kbd>${i + 1}</kbd> ${k.name}</span><span class="price">${k.cost}</span>${up}<small class="fit"></small>`;
       b.onclick = () => app.selectTool(i);
       toolBtns.push(b);
+      toolCost.push(k.upgradeFrom >= 0 ? Math.min(k.cost, k.upgradeCost) : k.cost);
+      toolFull.push(k.cost);
+      toolName.push(k.name);
     });
     const d = /** @type {HTMLButtonElement} */ (el('button', 'tool', toolRow));
-    d.innerHTML = '<kbd>X</kbd> Demolish<small>undo: full refund</small>';
+    d.innerHTML =
+      '<span class="tname"><kbd>X</kbd> Demolish</span><span class="price refund">½</span><small>all back if built today</small><small>rubble: free</small>';
     d.onclick = () => app.selectTool(99);
     toolBtns.push(d);
   }
@@ -193,7 +213,8 @@ export function createHud(root, app) {
       panel.className = 'panel dawn';
       panel.innerHTML = `<h2>Dawn after night ${s.night}</h2>${summaryHtml(s)}
         <p>Free dawn repair: <b>${s.repaired}</b> damaged structure${s.repaired === 1 ? '' : 's'} restored. Rubble stays (rebuild at 50%).</p>
-        <p>Keep +${Math.round(s.keepHealed)} → <b>${Math.round(s.keepHpAfter)}</b> / ${w.structures[w.keepId].maxHp}. Supplies: +${s.income.wood} wood, +${s.income.stone} stone, +${s.income.gold} gold.</p>
+        <p>Keep +${Math.round(s.keepHealed)} → <b>${Math.round(s.keepHpAfter)}</b> / ${w.structures[w.keepId].maxHp}. </p>
+        <p class="income">Supplies <b>+${s.income.total}</b> = ${s.income.stipend} dawn delivery + ${s.income.loot} loot from kills → <b>${w.supplies}</b> to build with on day ${w.night + 1}.</p>
         <div class="btns"><button class="go">Continue to day ${w.night + 1}</button></div>`;
       /** @type {HTMLButtonElement} */ (panel.querySelector('button')).onclick = () =>
         app.command({ t: 'continue' });
@@ -317,14 +338,54 @@ export function createHud(root, app) {
           );
         }
       }
+      // cost tag follows the ghost every frame
+      const t = view.tool;
+      const tagShow = w.phase === PHASE.DAY && t.sel !== -1 && t.tagOn && (t.ghostCount > 0 || t.sel === 99);
+      show(tag, tagShow);
+      if (tagShow) {
+        style(tag, 'transform', `translate(${t.tagX.toFixed(0)}px, ${t.tagY.toFixed(0)}px)`);
+        let main,
+          sub = '',
+          cls = 'costtag';
+        if (t.sel === 99) {
+          if (t.count === 0) main = 'Nothing to remove';
+          else {
+            main = `Remove ${t.count}`;
+            sub = t.refund > 0 ? `+${t.refund} supplies back` : 'rubble: free to clear';
+            cls += ' refund';
+          }
+        } else {
+          const name = toolName[t.sel];
+          const verb =
+            t.action === 'upgrade' ? 'Upgrade to ' + name : t.action === 'rebuild' ? 'Rebuild ' + name : name;
+          if (t.count === 0) {
+            main = name;
+            sub = t.reason || 'Cannot build here';
+            cls += ' bad';
+          } else {
+            main = `${verb} ×${t.count}  ·  ${t.cost}`;
+            if (t.cost <= w.supplies) sub = `${w.supplies - t.cost} supplies left`;
+            else {
+              sub = `need ${t.cost}, have ${w.supplies}${t.affordable > 0 ? ` · ${t.affordable} will be built` : ''}`;
+              cls += ' bad';
+            }
+            if (t.reason && t.count > 0) sub += ` · some tiles: ${t.reason.toLowerCase()}`;
+          }
+        }
+        text(tagMain, main);
+        text(tagSub, sub);
+        if (tag.className !== cls) tag.className = cls;
+      }
       if (now - lastUpdate < 100) return;
       lastUpdate = now;
       const perf = w.phase === PHASE.PERF;
       const day = w.phase === PHASE.DAY;
       const night = w.phase === PHASE.NIGHT;
-      text(wood, `Wood ${w.res.wood}`);
-      text(stone, `Stone ${w.res.stone}`);
-      text(gold, `Gold ${w.res.gold + w.pendingGold}`);
+      text(supEl, String(w.supplies));
+      text(
+        supSub,
+        night ? `+${w.loot} loot tonight` : day ? `+${w.rules.run.dawnSupplies} + loot at next dawn` : '',
+      );
       show(resBox, !perf);
       const phaseName = perf
         ? `Perf scene · ${w.units.pool.count} units · click to place/remove blocks`
@@ -350,20 +411,24 @@ export function createHud(root, app) {
       if (day) {
         const t = view.tool;
         for (let i = 0; i < toolBtns.length; i++) {
-          const sel = i < toolBtns.length - 1 ? t.sel === i : t.sel === 99;
-          const c = sel ? 'tool sel' : 'tool';
+          const demo = i === toolBtns.length - 1;
+          const sel = demo ? t.sel === 99 : t.sel === i;
+          const cant = !demo && w.supplies < toolCost[i];
+          const c = 'tool' + (sel ? ' sel' : '') + (cant ? ' cant' : '');
           if (toolBtns[i].className !== c) toolBtns[i].className = c;
+          if (!demo) {
+            const fit = /** @type {HTMLElement} */ (toolBtns[i].querySelector('.fit'));
+            text(fit, cant ? 'not enough' : `${Math.floor(w.supplies / toolFull[i])} affordable`);
+          }
         }
         let line;
-        if (t.sel === 99)
-          line = 'Demolish: click or drag over structures (placed today: full refund; older: 50%)';
-        else if (t.sel >= 0 && t.ghostCount > 0) {
-          const c = t.cost;
-          const verb = t.action === 'upgrade' ? 'Upgrade' : t.action === 'rebuild' ? 'Rebuild' : 'Place';
-          line = `${verb} ${t.ghostCount} × ${view.toolNames[t.sel]} — ${c.wood} wood, ${c.stone} stone${t.ok ? '' : '  (not possible here / not enough)'}`;
-        } else if (t.sel >= 0)
-          line = 'Click or drag inside the build radius. Path lines show where they will go.';
-        else line = 'Pick a structure (1–4). Orange lines: enemy paths; red ring: predicted breach.';
+        if (t.sel === 99) line = 'Click or drag over structures to remove them. Rubble is cleared for free.';
+        else if (t.sel >= 0)
+          line =
+            'Click to place, drag to lay a line. Release to build. The orange path lines preview where enemies will go.';
+        else
+          line =
+            'Pick something to build (1–4). Orange lines: enemy paths. Red ring: where they will break in.';
         text(costLine, line);
       }
       show(heroBar, night);

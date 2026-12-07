@@ -26,7 +26,7 @@ describe('structures and day building', () => {
     const w = createWorld({ seed: 1 });
     cmd(w, { t: 'place', b: 'tower', x: 30, y: 23 });
     expect(structAt(w, 30, 23).kind).toBe(KIND.TOWER);
-    expect(w.res).toMatchObject({ wood: 125, stone: 40 });
+    expect(w.supplies).toBe(220 - 55);
     cmd(w, { t: 'soundHorn' });
     expect(w.phase).toBe(PHASE.NIGHT);
     w.events.clear();
@@ -76,26 +76,26 @@ describe('structures and day building', () => {
     const w = createWorld({ seed: 1 });
     cmd(w, { t: 'place', b: 'tower', x: 30, y: 23 });
     cmd(w, { t: 'demolish', x: 30, y: 23 });
-    expect(w.res).toMatchObject({ wood: 160, stone: 60 });
+    expect(w.supplies).toBe(220);
     cmd(w, { t: 'place', b: 'tower', x: 30, y: 23 });
     w.night = 2; // a later day
     cmd(w, { t: 'demolish', x: 30, y: 23 });
-    expect(w.res).toMatchObject({ wood: 125 + 17, stone: 40 + 10 });
+    expect(w.supplies).toBe(165 + 27); // floor(55 × 0.5)
   });
 
-  it('palisade → stone wall upgrade costs 10 stone; rubble rebuilds at 50% (rounded up)', () => {
+  it('palisade → stone wall upgrade costs 10 supplies; rubble rebuilds at 50% (rounded up)', () => {
     const w = createWorld({ seed: 1 });
     cmd(w, { t: 'place', b: 'palisade', x: 33, y: 23 });
     cmd(w, { t: 'place', b: 'stone', x: 33, y: 23 });
     const s = structAt(w, 33, 23);
     expect(s.kind).toBe(KIND.STONE);
     expect(s.maxHp).toBe(400);
-    expect(w.res).toMatchObject({ wood: 154, stone: 50 });
+    expect(w.supplies).toBe(220 - 6 - 10);
     damageStructure(w, s.id, 1000);
     expect(s.state).toBe(SSTATE.RUBBLE);
     cmd(w, { t: 'place', b: 'stone', x: 33, y: 23 });
     expect(s.state).toBe(SSTATE.INTACT);
-    expect(w.res).toMatchObject({ wood: 151, stone: 45 });
+    expect(w.supplies).toBe(204 - 8); // ceil(16 × 0.5)
   });
 });
 
@@ -214,6 +214,24 @@ describe('combat', () => {
 });
 
 describe('run persistence', () => {
+  it("dawn pays the supply delivery plus the night's kill bounties (a sapper's own blast pays none)", () => {
+    const w = createWorld({ seed: 1 });
+    cmd(w, { t: 'soundHorn' });
+    w.director.next = w.director.n;
+    const g = spawnEnemy(w, ARCH.GOBLIN, 0);
+    const sp = spawnEnemy(w, ARCH.SAPPER, 0);
+    const sp2 = spawnEnemy(w, ARCH.SAPPER, 0);
+    hitUnit(w, g, 999, true, SRC.TOWER, 0, 0); // +1
+    hitUnit(w, sp, 999, true, SRC.HERO, 0, 0); // +2
+    hitUnit(w, sp2, 999, true, SRC.BLAST, 0, 0); // +0
+    expect(w.loot).toBe(3);
+    step(w);
+    expect(w.phase).toBe(PHASE.DAWN);
+    expect(w.supplies).toBe(220 + 80 + 3);
+    expect(w.loot).toBe(0);
+    expect(w.log[0].income).toEqual({ stipend: 80, loot: 3, total: 83 });
+  });
+
   it('keep HP carries across nights, heals 50 at dawn (capped), damaged walls repair free, rubble stays', () => {
     const w = createWorld({ seed: 1 });
     cmd(w, { t: 'place', b: 'palisade', x: 33, y: 23 });

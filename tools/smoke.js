@@ -59,7 +59,7 @@ const state = () =>
       phase: w && w.phase,
       night: w && w.night,
       tick: w && w.tick,
-      res: w && { ...w.res },
+      res: w && w.supplies,
       structures: w ? w.structures.filter((s) => !s.removed).length : 0,
       keepHp: w && w.structures[w.keepId].hp,
       alive: w && w.enemiesAlive,
@@ -129,6 +129,12 @@ try {
   const hv = await tile(28, 27);
   await page.mouse.move(hv.x, hv.y);
   await sleep(400);
+  report.costTag = await page.evaluate(() => {
+    const t = document.querySelector('.costtag');
+    return t && getComputedStyle(t).display !== 'none' ? t.textContent : null;
+  });
+  if (!report.costTag || !/·\s*6/.test(report.costTag))
+    throw new Error(`cost tag missing: ${report.costTag}`);
   s = await sample('day', 2500);
   report.afterBuild = { res: s.res, structures: s.structures };
   if (s.structures < 1 + 9 + 2) throw new Error(`expected walls and towers, got ${s.structures} structures`);

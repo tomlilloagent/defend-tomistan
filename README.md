@@ -65,7 +65,7 @@ URL options:
 
 | Input | Action |
 |---|---|
-| 1 / 2 / 3 / 4 | Pick palisade / stone wall / gate / tower (stone on a palisade upgrades it) |
+| 1 / 2 / 3 / 4 | Pick palisade / stone wall / gate / tower (stone on a palisade upgrades it). Prices are in Supplies, shown on the buttons and next to the cursor |
 | Left drag | Lay a line; the cost shows before release |
 | Right click, or X then click/drag | Undo (placed today: full refund) or demolish (older: 50%); clears rubble |
 | WASD or arrows, mouse wheel | Pan, zoom |

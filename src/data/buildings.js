@@ -1,5 +1,7 @@
 // @ts-check
 // Structures for S1 (docs/04 §5). Keys are stable design keys.
+// Costs are in Supplies, S1's single currency (DEVLOG 2026-12-08): the docs' wood + stone summed,
+// so relative prices are unchanged; gold had no use in S1 and is dropped.
 import { deepFreeze } from '../core/schema.js';
 
 export const BUILDINGS = deepFreeze({
@@ -13,7 +15,7 @@ export const BUILDINGS = deepFreeze({
   },
   palisade: {
     name: 'Palisade',
-    cost: { wood: 6, stone: 0, gold: 0 },
+    cost: 6, // docs/03: 6 wood
     hp: 150,
     footprint: 1,
     buildable: true,
@@ -22,17 +24,17 @@ export const BUILDINGS = deepFreeze({
   },
   stone: {
     name: 'Stone wall',
-    cost: { wood: 6, stone: 10, gold: 0 },
+    cost: 16, // 6 wood + 10 stone
     hp: 400,
     footprint: 1,
     buildable: true,
     upgradeFrom: 'palisade',
-    upgradeCost: { wood: 0, stone: 10, gold: 0 },
+    upgradeCost: 10, // 10 stone
     blocksFriends: true,
   },
   gate: {
     name: 'Gate',
-    cost: { wood: 15, stone: 20, gold: 0 },
+    cost: 35, // 15 wood + 20 stone
     hp: 500,
     footprint: 1,
     buildable: true,
@@ -40,7 +42,7 @@ export const BUILDINGS = deepFreeze({
   },
   tower: {
     name: 'Tower',
-    cost: { wood: 35, stone: 20, gold: 0 },
+    cost: 55, // 35 wood + 20 stone
     hp: 250,
     footprint: 1,
     buildable: true,

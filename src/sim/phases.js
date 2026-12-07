@@ -186,13 +186,11 @@ function pushNightLog(world, outcome) {
  */
 export function resolveDawn(world) {
   pushNightLog(world, 'held');
-  const inc = world.rules.run.dawnIncome;
+  const stipend = world.rules.run.dawnSupplies;
   const summary = world.log[world.log.length - 1];
-  summary.income = { wood: inc.wood, stone: inc.stone, gold: inc.gold + world.pendingGold };
-  world.res.wood += inc.wood;
-  world.res.stone += inc.stone;
-  world.res.gold += inc.gold + world.pendingGold;
-  world.pendingGold = 0;
+  summary.income = { stipend, loot: world.loot, total: stipend + world.loot };
+  world.supplies += stipend + world.loot;
+  world.loot = 0;
   let repaired = 0;
   for (let n = 0; n < world.structures.length; n++) {
     const s = world.structures[n];
