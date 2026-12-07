@@ -1,0 +1,227 @@
+// @ts-check
+// Phases (docs/09 §6.1): DAY ─soundHorn→ NIGHT ─cleared→ DAWN ─continue→ DAY(n+1);
+// final night cleared → VICTORY; keep HP 0 → DEFEAT. The night director pops a fixed spawn plan
+// by tick. Allocation happens only at phase transitions, never per tick.
+import { DT, EV, PHASE, TEAM, USTATE, SSTATE, KIND, TICK_HZ } from './constants.js';
+import { nextFloat, nextInt } from '../core/rng.js';
+import { restoreStructure, markFieldsDirty } from './structures.js';
+import { resetHero } from './hero.js';
+
+/** @returns {any} */
+export function createNightStats() {
+  return {
+    night: 0,
+    spawned: 0,
+    planned: 0,
+    kills: 0,
+    killsTower: 0,
+    killsKeep: 0,
+    killsHero: 0,
+    killsBlast: 0,
+    structuresLost: 0,
+    keepDamage: 0,
+    heroFalls: 0,
+    repaired: 0,
+    peakEnemies: 0,
+    ticks: 0,
+  };
+}
+
+/** @param {any} ns */
+function resetNightStats(ns) {
+  for (const k of Object.keys(ns)) ns[k] = 0;
+}
+
+/**
+ * Build the night's spawn plan: each wave is split into groups spread over the spawn window,
+ * alternating between the night's routes, with tick jitter from the `waves` stream.
+ * @param {any} world
+ */
+export function buildPlan(world) {
+  const def = world.content.nights[world.night - 1];
+  const routeKeys = world.mapInfo.routeKeys;
+  /** @type {{t:number, r:number, a:number, seq:number}[]} */
+  const entries = [];
+  const windowTicks = Math.round(def.spawnWindow * TICK_HZ);
+  let seq = 0;
+  for (let w = 0; w < def.waves.length; w++) {
+    const wave = def.waves[w];
+    const arch = world.content.enemyArchByKey[wave.enemy];
+    const groups = Math.ceil(wave.count / wave.groupSize);
+    let left = wave.count;
+    for (let g = 0; g < groups; g++) {
+      const route = routeKeys.indexOf(def.routes[(g + w) % def.routes.length]);
+      const base = Math.floor((windowTicks * (g + 0.5)) / groups);
+      const jitter = nextInt(world.rng.waves, 13) - 6;
+      const size = left < wave.groupSize ? left : wave.groupSize;
+      left -= size;
+      for (let m = 0; m < size; m++) {
+        let t = base + jitter + m * 4;
+        if (t < 0) t = 0;
+        entries.push({ t, r: route, a: arch, seq: seq++ });
+      }
+    }
+  }
+  entries.sort((p, q) => p.t - q.t || p.seq - q.seq);
+  const n = entries.length;
+  const d = world.director;
+  d.t = new Int32Array(n);
+  d.route = new Uint8Array(n);
+  d.arch = new Uint8Array(n);
+  for (let k = 0; k < n; k++) {
+    d.t[k] = entries[k].t;
+    d.route[k] = entries[k].r;
+    d.arch[k] = entries[k].a;
+  }
+  d.n = n;
+  d.next = 0;
+  d.nightTick = 0;
+  world.nightStats.planned = n;
+}
+
+/**
+ * Spawn one enemy of `arch` at a spawn tile of route r.
+ * @param {any} world @param {number} arch @param {number} r
+ * @returns {number} unit index or -1 (table full)
+ */
+export function spawnEnemy(world, arch, r) {
+  const u = world.units;
+  const i = u.spawn();
+  if (i < 0) return -1;
+  const a = world.content.arch[arch];
+  const tiles = world.mapInfo.spawns[r];
+  const t = tiles[nextInt(world.rng.waves, tiles.length)];
+  const W = world.grid.W;
+  u.arch[i] = arch;
+  u.team[i] = TEAM.ENEMY;
+  u.x[i] = u.px[i] = (t % W) + 0.2 + 0.6 * nextFloat(world.rng.waves);
+  u.y[i] = u.py[i] = ((t / W) | 0) + 0.2 + 0.6 * nextFloat(world.rng.waves);
+  u.hp[i] = u.maxHp[i] = a.hp * world.hpScale;
+  u.dmgMul[i] = world.dmgScale;
+  u.route[i] = r;
+  u.state[i] = USTATE.MOVE;
+  world.enemiesAlive++;
+  world.events.push(EV.SPAWN, i, arch, u.x[i], u.y[i], 0);
+  return i;
+}
+
+/** @param {any} world */
+export function updateDirector(world) {
+  const d = world.director;
+  const ns = world.nightStats;
+  while (d.next < d.n && d.t[d.next] <= d.nightTick) {
+    if (spawnEnemy(world, d.arch[d.next], d.route[d.next]) < 0) break; // queued until a slot frees
+    d.next++;
+    ns.spawned++;
+  }
+  if (world.enemiesAlive > ns.peakEnemies) ns.peakEnemies = world.enemiesAlive;
+  d.nightTick++;
+  ns.ticks++;
+}
+
+/** @param {any} world */
+export function soundHorn(world) {
+  const sc = world.rules.scaling;
+  resetNightStats(world.nightStats);
+  world.nightStats.night = world.night;
+  world.hpScale = 1 + sc.hpPerNight * (world.night - 1);
+  world.dmgScale = 1 + sc.dmgPerNight * (world.night - 1);
+  world.gapBreached.fill(0);
+  buildPlan(world);
+  resetHero(world, 1);
+  world.phase = PHASE.NIGHT;
+  markFieldsDirty(world);
+  world.events.push(EV.HORN, world.night, 0, 0, 0, 0);
+  world.events.push(EV.PHASE, PHASE.NIGHT, world.night, 0, 0, 0);
+}
+
+/** @param {any} world */
+export function keep(world) {
+  return world.structures[world.keepId];
+}
+
+/**
+ * Night end checks: defeat when the keep falls, cleared when the plan is spent and no enemy lives.
+ * @param {any} world
+ */
+export function checkNightEnd(world) {
+  if (keep(world).hp <= 0) {
+    world.phase = PHASE.DEFEAT;
+    pushNightLog(world, 'defeat');
+    world.events.push(EV.PHASE, PHASE.DEFEAT, world.night, 0, 0, 0);
+    return;
+  }
+  const d = world.director;
+  if (d.next >= d.n && world.enemiesAlive === 0) {
+    if (world.night >= world.rules.run.nights) {
+      world.phase = PHASE.VICTORY;
+      pushNightLog(world, 'victory');
+      world.events.push(EV.PHASE, PHASE.VICTORY, world.night, 0, 0, 0);
+    } else resolveDawn(world);
+  }
+}
+
+/** @param {any} world @param {string} outcome */
+function pushNightLog(world, outcome) {
+  const ns = world.nightStats;
+  const lost = [];
+  for (let n = 0; n < world.structures.length; n++) {
+    const s = world.structures[n];
+    if (!s.removed && s.state === SSTATE.RUBBLE && s.lostNight === world.night && s.kind !== KIND.KEEP)
+      lost.push({ id: s.id, kind: s.kind, x: s.x, y: s.y });
+  }
+  world.log.push({
+    ...ns,
+    seconds: ns.ticks * DT,
+    keepHp: keep(world).hp,
+    lost,
+    outcome,
+  });
+}
+
+/**
+ * DAWN resolution (docs/01 §7.2), deterministic and in order: income + loot, free repair of
+ * damaged structures (rubble stays), keep heal, night summary.
+ * @param {any} world
+ */
+export function resolveDawn(world) {
+  pushNightLog(world, 'held');
+  const inc = world.rules.run.dawnIncome;
+  const summary = world.log[world.log.length - 1];
+  summary.income = { wood: inc.wood, stone: inc.stone, gold: inc.gold + world.pendingGold };
+  world.res.wood += inc.wood;
+  world.res.stone += inc.stone;
+  world.res.gold += inc.gold + world.pendingGold;
+  world.pendingGold = 0;
+  let repaired = 0;
+  for (let n = 0; n < world.structures.length; n++) {
+    const s = world.structures[n];
+    if (s.removed || s.kind === KIND.KEEP) continue;
+    if (s.state === SSTATE.DAMAGED) {
+      restoreStructure(world, s);
+      repaired++;
+    }
+  }
+  summary.repaired = repaired;
+  const k = keep(world);
+  const before = k.hp;
+  k.hp = Math.min(k.maxHp, k.hp + world.rules.dawn.keepHeal);
+  k.state = k.hp >= k.maxHp ? SSTATE.INTACT : SSTATE.DAMAGED;
+  summary.keepHealed = k.hp - before;
+  summary.keepHpAfter = k.hp;
+  // projectiles in flight vanish at dawn
+  const p = world.proj;
+  for (let i = 0; i < p.highWater; i++) if (p.alive[i]) p.pool.release(i);
+  world.hero.down = false;
+  world.phase = PHASE.DAWN;
+  world.events.push(EV.PHASE, PHASE.DAWN, world.night, 0, 0, 0);
+}
+
+/** DAWN → DAY(n+1). @param {any} world */
+export function startNextDay(world) {
+  world.night++;
+  world.phase = PHASE.DAY;
+  resetHero(world, 1);
+  markFieldsDirty(world);
+  world.events.push(EV.PHASE, PHASE.DAY, world.night, 0, 0, 0);
+}
