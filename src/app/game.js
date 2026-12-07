@@ -1,0 +1,477 @@
+// @ts-check
+// The app: owns the world, the command queue, the clock and the presentation, and wires
+// input → commands → sim → events → render/HUD (docs/09 §3.1–3.2). Debug registers itself via
+// `game.hooks` (never imported from here).
+import * as THREE from 'three';
+import { createWorld } from '../sim/world.js';
+import { step } from '../sim/tick.js';
+import { CommandQueue } from '../sim/commands.js';
+import { placementCost, lineTiles } from '../sim/applyCommands.js';
+import { createPreviewScratch, previewLines } from '../sim/pathLines.js';
+import { PHASE, MODE, KIND_KEYS, EV, ALERT, REJECT_TEXT, ARCH } from '../sim/constants.js';
+import { BUILD_MENU } from '../data/buildings.js';
+import { createRenderer } from '../render/renderer.js';
+import { createCameraRig, RIG } from '../render/camera.js';
+import { buildTerrain, buildDayOverlay } from '../render/terrain.js';
+import { createUnitMeshes } from '../render/units.js';
+import { createStructureMeshes } from '../render/structures.js';
+import { createOverlays } from '../render/overlays.js';
+import { worldToScreen } from '../render/picking.js';
+import { createInput } from '../input/input.js';
+import { createHud } from '../ui/hud.js';
+import { createClock, advance, runLoop } from './loop.js';
+
+export const TOOL_NONE = -1;
+export const TOOL_DEMOLISH = 99;
+const GHOST_CAP = 256;
+
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {HTMLElement} uiRoot
+ */
+export function createGame(canvas, uiRoot) {
+  const gfx = createRenderer(canvas);
+  const litMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  /** @type {any} */
+  let world = null;
+  let queue = new CommandQueue();
+  const clock = createClock();
+  /** @type {THREE.Object3D[]} per-world static meshes */
+  let statics = [];
+  /** @type {THREE.Mesh|null} */
+  let dayOverlay = null;
+  /** @type {ReturnType<typeof createCameraRig>} */
+  let rig = createCameraRig(gfx.camera, 48, 48);
+  /** @type {ReturnType<typeof createUnitMeshes>|null} */
+  let units = null;
+  /** @type {ReturnType<typeof createStructureMeshes>|null} */
+  let structs = null;
+  /** @type {ReturnType<typeof createOverlays>|null} */
+  let overlays = null;
+  /** @type {ReturnType<typeof createPreviewScratch>|null} */
+  let scratch = null;
+
+  // ---- build tool state
+  const tool = {
+    sel: TOOL_NONE,
+    hoverX: -1,
+    hoverY: -1,
+    dragging: false,
+    x0: 0,
+    y0: 0,
+    x1: 0,
+    y1: 0,
+    tiles: new Int32Array(GHOST_CAP * 2),
+    ghost: new Int32Array(GHOST_CAP),
+    ghostCount: 0,
+    placeTiles: new Int32Array(GHOST_CAP),
+    placeCount: 0,
+    ok: true,
+    cost: { wood: 0, stone: 0, gold: 0 },
+    action: '',
+    key: '',
+    previewKey: '',
+    previewValid: false,
+  };
+  const aim = { x: 0, y: 0, valid: false };
+  let lastPerfTile = -1;
+  let time = 0;
+  let fpsAcc = 0,
+    fpsFrames = 0;
+  const stats = { fps: 0, frameMs: 0, simMs: 0, calls: 0, triangles: 0, units: 0, steps: 0 };
+
+  const hud = createHud(uiRoot, {
+    selectTool: (i) => selectTool(i),
+    command: (c) => command(c),
+    start: (mode) => start(mode),
+    pause: () => togglePause(),
+  });
+
+  /** @param {import('../sim/commands.js').Command} c */
+  function command(c) {
+    if (world) queue.push(c);
+  }
+  /** @param {number} i */
+  function selectTool(i) {
+    tool.sel = tool.sel === i ? TOOL_NONE : i;
+    tool.key = '';
+  }
+  function togglePause() {
+    if (!world) return;
+    if (world.phase === PHASE.VICTORY || world.phase === PHASE.DEFEAT) return;
+    clock.paused = !clock.paused;
+  }
+
+  const input = createInput({
+    canvas,
+    camera: () => gfx.camera,
+    mode: () => {
+      if (!world || clock.paused) return 'other';
+      if (world.phase === PHASE.DAY) return 'day';
+      if (world.phase === PHASE.NIGHT) return 'night';
+      if (world.phase === PHASE.PERF) return 'perf';
+      return 'other';
+    },
+    tick: () => (world ? world.tick : 0),
+    command,
+    hover: (x, y) => {
+      tool.hoverX = x;
+      tool.hoverY = y;
+    },
+    drag: (x0, y0, x1, y1, active) => {
+      tool.dragging = active && tool.sel !== TOOL_NONE;
+      tool.x0 = x0;
+      tool.y0 = y0;
+      tool.x1 = x1;
+      tool.y1 = y1;
+    },
+    dragEnd: (x0, y0, x1, y1) => {
+      if (tool.sel === TOOL_NONE) return;
+      if (tool.sel === TOOL_DEMOLISH) {
+        const n = lineTiles(x0, y0, x1, y1, tool.tiles);
+        for (let k = 0; k < n; k++) {
+          const tx = tool.tiles[k * 2],
+            ty = tool.tiles[k * 2 + 1];
+          if (world.grid.building[ty * world.grid.W + tx] >= 0) command({ t: 'demolish', x: tx, y: ty });
+        }
+        return;
+      }
+      const b = BUILD_MENU[tool.sel];
+      if (x0 === x1 && y0 === y1) command({ t: 'place', b, x: x0, y: y0 });
+      else command({ t: 'placeLine', b, x0, y0, x1, y1 });
+    },
+    demolish: (x, y) => command({ t: 'demolish', x, y }),
+    perfPaint: (x, y) => {
+      const t = y * world.grid.W + x;
+      if (t === lastPerfTile) return;
+      lastPerfTile = t;
+      command({ t: 'toggleBlock', x, y });
+    },
+    selectTool,
+    cancel: () => {
+      if (tool.sel !== TOOL_NONE) tool.sel = TOOL_NONE;
+      else togglePause();
+    },
+    pause: togglePause,
+    tactical: (on) => {
+      clock.tactical = on;
+    },
+    pan: (dx, dy) => rig.pan(dx, dy),
+    zoom: (f) => rig.zoom(f),
+    aimAt: (x, y) => {
+      aim.x = x;
+      aim.y = y;
+      aim.valid = true;
+    },
+  });
+  window.addEventListener('mouseup', () => (lastPerfTile = -1));
+
+  /**
+   * Start a run or the perf scene.
+   * @param {'run'|'perf'} mode
+   * @param {{seed?: string|number, n?: number}} [opts]
+   */
+  function start(mode, opts = {}) {
+    const perf = mode === 'perf';
+    const seed = opts.seed ?? (perf ? 'perf' : (Date.now() >>> 0) % 100000);
+    world = createWorld({ seed, mode: perf ? MODE.PERF : MODE.RUN, perfN: opts.n ?? 500 });
+    queue = new CommandQueue();
+    clock.paused = false;
+    clock.acc = 0;
+    clock.tactical = false;
+    tool.sel = TOOL_NONE;
+    tool.key = '';
+    input.releaseAll();
+    for (const m of statics) {
+      gfx.scene.remove(m);
+      if (m instanceof THREE.Mesh) m.geometry.dispose();
+    }
+    const terrain = buildTerrain(world, litMat);
+    dayOverlay = buildDayOverlay(world);
+    statics = [terrain, dayOverlay];
+    gfx.scene.add(terrain, dayOverlay);
+    if (!units) {
+      units = createUnitMeshes(gfx.scene, litMat, world.rules.unitCap);
+      structs = createStructureMeshes(gfx.scene, litMat, 512);
+      overlays = createOverlays(gfx.scene, litMat, {
+        unitCap: world.rules.unitCap,
+        projectileCap: world.rules.projectileCap,
+      });
+    }
+    scratch = createPreviewScratch(world);
+    rig = createCameraRig(gfx.camera, world.grid.W, world.grid.H);
+    if (perf) rig.state.dayDist = 70;
+    gfx.setPreset('day', true);
+    hud.reset(world);
+    game.world = world;
+    game.queue = queue;
+  }
+
+  // ---- ghost and preview path lines (day)
+  function updateGhost() {
+    tool.ghostCount = 0;
+    tool.placeCount = 0;
+    tool.cost.wood = tool.cost.stone = tool.cost.gold = 0;
+    tool.ok = true;
+    tool.action = '';
+    if (!world || world.phase !== PHASE.DAY || tool.sel === TOOL_NONE || tool.sel === TOOL_DEMOLISH) {
+      tool.previewValid = false;
+      return;
+    }
+    let x0 = tool.hoverX,
+      y0 = tool.hoverY,
+      x1 = x0,
+      y1 = y0;
+    if (tool.dragging) {
+      x0 = tool.x0;
+      y0 = tool.y0;
+      x1 = tool.x1;
+      y1 = tool.y1;
+    }
+    if (x0 < 0) {
+      tool.previewValid = false;
+      return;
+    }
+    const kind = KIND_KEYS.indexOf(BUILD_MENU[tool.sel]);
+    const n = Math.min(GHOST_CAP, lineTiles(x0, y0, x1, y1, tool.tiles));
+    const W = world.grid.W;
+    let any = false;
+    for (let k = 0; k < n; k++) {
+      const tx = tool.tiles[k * 2],
+        ty = tool.tiles[k * 2 + 1];
+      const pc = placementCost(world, kind, tx, ty);
+      if (pc.reject === 4 /* occupied: skipped by placeLine */ && n > 1) continue;
+      if (tx < 0 || ty < 0 || tx >= W || ty >= world.grid.H) continue;
+      tool.ghost[tool.ghostCount++] = ty * W + tx;
+      if (pc.reject) {
+        tool.ok = false;
+        continue;
+      }
+      any = true;
+      tool.action = pc.action;
+      tool.cost.wood += pc.cost.wood;
+      tool.cost.stone += pc.cost.stone;
+      tool.cost.gold += pc.cost.gold;
+      if (pc.action !== 'upgrade') tool.placeTiles[tool.placeCount++] = ty * W + tx;
+    }
+    const r = world.res;
+    if (!any || tool.cost.wood > r.wood || tool.cost.stone > r.stone || tool.cost.gold > r.gold)
+      tool.ok = false;
+    // re-run the preview fields only when the hovered placement changes
+    const key = `${tool.sel}:${x0},${y0},${x1},${y1}:${world.grid.version}`;
+    if (key !== tool.previewKey) {
+      tool.previewKey = key;
+      if (tool.placeCount > 0 && scratch) {
+        previewLines(world, scratch, kind, tool.placeTiles, tool.placeCount);
+        tool.previewValid = true;
+      } else tool.previewValid = false;
+    }
+  }
+
+  // ---- events → HUD alerts / fx
+  const scr = { x: 0, y: 0 };
+  /** @param {any} ev */
+  function consumeEvents(ev) {
+    const w = world;
+    for (let k = 0; k < ev.count; k++) {
+      const t = ev.type[k];
+      if (t === EV.ALERT) {
+        const kind = ev.b[k];
+        const sid = ev.a[k];
+        const g = ev.v[k] | 0;
+        const place = g > 0 ? w.mapInfo.gapNames[g - 1] : 'The walls';
+        let text = '';
+        let icon = '!';
+        if (kind === ALERT.HP50 || kind === ALERT.HP25) {
+          const s = w.structures[sid];
+          text = `${place}: ${w.content.kinds[s.kind].name.toLowerCase()} ${Math.max(0, Math.round((100 * s.hp) / s.maxHp))}%`;
+          icon = kind === ALERT.HP25 ? '!!' : '!';
+        } else if (kind === ALERT.RUBBLE) {
+          const s = w.structures[sid];
+          text = `${place}: ${w.content.kinds[s.kind].name.toLowerCase()} destroyed`;
+          icon = '✖';
+        } else if (kind === ALERT.GAP_BREACHED) {
+          text = g > 0 ? `${place}: breached — enemies inside` : 'Enemies inside the walls';
+          icon = '⚠';
+        } else if (kind === ALERT.KEEP_HIT) {
+          text = 'The keep is under attack';
+          icon = '♜';
+        } else if (kind === ALERT.FUSE) {
+          text = `${place}: sapper fuse lit`;
+          icon = '✹';
+        }
+        if (text) hud.alert(text, icon, ev.x[k], ev.y[k]);
+      } else if (t === EV.REJECT) {
+        hud.toast(REJECT_TEXT[ev.a[k]] || 'Not allowed');
+      } else if (t === EV.HERO_FELL) {
+        hud.toast(`The Captain has fallen — back in ${Math.ceil(ev.v[k])} s`);
+      } else if (t === EV.HERO_REVIVED) {
+        hud.toast('The Captain is back on her feet');
+      } else if (t === EV.PHASE) {
+        const p = ev.a[k];
+        if (p === PHASE.NIGHT) hud.banner(`Night ${ev.b[k]} — the horn sounds`);
+        else if (p === PHASE.DAY) hud.banner(`Day ${ev.b[k]}`);
+        else if (p === PHASE.DAWN) hud.banner('Dawn — the fort holds');
+        clock.tactical = false;
+        input.releaseAll();
+        tool.sel = TOOL_NONE;
+      }
+    }
+  }
+
+  /** HUD view (one reused object). */
+  const view = {
+    world: /** @type {any} */ (null),
+    tool,
+    clock,
+    stats,
+    toolNames: BUILD_MENU,
+    /** @param {number} x @param {number} y @returns {{x:number,y:number,on:boolean}} */
+    project: (x, y) => {
+      const on = worldToScreen(gfx.camera, x, y, 0.5, canvas.clientWidth, canvas.clientHeight, scr);
+      return { x: scr.x, y: scr.y, on };
+    },
+  };
+  const heroPos = { x: 0, y: 0 };
+  const ovView = {
+    world: /** @type {any} */ (null),
+    alpha: 0,
+    time: 0,
+    dt: 0,
+    camera: gfx.camera,
+    showLines: false,
+    lines: /** @type {any} */ (null),
+    linesSeek: false,
+    routeMask: 0,
+    ghostTiles: tool.ghost,
+    ghostCount: 0,
+    ghostOk: true,
+    ghostHeight: 1,
+    aim: /** @type {{x:number,y:number}|null} */ (null),
+  };
+
+  function resize() {
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    gfx.resize(w, h);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  /** @param {number} dt @param {number} now */
+  function frame(dt, now) {
+    const f0 = performance.now();
+    time += dt;
+    fpsAcc += dt;
+    fpsFrames++;
+    if (fpsAcc >= 0.5) {
+      stats.fps = fpsFrames / fpsAcc;
+      fpsAcc = 0;
+      fpsFrames = 0;
+    }
+    if (!world) {
+      gfx.update(dt);
+      rig.update(dt, null, null);
+      gfx.render();
+      return;
+    }
+    input.poll(dt);
+    const w = world;
+    const alpha = advance(
+      clock,
+      dt,
+      () => {
+        queue.drainInto(w);
+        step(w);
+      },
+      () => w.phase !== PHASE.VICTORY && w.phase !== PHASE.DEFEAT,
+    );
+    stats.simMs = clock.simMs;
+    stats.steps = clock.steps;
+    stats.units = w.units.pool.count;
+
+    // presentation consumes events once per frame, then the ring is cleared
+    /** @type {any} */ (overlays).consume(w.events);
+    consumeEvents(w.events);
+    for (const fn of game.hooks.events) fn(w.events);
+    w.events.clear();
+
+    // lighting + camera rig by phase
+    const night = w.phase === PHASE.NIGHT || w.phase === PHASE.DEFEAT;
+    gfx.setPreset(night ? 'night' : 'day');
+    gfx.update(dt);
+    const h = w.hero;
+    let hp = null;
+    if (h.unit >= 0) {
+      const u = w.units;
+      const i = h.unit;
+      heroPos.x = u.px[i] + (u.x[i] - u.px[i]) * alpha;
+      heroPos.y = u.py[i] + (u.y[i] - u.py[i]) * alpha;
+      hp = heroPos;
+    }
+    if (w.phase === PHASE.NIGHT) rig.setRig(clock.tactical || h.down ? RIG.TACTICAL : RIG.BATTLE);
+    else rig.setRig(RIG.DAY);
+    if (w.phase === PHASE.NIGHT && rig.state.rig === RIG.BATTLE) rig.focus(heroPos.x, heroPos.y);
+    rig.update(dt, hp, aim.valid ? aim : null);
+
+    // world presentation
+    updateGhost();
+    /** @type {any} */ (units).update(w, alpha, time);
+    /** @type {any} */ (structs).update(w);
+    const day = w.phase === PHASE.DAY;
+    if (dayOverlay) dayOverlay.visible = day || w.phase === PHASE.PERF;
+    const nightDef = w.content.nights[Math.min(w.night, w.content.nights.length) - 1];
+    let mask = 0;
+    if (w.phase === PHASE.PERF) mask = 1;
+    else for (const r of nightDef.routes) mask |= 1 << w.mapInfo.routeKeys.indexOf(r);
+    ovView.world = w;
+    ovView.alpha = alpha;
+    ovView.time = time;
+    ovView.dt = dt;
+    ovView.showLines = day || w.phase === PHASE.PERF || (w.phase === PHASE.NIGHT && clock.tactical);
+    ovView.lines = tool.previewValid && scratch ? scratch.lines : w.lines;
+    ovView.linesSeek = nightDef.waves.some((/** @type {any} */ wv) => wv.enemy === 'sapper');
+    ovView.routeMask = mask;
+    ovView.ghostCount = tool.ghostCount;
+    ovView.ghostOk = tool.ok;
+    ovView.ghostHeight = tool.sel === 3 ? 2.2 : 1.1;
+    ovView.aim = w.phase === PHASE.NIGHT && aim.valid && !clock.tactical ? aim : null;
+    /** @type {any} */ (overlays).update(ovView);
+
+    view.world = w;
+    hud.update(view, now);
+    for (const fn of game.hooks.frame) fn(dt);
+    gfx.render();
+    const info = gfx.renderer.info.render;
+    stats.calls = info.calls;
+    stats.triangles = info.triangles;
+    stats.frameMs = performance.now() - f0;
+  }
+
+  const game = {
+    gfx,
+    clock,
+    stats,
+    tool,
+    /** @type {any} */ world: null,
+    queue,
+    start,
+    command,
+    hooks: {
+      /** @type {((dt:number) => void)[]} */ frame: [],
+      /** @type {((ev:any) => void)[]} */ events: [],
+    },
+    /** Replay of the current run (seed + commands). */
+    replay() {
+      return queue.toReplay(world.seed, world.mode, world.perfN);
+    },
+    heroArch: ARCH.HERO,
+    /** Tile centre → screen CSS px (smoke tests, tutorials). @param {number} tx @param {number} ty */
+    tileToScreen(tx, ty) {
+      worldToScreen(gfx.camera, tx + 0.5, ty + 0.5, 0, canvas.clientWidth, canvas.clientHeight, scr);
+      return { x: scr.x, y: scr.y };
+    },
+  };
+  runLoop(clock, frame);
+  return game;
+}

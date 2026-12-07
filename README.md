@@ -10,3 +10,84 @@ Start with PLAN.md for the overview, then read the sections in docs/:
 - 09 Technical plan, 10 Narrative and theme, 11 Art direction
 
 art/prototype/ holds a runnable Three.js reference scene for the art direction. Serve it over HTTP, for example with npx serve art/prototype. tools/shot.js renders headless screenshots and draw-call stats.
+
+## Playing the S1 greybox
+
+The first code pass (slices S0 and S1 of `docs/09-technical-plan.md` §14) is a playable five-night greybox run. Progress, decisions, measured numbers and the S1 playtest checklist are in [docs/DEVLOG.md](docs/DEVLOG.md).
+
+Requires Node 22.
+
+```bash
+npm i
+```
+
+```bash
+npm run dev
+```
+
+Then open the URL Vite prints (it ends in `/defend-tomistan/`).
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with the debug overlay (F1) |
+| `npm test` | Unit, determinism, zero-allocation and golden-replay tests (Vitest) |
+| `npm run sim` | Headless seeded run with a scripted fort and hero; prints a per-night table and the state hash |
+| `npm run typecheck` / `npm run lint` | `tsc --noEmit` over JSDoc types; ESLint (folder boundaries, sim determinism bans) and Prettier |
+| `npm run build` | Production build into `dist/` |
+| `npm run smoke` | After a build: Chromium smoke test (software GL) with screenshots in `reports/smoke/` |
+| `npm run goldens:update` | Re-record the golden replays after an intended sim change |
+
+Examples for `npm run sim`:
+
+```bash
+npm run sim -- --seed 7
+```
+
+```bash
+npm run sim -- --seeds 20 --hero idle
+```
+
+```bash
+npm run sim -- --seed 3 --nights 1-2 --policy none --json
+```
+
+Options: `--seed S`, `--seeds N` (a sweep), `--nights a-b`, `--policy gapwall|none`, `--hero bot|idle`, `--json`.
+
+URL options:
+
+- `?seed=word` starts a run with a fixed seed.
+- `?scene=perf&n=500` opens the S0 perf scene: 500 units on a flow field; click or drag to place and remove blocks.
+- `?debug=1` shows the debug overlay in a production build.
+
+### Controls
+
+**Day** (untimed building):
+
+| Input | Action |
+|---|---|
+| 1 / 2 / 3 / 4 | Pick palisade / stone wall / gate / tower (stone on a palisade upgrades it) |
+| Left drag | Lay a line; the cost shows before release |
+| Right click, or X then click/drag | Undo (placed today: full refund) or demolish (older: 50%); clears rubble |
+| WASD or arrows, mouse wheel | Pan, zoom |
+| H, or the button | Sound the Horn (start the night) |
+| Esc | Drop the tool, or pause |
+
+**Night:**
+
+| Input | Action |
+|---|---|
+| WASD | Move the Captain |
+| Mouse | Aim |
+| Hold left click | Attack (cleave in the aim arc) |
+| Q (or 1 / 2) | Shield Wall: 5 s, −80% damage from the front, 20 s cooldown |
+| Hold E | Channelled repair of the damaged wall next to you (stand still) |
+| Hold Space | Tactical view at half speed |
+| Esc or P | Pause |
+
+**Debug** (dev or `?debug=1`):
+
+| Input | Action |
+|---|---|
+| F1 | Toggle the overlay |
+| F2 | Cycle the flow-field view |
+| [ and ] | Sim speed ×1–×8 |

@@ -1,0 +1,403 @@
+// @ts-check
+// Plain HTML/CSS HUD (docs/09 §8). Values update at 10 Hz and write to the DOM only on change; it
+// never reads layout. The HUD only dispatches commands (through the app callbacks) and reads the
+// view the app hands it.
+import './hud.css';
+import { PHASE } from '../sim/constants.js';
+
+const CONTROLS_DAY = [
+  ['1–4', 'pick palisade / stone / gate / tower'],
+  ['Drag', 'lay a line (cost shown before release)'],
+  ['Right click / X', 'undo or demolish'],
+  ['WASD / wheel', 'pan / zoom'],
+  ['H', 'Sound the Horn'],
+];
+const CONTROLS_NIGHT = [
+  ['WASD', 'move'],
+  ['Mouse', 'aim'],
+  ['Hold left', 'attack'],
+  ['Q / 2', 'Shield Wall'],
+  ['Hold E', 'repair (stand still)'],
+  ['Hold Space', 'tactical view (½ speed)'],
+  ['Esc', 'pause'],
+];
+
+/**
+ * @param {string} tag @param {string} [cls] @param {HTMLElement} [parent] @param {string} [text]
+ */
+function el(tag, cls, parent, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+/** @param {string[][]} rows */
+function controlsTable(rows) {
+  return (
+    '<table class="controls">' +
+    rows.map(([k, v]) => `<tr><td><kbd>${k}</kbd></td><td>${v}</td></tr>`).join('') +
+    '</table>'
+  );
+}
+
+/**
+ * @param {HTMLElement} root
+ * @param {{selectTool:(i:number)=>void, command:(c:any)=>void, start:(m:'run'|'perf')=>void, pause:()=>void}} app
+ */
+export function createHud(root, app) {
+  root.innerHTML = '';
+  const hud = el('div', 'hud hidden', root);
+  /** @type {Map<HTMLElement, string>} */
+  const last = new Map();
+  /** @param {HTMLElement} e @param {string} s */
+  function text(e, s) {
+    if (last.get(e) !== s) {
+      last.set(e, s);
+      e.textContent = s;
+    }
+  }
+  /** @param {HTMLElement} e @param {string} k @param {string} v */
+  function style(e, k, v) {
+    const key = '§' + k;
+    // @ts-ignore cached per element
+    if (e[key] !== v) {
+      // @ts-ignore
+      e[key] = v;
+      e.style.setProperty(k, v);
+    }
+  }
+  /** @param {HTMLElement} e @param {boolean} on */
+  function show(e, on) {
+    style(e, 'display', on ? '' : 'none');
+  }
+
+  // ---- top bar
+  const top = el('div', 'top', hud);
+  const resBox = el('div', 'res', top);
+  const wood = el('span', 'r wood', resBox);
+  const stone = el('span', 'r stone', resBox);
+  const gold = el('span', 'r gold', resBox);
+  const phaseEl = el('div', 'phase', top);
+  const keepBox = el('div', 'keep', top);
+  el('span', 'label', keepBox, 'Keep');
+  const keepBar = el('div', 'bar', keepBox);
+  const keepFill = el('div', 'fill', keepBar);
+  const keepText = el('span', 'val', keepBox);
+  const enemyEl = el('div', 'enemies', top);
+
+  // ---- banner, toasts, alerts, arrows
+  const banner = el('div', 'banner', hud);
+  const toastEl = el('div', 'toast', hud);
+  const alertsEl = el('div', 'alerts', hud);
+  const arrowsEl = el('div', 'arrows', hud);
+
+  // ---- day: build bar
+  const build = el('div', 'build', hud);
+  /** @type {HTMLButtonElement[]} */
+  const toolBtns = [];
+  const toolRow = el('div', 'tools', build);
+  const costLine = el('div', 'costline', build);
+  const horn = /** @type {HTMLButtonElement} */ (el('button', 'horn', build, 'Sound the Horn (H)'));
+  horn.onclick = () => app.command({ t: 'soundHorn' });
+
+  // ---- night: hero bar
+  const heroBar = el('div', 'herobar', hud);
+  const heroBox = el('div', 'heroHp', heroBar);
+  el('span', 'label', heroBox, 'Captain');
+  const heroHpBar = el('div', 'bar', heroBox);
+  const heroFill = el('div', 'fill', heroHpBar);
+  const heroText = el('span', 'val', heroBox);
+  const ability = el('div', 'ability', heroBar);
+  const abilityName = el('span', 'name', ability, 'Shield Wall');
+  const abilityKey = el('kbd', '', ability, 'Q');
+  const abilityCd = el('div', 'cd', ability);
+  const nightHint = el('div', 'hint', heroBar);
+  void abilityName;
+  void abilityKey;
+
+  const help = el('div', 'help', hud);
+
+  // ---- panels
+  const panel = el('div', 'panel hidden', root);
+  const pause = el('div', 'pause hidden', root);
+  pause.innerHTML = '<div>Paused</div><small>Esc to resume</small>';
+  pause.onclick = () => app.pause();
+
+  function showMenu() {
+    panel.className = 'panel menu';
+    panel.innerHTML = `
+      <h1>Defend Tomistan</h1>
+      <p class="sub">S1 greybox · five nights · hold the keep</p>
+      <div class="btns"><button class="go" data-a="run">Start run</button>
+      <button data-a="perf">Perf scene (500 units)</button></div>
+      <div class="cols"><div><h3>Day</h3>${controlsTable(CONTROLS_DAY)}</div>
+      <div><h3>Night</h3>${controlsTable(CONTROLS_NIGHT)}</div></div>
+      <p class="sub">The keep's HP carries across nights. Damaged walls are repaired free at dawn; rubble must be rebuilt.</p>`;
+    panel.querySelectorAll('button').forEach((b) => {
+      b.onclick = () => app.start(/** @type {'run'|'perf'} */ (b.dataset.a));
+    });
+  }
+  showMenu();
+
+  /** @type {{text:string, icon:string, x:number, y:number, t:number, el:HTMLElement, arrow:HTMLElement}[]} */
+  const alerts = [];
+  let toastT = 0,
+    bannerT = 0,
+    lastUpdate = 0,
+    shownPanel = '';
+  let world = /** @type {any} */ (null);
+
+  /** @param {any} w */
+  function buildTools(w) {
+    toolRow.innerHTML = '';
+    toolBtns.length = 0;
+    const menu = w.content.buildMenu;
+    menu.forEach((/** @type {number} */ kind, /** @type {number} */ i) => {
+      const k = w.content.kinds[kind];
+      const c = k.cost;
+      const b = /** @type {HTMLButtonElement} */ (el('button', 'tool', toolRow));
+      b.innerHTML = `<kbd>${i + 1}</kbd> ${k.name}<small>${c.wood}W${c.stone ? ' ' + c.stone + 'S' : ''}${
+        k.upgradeFrom >= 0 ? ` · or upgrade ${k.upgradeCost.stone}S` : ''
+      }</small>`;
+      b.onclick = () => app.selectTool(i);
+      toolBtns.push(b);
+    });
+    const d = /** @type {HTMLButtonElement} */ (el('button', 'tool', toolRow));
+    d.innerHTML = '<kbd>X</kbd> Demolish<small>undo: full refund</small>';
+    d.onclick = () => app.selectTool(99);
+    toolBtns.push(d);
+  }
+
+  function summaryHtml(/** @type {any} */ s) {
+    const lost = s.lost.length;
+    return `<table class="sum">
+      <tr><td>Enemies slain</td><td>${s.kills} / ${s.planned}</td></tr>
+      <tr><td>· by towers / keep / Captain / blasts</td><td>${s.killsTower} / ${s.killsKeep} / ${s.killsHero} / ${s.killsBlast}</td></tr>
+      <tr><td>Structures lost (rubble)</td><td>${lost}</td></tr>
+      <tr><td>Keep damage</td><td>${Math.round(s.keepDamage)}</td></tr>
+      <tr><td>HP repaired by the Captain</td><td>${Math.round(s.repaired)}</td></tr>
+      <tr><td>Captain fell</td><td>${s.heroFalls}×</td></tr>
+      <tr><td>Night length</td><td>${Math.round(s.seconds)} s</td></tr></table>`;
+  }
+
+  /** @param {any} w */
+  function showPanel(w) {
+    const p = w.phase;
+    const key = `${p}:${w.night}:${w.log.length}`;
+    if (key === shownPanel) return;
+    shownPanel = key;
+    if (p === PHASE.DAWN) {
+      const s = w.log[w.log.length - 1];
+      panel.className = 'panel dawn';
+      panel.innerHTML = `<h2>Dawn after night ${s.night}</h2>${summaryHtml(s)}
+        <p>Free dawn repair: <b>${s.repaired}</b> damaged structure${s.repaired === 1 ? '' : 's'} restored. Rubble stays (rebuild at 50%).</p>
+        <p>Keep +${Math.round(s.keepHealed)} → <b>${Math.round(s.keepHpAfter)}</b> / ${w.structures[w.keepId].maxHp}. Supplies: +${s.income.wood} wood, +${s.income.stone} stone, +${s.income.gold} gold.</p>
+        <div class="btns"><button class="go">Continue to day ${w.night + 1}</button></div>`;
+      /** @type {HTMLButtonElement} */ (panel.querySelector('button')).onclick = () =>
+        app.command({ t: 'continue' });
+    } else if (p === PHASE.VICTORY || p === PHASE.DEFEAT) {
+      const win = p === PHASE.VICTORY;
+      const rows = w.log
+        .map(
+          (/** @type {any} */ s) =>
+            `<tr><td>${s.night}</td><td>${s.kills}/${s.planned}</td><td>${s.lost.length}</td><td>${Math.round(
+              s.keepDamage,
+            )}</td><td>${Math.round(s.keepHp)}</td><td>${s.outcome}</td></tr>`,
+        )
+        .join('');
+      panel.className = 'panel end ' + (win ? 'win' : 'loss');
+      panel.innerHTML = `<h1>${win ? 'Victory' : 'Defeat'}</h1>
+        <p class="sub">${win ? 'Five nights held. Tomistan stands.' : `The keep fell on night ${w.night}.`}</p>
+        <table class="sum"><tr><th>Night</th><th>Slain</th><th>Lost</th><th>Keep dmg</th><th>Keep HP</th><th></th></tr>${rows}</table>
+        <div class="btns"><button class="go" data-a="run">New run</button><button data-a="menu">Main menu</button></div>`;
+      panel.querySelectorAll('button').forEach((b) => {
+        b.onclick = () => (b.dataset.a === 'menu' ? showMenu() : app.start('run'));
+      });
+    } else {
+      panel.className = 'panel hidden';
+    }
+  }
+
+  return {
+    /** @param {any} w */
+    reset(w) {
+      world = w;
+      alerts.forEach((a) => {
+        a.el.remove();
+        a.arrow.remove();
+      });
+      alerts.length = 0;
+      shownPanel = '';
+      panel.className = 'panel hidden';
+      hud.className = 'hud';
+      buildTools(w);
+      lastUpdate = 0;
+    },
+    /** @param {string} s */
+    toast(s) {
+      text(toastEl, s);
+      toastEl.classList.add('on');
+      toastT = performance.now() + 2200;
+    },
+    /** @param {string} s */
+    banner(s) {
+      text(banner, s);
+      banner.classList.add('on');
+      bannerT = performance.now() + 2600;
+    },
+    /** @param {string} txt @param {string} icon @param {number} x @param {number} y */
+    alert(txt, icon, x, y) {
+      // the same alert again refreshes the existing one (and moves it to newest)
+      for (let k = 0; k < alerts.length; k++) {
+        const a = alerts[k];
+        if (a.text === txt) {
+          a.t = performance.now() + 6000;
+          a.x = x;
+          a.y = y;
+          alerts.splice(k, 1);
+          alerts.push(a);
+          alertsEl.appendChild(a.el);
+          return;
+        }
+      }
+      // newest wins, at most 3
+      if (alerts.length >= 3) {
+        const old = /** @type {any} */ (alerts.shift());
+        old.el.remove();
+        old.arrow.remove();
+      }
+      const e = el('div', 'alert', alertsEl);
+      e.innerHTML = `<b>${icon}</b> ${txt}`;
+      const arrow = el('div', 'arrow', arrowsEl, '➤');
+      alerts.push({ text: txt, icon, x, y, t: performance.now() + 6000, el: e, arrow });
+    },
+    /** @param {any} view @param {number} now */
+    update(view, now) {
+      const w = view.world;
+      if (!w || w !== world) return;
+      if (toastT && now > toastT) {
+        toastEl.classList.remove('on');
+        toastT = 0;
+      }
+      if (bannerT && now > bannerT) {
+        banner.classList.remove('on');
+        bannerT = 0;
+      }
+      // edge arrows every frame (cheap: ≤ 3)
+      const W = window.innerWidth,
+        H = window.innerHeight;
+      for (let k = alerts.length - 1; k >= 0; k--) {
+        const a = alerts[k];
+        if (now > a.t) {
+          a.el.remove();
+          a.arrow.remove();
+          alerts.splice(k, 1);
+          continue;
+        }
+        const p = view.project(a.x, a.y);
+        const m = 36;
+        const inside = p.on && p.x > m && p.x < W - m && p.y > m && p.y < H - m;
+        show(a.arrow, !inside);
+        if (!inside) {
+          let dx = p.x - W / 2,
+            dy = p.y - H / 2;
+          if (!p.on) {
+            dx = -dx;
+            dy = -dy;
+          }
+          const s = Math.min((W / 2 - m) / Math.abs(dx || 1e-6), (H / 2 - m) / Math.abs(dy || 1e-6));
+          const ax = W / 2 + dx * s,
+            ay = H / 2 + dy * s;
+          style(
+            a.arrow,
+            'transform',
+            `translate(${ax.toFixed(0)}px, ${ay.toFixed(0)}px) rotate(${Math.atan2(dy, dx).toFixed(2)}rad)`,
+          );
+        }
+      }
+      if (now - lastUpdate < 100) return;
+      lastUpdate = now;
+      const perf = w.phase === PHASE.PERF;
+      const day = w.phase === PHASE.DAY;
+      const night = w.phase === PHASE.NIGHT;
+      text(wood, `Wood ${w.res.wood}`);
+      text(stone, `Stone ${w.res.stone}`);
+      text(gold, `Gold ${w.res.gold + w.pendingGold}`);
+      show(resBox, !perf);
+      const phaseName = perf
+        ? `Perf scene · ${w.units.pool.count} units · click to place/remove blocks`
+        : day
+          ? `Day ${w.night} of ${w.rules.run.nights} · build, then sound the horn`
+          : night
+            ? `Night ${w.night} of ${w.rules.run.nights}${view.clock.tactical ? ' · tactical (½ speed)' : ''}`
+            : w.phase === PHASE.DAWN
+              ? `Dawn ${w.night}`
+              : w.phase === PHASE.VICTORY
+                ? 'Victory'
+                : 'Defeat';
+      text(phaseEl, phaseName + (view.clock.debugSpeed !== 1 ? ` · ×${view.clock.debugSpeed}` : ''));
+      const k = w.structures[w.keepId];
+      show(keepBox, !perf);
+      style(keepFill, 'width', `${((100 * Math.max(0, k.hp)) / k.maxHp).toFixed(1)}%`);
+      text(keepText, `${Math.max(0, Math.ceil(k.hp))} / ${k.maxHp}`);
+      const d = w.director;
+      show(enemyEl, night);
+      if (night) text(enemyEl, `Enemies: ${w.enemiesAlive} alive · ${d.n - d.next} to come`);
+
+      show(build, day);
+      if (day) {
+        const t = view.tool;
+        for (let i = 0; i < toolBtns.length; i++) {
+          const sel = i < toolBtns.length - 1 ? t.sel === i : t.sel === 99;
+          const c = sel ? 'tool sel' : 'tool';
+          if (toolBtns[i].className !== c) toolBtns[i].className = c;
+        }
+        let line;
+        if (t.sel === 99)
+          line = 'Demolish: click or drag over structures (placed today: full refund; older: 50%)';
+        else if (t.sel >= 0 && t.ghostCount > 0) {
+          const c = t.cost;
+          const verb = t.action === 'upgrade' ? 'Upgrade' : t.action === 'rebuild' ? 'Rebuild' : 'Place';
+          line = `${verb} ${t.ghostCount} × ${view.toolNames[t.sel]} — ${c.wood} wood, ${c.stone} stone${t.ok ? '' : '  (not possible here / not enough)'}`;
+        } else if (t.sel >= 0)
+          line = 'Click or drag inside the build radius. Path lines show where they will go.';
+        else line = 'Pick a structure (1–4). Orange lines: enemy paths; red ring: predicted breach.';
+        text(costLine, line);
+      }
+      show(heroBar, night);
+      if (night) {
+        const u = w.units;
+        const h = w.hero;
+        const i = h.unit;
+        const hpF = h.down ? 0 : u.hp[i] / u.maxHp[i];
+        style(heroFill, 'width', `${(100 * hpF).toFixed(1)}%`);
+        text(heroText, h.down ? `down · ${Math.ceil(h.downT)} s` : `${Math.ceil(u.hp[i])} / ${u.maxHp[i]}`);
+        const sw = w.content.hero.abilities.shieldWall;
+        const cdF = h.shieldT > 0 ? 1 : Math.max(0, h.shieldCd) / sw.cooldown;
+        style(abilityCd, 'width', `${(100 * (1 - cdF)).toFixed(0)}%`);
+        ability.className =
+          h.shieldT > 0 ? 'ability active' : h.shieldCd > 0 ? 'ability cooling' : 'ability ready';
+        text(
+          nightHint,
+          h.repairing
+            ? 'Repairing…'
+            : h.repairOn
+              ? 'Stand next to a damaged wall to repair'
+              : 'Hold E by a damaged wall to repair',
+        );
+      }
+      text(
+        help,
+        day
+          ? 'H: horn · X: demolish · Esc: cancel/pause'
+          : night
+            ? 'Space: tactical · Q: Shield Wall · E: repair · Esc: pause'
+            : '',
+      );
+      showPanel(w);
+      pause.className = view.clock.paused ? 'pause' : 'pause hidden';
+    },
+  };
+}

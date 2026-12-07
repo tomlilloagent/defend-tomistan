@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint (ESLint + Prettier)
+        run: npm run lint
+      - name: Tests (unit, determinism, zero-alloc, golden replays)
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Headless sim (seeded 5-night run)
+        run: npm run sim -- --seed ci --nights 1-5
