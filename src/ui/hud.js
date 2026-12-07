@@ -15,10 +15,10 @@ const CONTROLS_DAY = [
 const CONTROLS_NIGHT = [
   ['WASD', 'move'],
   ['Mouse', 'aim'],
-  ['Hold left', 'attack'],
+  ['Hold Space (or left click)', 'attack'],
   ['Q / 2', 'Shield Wall'],
   ['Hold E', 'repair (stand still)'],
-  ['Hold Space', 'tactical view (½ speed)'],
+  ['Hold Shift', 'tactical view (½ speed)'],
   ['Esc', 'pause'],
 ];
 
@@ -393,7 +393,7 @@ export function createHud(root, app) {
         day
           ? 'H: horn · X: demolish · Esc: cancel/pause'
           : night
-            ? 'Space: tactical · Q: Shield Wall · E: repair · Esc: pause'
+            ? 'Space: attack · Shift: tactical · Q: Shield Wall · E: repair · Esc: pause'
             : '',
       );
       showPanel(w);

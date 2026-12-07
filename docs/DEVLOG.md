@@ -4,6 +4,15 @@ The running engineering log for Defend Tomistan: what is built, the decisions be
 
 ---
 
+## 2026-12-08 · Space attacks; tactical view moves to Shift
+
+- **Change:** holding **Space** now attacks (the cleave), so the game plays well on a laptop trackpad, where holding a click while moving the cursor is awkward. Holding the left button still attacks too; the sim gets one `heroAttack` flag that stays on while either is held.
+- **Tactical view** moves from Space to **hold Shift**.
+- **Deviation from docs/05 §8.2**, which binds attack to the left click and the tactical view to Space. Full rebinding (docs/09 §8) is v1 work; until then these are the defaults.
+- `tools/smoke.js` now attacks with Space and opens the tactical view with Shift, and checks that both reach the game.
+
+---
+
 ## 2026-12-07 · First code pass: S0 Skeleton + S1 "Find the fun" greybox
 
 ### What was built
@@ -54,7 +63,7 @@ The running engineering log for Defend Tomistan: what is built, the decisions be
   - **Goblin Raiders** (30–150 per night) follow the climb field. Walls are weighted tiles that cost `ceil(HP / 10) × 28`, so raiders breach by cost. They attack the wall in front of them and climb palisades at 50% HP or less (1.5 s).
   - **Sappers** follow the wall-seeker field to the weakest structure near their path and light a **2.5 s fuse**. The blast does 120 to the touched structure, 60 splash to structures within 1.5 tiles and 25 to every unit in the radius. Killing a sapper during its fuse fizzles the blast.
   - **Towers and the keep shoot** homing projectiles at the enemy closest to the keep along its path.
-  - **Tactical view:** hold Space to blend the camera to day height at **half speed**. The time scale is presentation-side, so tick results never change.
+  - **Tactical view:** hold Shift (Space until the 2026-12-08 rebind below) to blend the camera to day height at **half speed**. The time scale is presentation-side, so tick results never change.
   - **Breach alerts** fire at 50%, 25% and rubble, on the first enemy through a gap, when the keep is hit, and when a fuse is lit. Each shows a toast ("East gap: palisade 48%") plus an edge-of-screen arrow, at most 3 at once, newest wins, with a per-structure cooldown.
 - **Persistence:** keep HP carries across nights. Structures are intact, damaged or rubble. Dawn applies a free repair to damaged structures (rubble stays, and rebuilding costs 50%), heals the keep by 50 (capped), pays a stipend and shows a night summary. **Defeat** comes when the keep falls; **victory** comes after night 5, with a per-night table.
 - **Five fixed nights** (`data/nights.js`); sappers debut on night 3.

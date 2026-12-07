@@ -78,10 +78,10 @@ URL options:
 |---|---|
 | WASD | Move the Captain |
 | Mouse | Aim |
-| Hold left click | Attack (cleave in the aim arc) |
+| Hold Space (or hold left click) | Attack (cleave in the aim arc) |
 | Q (or 1 / 2) | Shield Wall: 5 s, −80% damage from the front, 20 s cooldown |
 | Hold E | Channelled repair of the damaged wall next to you (stand still) |
-| Hold Space | Tactical view at half speed |
+| Hold Shift | Tactical view at half speed |
 | Esc or P | Pause |
 
 **Debug** (dev or `?debug=1`):
