@@ -98,15 +98,6 @@ button.go {
   display: flex;
   gap: 12px;
 }
-.r.wood {
-  color: #e0a06a;
-}
-.r.stone {
-  color: var(--stone);
-}
-.r.gold {
-  color: var(--gold);
-}
 .phase {
   font-weight: 600;
 }
@@ -384,4 +375,87 @@ table.sum td:nth-child(n + 2) {
 .pause small {
   font: 14px system-ui;
   color: var(--ink-dim);
+}
+
+.res {
+  align-items: baseline;
+}
+.sup {
+  font:
+    700 22px/1 Georgia,
+    serif;
+  color: var(--gold);
+  min-width: 44px;
+}
+.supsub {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.tool .tname {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.tool .price {
+  font:
+    700 20px/1.1 Georgia,
+    serif;
+  color: var(--gold);
+}
+.tool .price::after {
+  content: ' supplies';
+  font: 11px system-ui;
+  color: var(--ink-dim);
+}
+.tool .price.refund::after {
+  content: ' back';
+}
+.tool .fit {
+  color: #b5d36a;
+}
+.tool.cant {
+  opacity: 0.55;
+}
+.tool.cant .price {
+  color: #ff8a70;
+}
+.tool.cant .fit {
+  color: #ff8a70;
+}
+.costtag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  margin: -54px 0 0 14px;
+  background: rgba(24, 20, 18, 0.9);
+  border: 1px solid var(--gold);
+  border-radius: 6px;
+  padding: 4px 9px;
+  white-space: nowrap;
+}
+.costtag .main {
+  font-weight: 700;
+}
+.costtag .sub {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.costtag.bad {
+  border-color: var(--red);
+}
+.costtag.bad .sub {
+  color: #ff8a70;
+}
+.costtag.refund {
+  border-color: var(--ok);
+}
+.costtag.refund .sub {
+  color: #b5d36a;
+}
+.income {
+  background: rgba(224, 178, 74, 0.1);
+  border-left: 3px solid var(--gold);
+  padding: 4px 8px;
 }

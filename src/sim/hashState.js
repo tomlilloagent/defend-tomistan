@@ -12,10 +12,8 @@ export function hashState(world) {
   h.num(world.tick);
   h.num(world.phase);
   h.num(world.night);
-  h.num(world.res.wood);
-  h.num(world.res.stone);
-  h.num(world.res.gold);
-  h.num(world.pendingGold);
+  h.num(world.supplies);
+  h.num(world.loot);
   h.num(world.enemiesAlive);
   const u = world.units;
   const n = u.highWater;

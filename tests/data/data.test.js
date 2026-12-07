@@ -35,9 +35,11 @@ describe('data tables', () => {
 
   it('numbers owned by the design docs are as written there', () => {
     expect(BUILDINGS.keep.hp).toBe(1000);
-    expect(BUILDINGS.palisade).toMatchObject({ hp: 150, cost: { wood: 6 } });
-    expect(BUILDINGS.stone).toMatchObject({ hp: 400, upgradeCost: { stone: 10 } });
-    expect(BUILDINGS.gate).toMatchObject({ hp: 500, cost: { wood: 15, stone: 20 } });
+    // costs in Supplies = the docs' wood + stone (DEVLOG 2026-12-08)
+    expect(BUILDINGS.palisade).toMatchObject({ hp: 150, cost: 6 });
+    expect(BUILDINGS.stone).toMatchObject({ hp: 400, cost: 16, upgradeCost: 10 });
+    expect(BUILDINGS.gate).toMatchObject({ hp: 500, cost: 35 });
+    expect(BUILDINGS.tower).toMatchObject({ cost: 55 });
     expect(BUILDINGS.tower).toMatchObject({ hp: 250, attack: { damage: 12, rate: 1, range: 6 } });
     expect(ENEMIES.goblin).toMatchObject({ hp: 30, speed: 2.8, dmgUnit: 5, dmgStructure: 3 });
     expect(ENEMIES.sapper.fuse).toMatchObject({ seconds: 2.5, structureDamage: 120, unitDamage: 25 });

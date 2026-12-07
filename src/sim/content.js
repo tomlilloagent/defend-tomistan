@@ -10,7 +10,7 @@ import { NIGHTS } from '../data/nights.js';
 import { MAPS, MAP_LEGEND } from '../data/maps.js';
 import { ARCH, ARCH_COUNT, KIND, KIND_KEYS, FIELD } from './constants.js';
 
-const cost = obj({ wood: int({ min: 0 }), stone: int({ min: 0 }), gold: int({ min: 0 }) });
+const cost = int({ min: 0 });
 const attack = obj({ damage: num({ min: 0 }), rate: num({ min: 0 }), range: num({ min: 0 }), type: str() });
 
 const buildingSchema = obj({
@@ -147,16 +147,15 @@ export function validateData() {
  * @property {string} name
  * @property {number} hp
  * @property {number} footprint
- * @property {{wood:number,stone:number,gold:number}} cost
+ * @property {number} cost in Supplies
  * @property {boolean} climbable
  * @property {number} upgradeFrom kind id or -1
- * @property {{wood:number,stone:number,gold:number}} upgradeCost
+ * @property {number} upgradeCost in Supplies
  * @property {boolean} blocksFriends
  * @property {{damage:number,rate:number,range:number,type:string}|null} attack
  */
 
 const FIELD_BY_KEY = { keep: FIELD.KEEP, climb: FIELD.CLIMB, wallSeeker: FIELD.SEEK };
-const ZERO = Object.freeze({ wood: 0, stone: 0, gold: 0 });
 
 /** @type {any} */
 let cached = null;
@@ -218,10 +217,10 @@ export function getContent() {
       name: b.name,
       hp: b.hp,
       footprint: b.footprint,
-      cost: b.cost ?? ZERO,
+      cost: b.cost ?? 0,
       climbable: !!b.climbable,
       upgradeFrom: b.upgradeFrom ? KIND_KEYS.indexOf(b.upgradeFrom) : -1,
-      upgradeCost: b.upgradeCost ?? ZERO,
+      upgradeCost: b.upgradeCost ?? 0,
       blocksFriends: b.blocksFriends,
       attack: b.attack ?? null,
     };

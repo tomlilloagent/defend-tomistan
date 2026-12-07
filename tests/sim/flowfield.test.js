@@ -133,8 +133,7 @@ describe('greybox map routes', () => {
 
   it('a stone wall on the east gap pushes the east road toward the weaker palisades', () => {
     const w = createWorld({ seed: 1 });
-    w.res.stone = 999;
-    w.res.wood = 999;
+    w.supplies = 999;
     w.inbox.push({ t: 'placeLine', b: 'stone', x0: 33, y0: 22, x1: 33, y1: 25 });
     w.inbox.push({ t: 'placeLine', b: 'palisade', x0: 21, y0: 33, x1: 25, y1: 33 });
     step(w);

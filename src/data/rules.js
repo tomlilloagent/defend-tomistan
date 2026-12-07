@@ -27,9 +27,12 @@ export const RULES = deepFreeze({
   },
   run: {
     nights: 5, // S1 brief: 5 fixed nights
-    start: { wood: 160, stone: 60, gold: 40 }, // docs/03 §2.1 (Humans)
-    // PICKED: S1 has no workers or income buildings, so each dawn pays a flat stipend.
-    dawnIncome: { wood: 80, stone: 40, gold: 0 },
+    // Supplies: S1's single currency (playtest change, DEVLOG 2026-12-08). Start = docs/03 §2.1
+    // Humans' 160 wood + 60 stone; gold had no use in S1.
+    startSupplies: 220,
+    // PICKED: S1 has no workers or income buildings, so each dawn pays a flat stipend, plus the
+    // night's kill bounties (enemies.bounty) as loot.
+    dawnSupplies: 80,
   },
   dawn: {
     keepHeal: 50, // docs/01 §7.2

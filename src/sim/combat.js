@@ -88,7 +88,7 @@ export function killUnit(world, i, src) {
     else if (src === SRC.KEEP) ns.killsKeep++;
     else if (src === SRC.HERO) ns.killsHero++;
     else if (src === SRC.BLAST) ns.killsBlast++;
-    if (src !== SRC.BLAST) world.pendingGold += world.content.arch[u.arch[i]].bounty;
+    if (src !== SRC.BLAST) world.loot += world.content.arch[u.arch[i]].bounty;
   }
   world.events.push(EV.DEATH, i, u.arch[i], u.x[i], u.y[i], src);
 }

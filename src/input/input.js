@@ -41,7 +41,17 @@ export function createInput(ctx) {
     lastAimX = 1e9,
     lastAimY = 1e9,
     lastAimTick = -1;
-  let attackOn = false;
+  // attack is held while Space or the left button is down (either one; the sim sees one flag)
+  let attackKey = false,
+    attackMouse = false,
+    attackOn = false;
+  function syncAttack() {
+    const on = attackKey || attackMouse;
+    if (on !== attackOn) {
+      attackOn = on;
+      ctx.command({ t: 'heroAttack', on });
+    }
+  }
   let repairOn = false;
   let tacticalOn = false;
 
@@ -83,7 +93,10 @@ export function createInput(ctx) {
       else if (k === 'KeyE' && !repairOn) {
         repairOn = true;
         ctx.command({ t: 'channelRepair', on: true });
-      } else if (k === 'Space' && !tacticalOn) {
+      } else if (k === 'Space') {
+        attackKey = true;
+        syncAttack();
+      } else if ((k === 'ShiftLeft' || k === 'ShiftRight') && !tacticalOn) {
         tacticalOn = true;
         ctx.tactical(true);
       }
@@ -96,7 +109,10 @@ export function createInput(ctx) {
     if (k === 'KeyE' && repairOn) {
       repairOn = false;
       ctx.command({ t: 'channelRepair', on: false });
-    } else if (k === 'Space' && tacticalOn) {
+    } else if (k === 'Space') {
+      attackKey = false;
+      syncAttack();
+    } else if ((k === 'ShiftLeft' || k === 'ShiftRight') && tacticalOn) {
       tacticalOn = false;
       ctx.tactical(false);
     }
@@ -106,7 +122,7 @@ export function createInput(ctx) {
     if (repairOn) ctx.command({ t: 'channelRepair', on: false });
     if (attackOn) ctx.command({ t: 'heroAttack', on: false });
     if (tacticalOn) ctx.tactical(false);
-    repairOn = attackOn = tacticalOn = false;
+    repairOn = attackOn = attackKey = attackMouse = tacticalOn = false;
   }
 
   /** @param {MouseEvent} e */
@@ -125,9 +141,9 @@ export function createInput(ctx) {
         ctx.drag(tx, ty, tx, ty, true);
       }
     } else if (m === 'night') {
-      if (e.button === 0 && !attackOn) {
-        attackOn = true;
-        ctx.command({ t: 'heroAttack', on: true });
+      if (e.button === 0) {
+        attackMouse = true;
+        syncAttack();
       }
     } else if (m === 'perf' && e.button === 0) {
       perfPainting = true;
@@ -158,9 +174,9 @@ export function createInput(ctx) {
         ctx.dragEnd(dx0, dy0, tx, ty);
       }
       perfPainting = false;
-      if (attackOn) {
-        attackOn = false;
-        ctx.command({ t: 'heroAttack', on: false });
+      if (attackMouse) {
+        attackMouse = false;
+        syncAttack();
       }
     }
   }

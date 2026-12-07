@@ -8,7 +8,7 @@ import { step } from '../sim/tick.js';
 import { CommandQueue } from '../sim/commands.js';
 import { placementCost, lineTiles } from '../sim/applyCommands.js';
 import { createPreviewScratch, previewLines } from '../sim/pathLines.js';
-import { PHASE, MODE, KIND_KEYS, EV, ALERT, REJECT_TEXT, ARCH } from '../sim/constants.js';
+import { PHASE, MODE, KIND_KEYS, EV, ALERT, REJECT, REJECT_TEXT, ARCH, SSTATE } from '../sim/constants.js';
 import { BUILD_MENU } from '../data/buildings.js';
 import { createRenderer } from '../render/renderer.js';
 import { createCameraRig, RIG } from '../render/camera.js';
@@ -67,7 +67,19 @@ export function createGame(canvas, uiRoot) {
     placeTiles: new Int32Array(GHOST_CAP),
     placeCount: 0,
     ok: true,
-    cost: { wood: 0, stone: 0, gold: 0 },
+    /** total Supplies for the hovered / dragged placement */
+    cost: 0,
+    /** placeable tiles, and how many of them the current Supplies cover */
+    count: 0,
+    affordable: 0,
+    /** demolish preview: Supplies returned */
+    refund: 0,
+    /** why some tiles cannot be built ('' if none) */
+    reason: '',
+    lineKey: '',
+    tagOn: false,
+    tagX: 0,
+    tagY: 0,
     action: '',
     key: '',
     previewKey: '',
@@ -207,17 +219,9 @@ export function createGame(canvas, uiRoot) {
     game.queue = queue;
   }
 
-  // ---- ghost and preview path lines (day)
-  function updateGhost() {
-    tool.ghostCount = 0;
-    tool.placeCount = 0;
-    tool.cost.wood = tool.cost.stone = tool.cost.gold = 0;
-    tool.ok = true;
-    tool.action = '';
-    if (!world || world.phase !== PHASE.DAY || tool.sel === TOOL_NONE || tool.sel === TOOL_DEMOLISH) {
-      tool.previewValid = false;
-      return;
-    }
+  // ---- ghost, cost tag and preview path lines (day)
+  /** Tiles under the hover point, or the drag line. Returns the count (0 = nothing hovered). */
+  function toolTiles() {
     let x0 = tool.hoverX,
       y0 = tool.hoverY,
       x1 = x0,
@@ -228,37 +232,83 @@ export function createGame(canvas, uiRoot) {
       x1 = tool.x1;
       y1 = tool.y1;
     }
-    if (x0 < 0) {
+    if (x0 < 0) return 0;
+    tool.lineKey = `${x0},${y0},${x1},${y1}`;
+    return Math.min(GHOST_CAP, lineTiles(x0, y0, x1, y1, tool.tiles));
+  }
+
+  function updateGhost() {
+    tool.ghostCount = 0;
+    tool.placeCount = 0;
+    tool.cost = 0;
+    tool.count = 0;
+    tool.affordable = 0;
+    tool.refund = 0;
+    tool.reason = '';
+    tool.ok = true;
+    tool.action = '';
+    if (!world || world.phase !== PHASE.DAY || tool.sel === TOOL_NONE) {
       tool.previewValid = false;
       return;
     }
-    const kind = KIND_KEYS.indexOf(BUILD_MENU[tool.sel]);
-    const n = Math.min(GHOST_CAP, lineTiles(x0, y0, x1, y1, tool.tiles));
+    const n = toolTiles();
+    if (n === 0) {
+      tool.previewValid = false;
+      return;
+    }
     const W = world.grid.W;
-    let any = false;
+    const H = world.grid.H;
+    let lastTile = -1;
+    if (tool.sel === TOOL_DEMOLISH) {
+      // preview what removing the structures under the line gives back
+      tool.ok = false; // red ghost = removal
+      tool.previewValid = false;
+      for (let k = 0; k < n; k++) {
+        const tx = tool.tiles[k * 2],
+          ty = tool.tiles[k * 2 + 1];
+        if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+        const sid = world.grid.building[ty * W + tx];
+        if (sid < 0 || sid === world.keepId) continue;
+        const st = world.structures[sid];
+        tool.ghost[tool.ghostCount++] = ty * W + tx;
+        lastTile = ty * W + tx;
+        tool.count++;
+        if (st.state !== SSTATE.RUBBLE)
+          tool.refund += Math.floor(
+            st.paid * (st.dayPlaced === world.night ? 1 : world.rules.costs.demolishRefundFrac),
+          );
+      }
+      setTag(lastTile);
+      return;
+    }
+    const kind = KIND_KEYS.indexOf(BUILD_MENU[tool.sel]);
+    let budget = world.supplies;
     for (let k = 0; k < n; k++) {
       const tx = tool.tiles[k * 2],
         ty = tool.tiles[k * 2 + 1];
+      if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
       const pc = placementCost(world, kind, tx, ty);
-      if (pc.reject === 4 /* occupied: skipped by placeLine */ && n > 1) continue;
-      if (tx < 0 || ty < 0 || tx >= W || ty >= world.grid.H) continue;
+      if (pc.reject === REJECT.OCCUPIED && n > 1) continue; // skipped by placeLine
       tool.ghost[tool.ghostCount++] = ty * W + tx;
+      lastTile = ty * W + tx;
       if (pc.reject) {
         tool.ok = false;
+        if (!tool.reason) tool.reason = REJECT_TEXT[pc.reject];
         continue;
       }
-      any = true;
-      tool.action = pc.action;
-      tool.cost.wood += pc.cost.wood;
-      tool.cost.stone += pc.cost.stone;
-      tool.cost.gold += pc.cost.gold;
+      tool.count++;
+      tool.action = tool.action && tool.action !== pc.action ? 'mixed' : pc.action;
+      tool.cost += pc.cost;
+      if (pc.cost <= budget) {
+        budget -= pc.cost;
+        tool.affordable++;
+      }
       if (pc.action !== 'upgrade') tool.placeTiles[tool.placeCount++] = ty * W + tx;
     }
-    const r = world.res;
-    if (!any || tool.cost.wood > r.wood || tool.cost.stone > r.stone || tool.cost.gold > r.gold)
-      tool.ok = false;
+    if (tool.count === 0 || tool.cost > world.supplies) tool.ok = false;
+    setTag(lastTile);
     // re-run the preview fields only when the hovered placement changes
-    const key = `${tool.sel}:${x0},${y0},${x1},${y1}:${world.grid.version}`;
+    const key = `${tool.sel}:${tool.lineKey}:${world.grid.version}`;
     if (key !== tool.previewKey) {
       tool.previewKey = key;
       if (tool.placeCount > 0 && scratch) {
@@ -266,6 +316,24 @@ export function createGame(canvas, uiRoot) {
         tool.previewValid = true;
       } else tool.previewValid = false;
     }
+  }
+
+  /** Screen position for the cost tag: just above the last tile of the ghost. @param {number} t */
+  function setTag(t) {
+    tool.tagOn = t >= 0;
+    if (t < 0) return;
+    const W = world.grid.W;
+    worldToScreen(
+      gfx.camera,
+      (t % W) + 0.5,
+      ((t / W) | 0) + 0.5,
+      1.4,
+      canvas.clientWidth,
+      canvas.clientHeight,
+      scr,
+    );
+    tool.tagX = scr.x;
+    tool.tagY = scr.y;
   }
 
   // ---- events → HUD alerts / fx
@@ -325,7 +393,6 @@ export function createGame(canvas, uiRoot) {
     tool,
     clock,
     stats,
-    toolNames: BUILD_MENU,
     /** @param {number} x @param {number} y @returns {{x:number,y:number,on:boolean}} */
     project: (x, y) => {
       const on = worldToScreen(gfx.camera, x, y, 0.5, canvas.clientWidth, canvas.clientHeight, scr);

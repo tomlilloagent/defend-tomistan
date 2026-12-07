@@ -65,7 +65,7 @@ URL options:
 
 | Input | Action |
 |---|---|
-| 1 / 2 / 3 / 4 | Pick palisade / stone wall / gate / tower (stone on a palisade upgrades it) |
+| 1 / 2 / 3 / 4 | Pick palisade / stone wall / gate / tower (stone on a palisade upgrades it). Prices are in Supplies, shown on the buttons and next to the cursor |
 | Left drag | Lay a line; the cost shows before release |
 | Right click, or X then click/drag | Undo (placed today: full refund) or demolish (older: 50%); clears rubble |
 | WASD or arrows, mouse wheel | Pan, zoom |
@@ -78,10 +78,10 @@ URL options:
 |---|---|
 | WASD | Move the Captain |
 | Mouse | Aim |
-| Hold left click | Attack (cleave in the aim arc) |
+| Hold Space (or hold left click) | Attack (cleave in the aim arc) |
 | Q (or 1 / 2) | Shield Wall: 5 s, −80% damage from the front, 20 s cooldown |
 | Hold E | Channelled repair of the damaged wall next to you (stand still) |
-| Hold Space | Tactical view at half speed |
+| Hold Shift | Tactical view at half speed |
 | Esc or P | Pause |
 
 **Debug** (dev or `?debug=1`):

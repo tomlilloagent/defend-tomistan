@@ -16,7 +16,7 @@ import { FLAG, KIND, SSTATE, FIELD, COST_BLOCKED, EV, ALERT, TICK_HZ } from './c
  * @property {number} maxHp
  * @property {number} state
  * @property {boolean} removed
- * @property {{wood:number,stone:number,gold:number}} paid what the player paid (for refunds)
+ * @property {number} paid Supplies the player paid (for refunds)
  * @property {number} dayPlaced the day number it was placed / last upgraded
  * @property {number} cd attack cooldown (s)
  * @property {number} target unit handle or -1
@@ -128,7 +128,7 @@ function bucketOf(hp, maxHp) {
 /**
  * Create a structure and claim its tiles. No validation here (see applyCommands).
  * @param {any} world @param {number} kind @param {number} x @param {number} y
- * @param {{wood:number,stone:number,gold:number}} paid
+ * @param {number} paid Supplies
  * @returns {Structure}
  */
 export function addStructure(world, kind, x, y, paid) {
@@ -147,7 +147,7 @@ export function addStructure(world, kind, x, y, paid) {
     maxHp: k.hp,
     state: SSTATE.INTACT,
     removed: false,
-    paid: { wood: paid.wood, stone: paid.stone, gold: paid.gold },
+    paid,
     dayPlaced: world.night,
     cd: 0,
     target: -1,
