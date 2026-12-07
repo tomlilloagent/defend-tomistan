@@ -1,0 +1,75 @@
+{
+  "baselineMenu": {
+    "fps": 60.00774293457222,
+    "calls": 0,
+    "triangles": 0,
+    "units": 0,
+    "simMs": 0,
+    "steps": 0
+  },
+  "start": {
+    "wood": 160,
+    "stone": 60,
+    "gold": 40
+  },
+  "day": {
+    "fps": 28,
+    "calls": 9,
+    "triangles": 11066,
+    "units": 1,
+    "simMs": 0.09999999962747097,
+    "steps": 1
+  },
+  "afterBuild": {
+    "res": {
+      "wood": 36,
+      "stone": 20,
+      "gold": 40
+    },
+    "structures": 12
+  },
+  "night": {
+    "fps": 26,
+    "calls": 8,
+    "triangles": 10816,
+    "units": 14,
+    "simMs": 0,
+    "steps": 2
+  },
+  "nightMid": {
+    "alive": 13,
+    "keepHp": 1000
+  },
+  "nightEnd": {
+    "phase": 2,
+    "keepHp": 423,
+    "tick": 1889
+  },
+  "day2": {
+    "res": {
+      "wood": 116,
+      "stone": 60,
+      "gold": 70
+    },
+    "keepHp": 423,
+    "structures": 12
+  },
+  "perfBaseline0": {
+    "fps": 31.999999999999993,
+    "calls": 4,
+    "triangles": 5590,
+    "units": 0,
+    "simMs": 0,
+    "steps": 1
+  },
+  "perf": {
+    "fps": 24.37652353272079,
+    "calls": 6,
+    "triangles": 25710,
+    "units": 500,
+    "simMs": 0.20000000018626451,
+    "steps": 1
+  },
+  "perfBlocks": 3,
+  "errors": []
+}
