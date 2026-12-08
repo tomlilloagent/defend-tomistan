@@ -44,6 +44,8 @@ export function createCameraRig(camera, W, H) {
     yaw: 0,
   };
   const fwd = new THREE.Vector3();
+  // screen shake (docs/12 F1): trauma 0..1 decays; offset ∝ trauma², sampled from smooth noise
+  const shake = { trauma: 0, t: 0, enabled: true };
 
   function place() {
     const s = state;
@@ -52,12 +54,24 @@ export function createCameraRig(camera, W, H) {
     // yaw 0: the camera sits south of the target, looking north (screen up = north)
     camera.position.set(s.lx + Math.sin(s.yaw) * back, cy, s.ly + Math.cos(s.yaw) * back);
     camera.lookAt(s.lx, 0, s.ly);
+    if (shake.trauma > 0 && shake.enabled) {
+      const a = shake.trauma * shake.trauma * 0.45;
+      const t = shake.t * 38;
+      camera.position.x += a * (Math.sin(t) + Math.sin(t * 2.31 + 1.3) * 0.5);
+      camera.position.y += a * 0.6 * Math.sin(t * 1.73 + 2.1);
+      camera.position.z += a * (Math.sin(t * 1.37 + 0.4) + Math.sin(t * 2.9) * 0.4);
+    }
     camera.updateMatrixWorld();
   }
   place();
 
   return {
     state,
+    shake,
+    /** Add screen-shake trauma (0..1). @param {number} amount */
+    addShake(amount) {
+      shake.trauma = Math.min(1, shake.trauma + amount);
+    },
     /** @param {number} r */
     setRig(r) {
       state.rig = r;
@@ -124,6 +138,8 @@ export function createCameraRig(camera, W, H) {
       spring(state.tilt, state.vtilt, tt, omega, dt);
       state.tilt = SP.x;
       state.vtilt = SP.v;
+      shake.t += dt;
+      if (shake.trauma > 0) shake.trauma = Math.max(0, shake.trauma - dt * 1.6);
       place();
       camera.getWorldDirection(fwd);
     },

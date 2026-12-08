@@ -14,6 +14,8 @@ export function createClock() {
     tactical: false,
     paused: false,
     hiddenPause: false,
+    /** hit-stop: real seconds during which sim time does not advance (docs/12 F1) */
+    freeze: 0,
     acc: 0,
     /** last frame's sim cost (ms) and step count */
     simMs: 0,
@@ -31,7 +33,13 @@ export function createClock() {
  */
 export function advance(clock, dtReal, stepOnce, canStep) {
   clock.speed = clock.debugSpeed * (clock.tactical ? 0.5 : 1);
-  if (!clock.paused && !clock.hiddenPause) clock.acc += Math.min(dtReal, 0.1) * clock.speed;
+  let real = Math.min(dtReal, 0.1);
+  if (clock.freeze > 0) {
+    const f = Math.min(clock.freeze, real);
+    clock.freeze -= f;
+    real -= f;
+  }
+  if (!clock.paused && !clock.hiddenPause) clock.acc += real * clock.speed;
   let steps = 0;
   const t0 = performance.now();
   while (clock.acc >= DT && steps < MAX_STEPS && (!canStep || canStep())) {

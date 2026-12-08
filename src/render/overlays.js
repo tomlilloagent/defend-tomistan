@@ -7,7 +7,12 @@ import { PALETTE } from '../data/visual/palette.js';
 import { SSTATE, ARCH, EV, PHASE } from '../sim/constants.js';
 import { col, setTS, setColor, dynamicInstanced, commit } from './geo.js';
 
-const FX_CAP = 96;
+const FX_CAP = 128;
+const CHIP_CAP = 192;
+const TRAIL = 3; // projectile + 2 trailing copies (shot trails, docs/12 F1)
+
+/** fx kinds */
+export const FX = Object.freeze({ BLAST: 0, SWING: 1, DUST: 2, RING: 3, SPARK: 4, RALLY: 5 });
 
 /**
  * @param {THREE.Scene} scene
@@ -23,7 +28,7 @@ export function createOverlays(scene, litMat, caps) {
   const proj = dynamicInstanced(
     new THREE.BoxGeometry(0.14, 0.14, 0.14),
     basic,
-    caps.projectileCap,
+    caps.projectileCap * TRAIL,
     'projectiles',
   );
   const dash = dynamicInstanced(new THREE.BoxGeometry(0.34, 0.05, 0.34), basic, 1600, 'pathLines');
@@ -49,7 +54,14 @@ export function createOverlays(scene, litMat, caps) {
     'reticle',
   );
   const fx = dynamicInstanced(new THREE.IcosahedronGeometry(1, 0), fxMat, FX_CAP, 'fx');
-  for (const m of [proj, dash, breach, ghost, bars, reticle, fx]) scene.add(m);
+  const ring = dynamicInstanced(
+    new THREE.TorusGeometry(1, 0.08, 3, 24).rotateX(Math.PI / 2),
+    fxMat,
+    24,
+    'rings',
+  );
+  const chips = dynamicInstanced(new THREE.BoxGeometry(0.09, 0.09, 0.09), litMat, CHIP_CAP, 'chips');
+  for (const m of [proj, dash, breach, ghost, bars, reticle, fx, ring, chips]) scene.add(m);
 
   const C = {
     proj: col(PALETTE.lantern),
@@ -67,6 +79,10 @@ export function createOverlays(scene, litMat, caps) {
     blast: col(PALETTE.sapperKeg),
     impact: col(PALETTE.lantern),
     shield: col(PALETTE.gold),
+    dust: col(PALETTE.dirt),
+    spark: col(PALETTE.pathLine),
+    arrow: col(PALETTE.woodDark),
+    rally: col(PALETTE.gold),
   };
   const tmpC = new THREE.Color();
 
@@ -78,6 +94,41 @@ export function createOverlays(scene, litMat, caps) {
     fxR = new Float32Array(FX_CAP),
     fxKind = new Uint8Array(FX_CAP);
   let fxNext = 0;
+  // debris chips (SoA): simple ballistic bits for deaths and wall hits
+  const chX = new Float32Array(CHIP_CAP),
+    chY = new Float32Array(CHIP_CAP),
+    chZ = new Float32Array(CHIP_CAP),
+    chVX = new Float32Array(CHIP_CAP),
+    chVY = new Float32Array(CHIP_CAP),
+    chVZ = new Float32Array(CHIP_CAP),
+    chT = new Float32Array(CHIP_CAP),
+    chR = new Float32Array(CHIP_CAP),
+    chG = new Float32Array(CHIP_CAP),
+    chB = new Float32Array(CHIP_CAP);
+  let chNext = 0;
+  /**
+   * @param {number} x @param {number} y @param {number} h height @param {number} n count
+   * @param {THREE.Color} c @param {number} speed
+   */
+  function spawnChips(x, y, h, n, c, speed) {
+    for (let k = 0; k < n; k++) {
+      const i = chNext;
+      chNext = (chNext + 1) % CHIP_CAP;
+      const a = Math.random() * Math.PI * 2;
+      const sp = speed * (0.4 + Math.random() * 0.8);
+      chX[i] = x;
+      chZ[i] = y;
+      chY[i] = h;
+      chVX[i] = Math.cos(a) * sp;
+      chVZ[i] = Math.sin(a) * sp;
+      chVY[i] = 2 + Math.random() * 3;
+      chT[i] = 0.55 + Math.random() * 0.35;
+      const j = 0.8 + Math.random() * 0.3;
+      chR[i] = c.r * j;
+      chG[i] = c.g * j;
+      chB[i] = c.b * j;
+    }
+  }
   /** @param {number} x @param {number} y @param {number} r @param {number} dur @param {number} kind */
   function spawnFx(x, y, r, dur, kind) {
     const k = fxNext;
@@ -111,8 +162,18 @@ export function createOverlays(scene, litMat, caps) {
     setColor(bars, barN++, c);
   }
 
+  const chipCols = [col(PALETTE.imperialRed), col(PALETTE.goblinDark), col(PALETTE.sapperKeg)];
+  /** @param {number} arch */
+  function chipColor(arch) {
+    return chipCols[arch] || chipCols[1];
+  }
+
   return {
-    meshes: { proj, dash, breach, ghost, bars, reticle, fx },
+    meshes: { proj, dash, breach, ghost, bars, reticle, fx, ring, chips },
+    /** Extra chip colours by archetype (set by the app once content is known). @param {THREE.Color[]} cs */
+    setChipColors(cs) {
+      for (let k = 0; k < cs.length; k++) chipCols[k] = cs[k];
+    },
     /**
      * Turn sim events into presentation fx (called before the ring is cleared).
      * @param {any} ev EventRing
@@ -120,8 +181,21 @@ export function createOverlays(scene, litMat, caps) {
     consume(ev) {
       for (let k = 0; k < ev.count; k++) {
         const t = ev.type[k];
-        if (t === EV.EXPLODE) spawnFx(ev.x[k], ev.y[k], ev.v[k], 0.45, 0);
-        else if (t === EV.HERO_SWING) spawnFx(ev.x[k], ev.y[k], 1.2, 0.18, 1);
+        if (t === EV.EXPLODE) {
+          spawnFx(ev.x[k], ev.y[k], ev.v[k], 0.45, FX.BLAST);
+          spawnFx(ev.x[k], ev.y[k], ev.v[k] * 1.6, 0.5, FX.RING);
+          spawnChips(ev.x[k], ev.y[k], 0.3, 14, C.blast, 4);
+        } else if (t === EV.HERO_SWING) spawnFx(ev.x[k], ev.y[k], 1.2, 0.18, FX.SWING);
+        else if (t === EV.DEATH) spawnChips(ev.x[k], ev.y[k], 0.4, 7, chipColor(ev.b[k]), 2.2);
+        else if (t === EV.STRUCTURE_DAMAGE) {
+          if (Math.random() < 0.5)
+            spawnFx(ev.x[k] + (Math.random() - 0.5) * 0.6, ev.y[k] + 0.3, 0.32, 0.4, FX.DUST);
+        } else if (t === EV.STRUCTURE_STATE && ev.b[k] === SSTATE.RUBBLE) {
+          spawnFx(ev.x[k], ev.y[k], 1.4, 0.7, FX.DUST);
+          spawnFx(ev.x[k], ev.y[k], 1.8, 0.45, FX.RING);
+          spawnChips(ev.x[k], ev.y[k], 0.8, 16, C.dust, 3);
+        } else if (t === EV.IMPACT) spawnFx(ev.x[k], ev.y[k], 0.18, 0.15, FX.SPARK);
+        else if (t === EV.ABILITY && ev.a[k] === 1) spawnFx(ev.x[k], ev.y[k], ev.v[k], 0.6, FX.RALLY);
       }
     },
     /**
@@ -141,9 +215,23 @@ export function createOverlays(scene, litMat, caps) {
         const x = p.px[k] + (p.x[k] - p.px[k]) * alpha;
         const z = p.py[k] + (p.y[k] - p.py[k]) * alpha;
         const f = p.flight[k] > 0 ? Math.min(1, p.t[k] / p.flight[k]) : 1;
-        const h = (p.kind[k] === 1 ? 2.6 : 2.2) * (1 - f) + 0.5 + Math.sin(f * Math.PI) * 0.8;
+        const enemy = p.kind[k] === 2;
+        const h0 = p.kind[k] === 1 ? 2.6 : enemy ? 0.6 : 2.2;
+        const h = h0 * (1 - f) + 0.5 + Math.sin(f * Math.PI) * 0.8;
+        const c = enemy ? C.arrow : C.proj;
         setTS(pe, n, x, h, z, 1, 1, 1);
-        setColor(proj, n++, C.proj);
+        setColor(proj, n++, c);
+        // trail: two shrinking copies at earlier points of the flight
+        const dx = p.x[k] - p.px[k],
+          dz = p.y[k] - p.py[k];
+        for (let j = 1; j < TRAIL; j++) {
+          const ff = f - j * 0.06;
+          if (ff <= 0) break;
+          const hh = h0 * (1 - ff) + 0.5 + Math.sin(ff * Math.PI) * 0.8;
+          const sc = 1 - j * 0.3;
+          setTS(pe, n, x - dx * j * 0.9, hh, z - dz * j * 0.9, sc, sc, sc);
+          setColor(proj, n++, c);
+        }
       }
       commit(proj, n);
 
@@ -250,8 +338,10 @@ export function createOverlays(scene, litMat, caps) {
       commit(reticle, r);
 
       // ---- fx
-      let f = 0;
+      let f = 0,
+        rn = 0;
       const fe = fx.instanceMatrix.array;
+      const ree = ring.instanceMatrix.array;
       for (let k = 0; k < FX_CAP; k++) {
         if (fxDur[k] <= 0) continue;
         fxT[k] += view.dt;
@@ -260,12 +350,62 @@ export function createOverlays(scene, litMat, caps) {
           continue;
         }
         const tt = fxT[k] / fxDur[k];
-        const s = fxR[k] * (0.3 + 0.7 * tt);
-        setTS(fe, f, fxX[k], 0.2, fxY[k], s, s * (fxKind[k] === 0 ? 0.7 : 0.15), s);
-        tmpC.copy(fxKind[k] === 0 ? C.blast : C.impact).multiplyScalar(1 - tt * 0.6);
+        const kind = fxKind[k];
+        if (kind === FX.RING || kind === FX.RALLY) {
+          if (rn >= ring.instanceMatrix.count) continue;
+          const s = fxR[k] * (0.2 + 0.8 * Math.sqrt(tt));
+          setTS(ree, rn, fxX[k], 0.15, fxY[k], s, 1, s);
+          tmpC.copy(kind === FX.RALLY ? C.rally : C.blast).multiplyScalar(1 - tt);
+          setColor(ring, rn++, tmpC);
+          continue;
+        }
+        let s = fxR[k] * (0.3 + 0.7 * tt),
+          sy = s,
+          y = 0.2,
+          c = C.impact;
+        if (kind === FX.BLAST) {
+          sy = s * 0.7;
+          c = C.blast;
+        } else if (kind === FX.SWING) sy = s * 0.15;
+        else if (kind === FX.DUST) {
+          y = 0.4 + tt * 0.8;
+          c = C.dust;
+        } else if (kind === FX.SPARK) {
+          y = 0.6;
+          s = fxR[k] * (1 - tt);
+          sy = s;
+          c = C.spark;
+        }
+        setTS(fe, f, fxX[k], y, fxY[k], s, sy, s);
+        tmpC.copy(c).multiplyScalar(1 - tt * 0.6);
         setColor(fx, f++, tmpC);
       }
       commit(fx, f);
+      commit(ring, rn);
+
+      // ---- debris chips
+      let cn = 0;
+      const ce = chips.instanceMatrix.array;
+      const dt = view.dt;
+      for (let i = 0; i < CHIP_CAP; i++) {
+        if (chT[i] <= 0) continue;
+        chT[i] -= dt;
+        chVY[i] -= 14 * dt;
+        chX[i] += chVX[i] * dt;
+        chZ[i] += chVZ[i] * dt;
+        chY[i] += chVY[i] * dt;
+        if (chY[i] < 0.03) {
+          chY[i] = 0.03;
+          chVY[i] *= -0.3;
+          chVX[i] *= 0.6;
+          chVZ[i] *= 0.6;
+        }
+        const sc = chT[i] < 0.2 ? chT[i] / 0.2 : 1;
+        setTS(ce, cn, chX[i], chY[i], chZ[i], sc, sc, sc);
+        tmpC.setRGB(chR[i], chG[i], chB[i]);
+        setColor(chips, cn++, tmpC);
+      }
+      commit(chips, cn);
     },
   };
 }

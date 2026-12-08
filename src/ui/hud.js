@@ -44,10 +44,15 @@ function controlsTable(rows) {
 
 /**
  * @param {HTMLElement} root
- * @param {{selectTool:(i:number)=>void, command:(c:any)=>void, start:(m:'run'|'perf')=>void, pause:()=>void}} app
+ * @param {{selectTool:(i:number)=>void, command:(c:any)=>void, start:(m:'run'|'perf')=>void, pause:()=>void,
+ *   settings:{volume:number, muted:boolean, shake:boolean, hitStop:boolean}, setSetting:(k:string, v:any)=>void}} app
  */
 export function createHud(root, app) {
   root.innerHTML = '';
+  const vignette = el('div', 'vignette', root);
+  let vigPulse = 0,
+    vigBase = 0,
+    vigShown = -1;
   const hud = el('div', 'hud hidden', root);
   /** @type {Map<HTMLElement, string>} */
   const last = new Map();
@@ -134,8 +139,27 @@ export function createHud(root, app) {
   // ---- panels
   const panel = el('div', 'panel hidden', root);
   const pause = el('div', 'pause hidden', root);
-  pause.innerHTML = '<div>Paused</div><small>Esc to resume</small>';
-  pause.onclick = () => app.pause();
+  pause.innerHTML = `<div>Paused</div><small>Esc or click outside to resume</small>
+    <div class="settings">
+      <label>Volume <input type="range" min="0" max="100" data-k="volume"></label>
+      <label><input type="checkbox" data-k="muted"> Mute</label>
+      <label><input type="checkbox" data-k="shake"> Screen shake</label>
+      <label><input type="checkbox" data-k="hitStop"> Hit-stop on kills</label>
+    </div>`;
+  pause.onclick = (e) => {
+    if (!(/** @type {HTMLElement} */ (e.target).closest('.settings'))) app.pause();
+  };
+  pause.querySelectorAll('input').forEach((inp) => {
+    const k = /** @type {string} */ (inp.dataset.k);
+    const sync = () => {
+      // @ts-ignore keyed settings
+      const v = app.settings[k];
+      if (inp.type === 'range') inp.value = String(Math.round(v * 100));
+      else inp.checked = !!v;
+    };
+    sync();
+    inp.oninput = () => app.setSetting(k, inp.type === 'range' ? Number(inp.value) / 100 : inp.checked);
+  });
 
   function showMenu() {
     panel.className = 'panel menu';
@@ -242,6 +266,15 @@ export function createHud(root, app) {
   }
 
   return {
+    /** Red edge pulse (keep or hero hurt). @param {number} amount 0..1 */
+    hurt(amount) {
+      vigPulse = Math.min(0.9, vigPulse + amount);
+    },
+    /** Screen point the bounty coins fly to (the Supplies number). */
+    coinTarget() {
+      const r = supEl.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    },
     /** @param {any} w */
     reset(w) {
       world = w;
@@ -298,6 +331,14 @@ export function createHud(root, app) {
     update(view, now) {
       const w = view.world;
       if (!w || w !== world) return;
+      // hurt vignette: pulses decay; a low keep or a low hero keeps a faint glow
+      vigPulse = Math.max(0, vigPulse - 0.03);
+      const op = Math.min(0.95, vigBase + vigPulse);
+      const opQ = Math.round(op * 50) / 50;
+      if (opQ !== vigShown) {
+        vigShown = opQ;
+        vignette.style.opacity = String(opQ);
+      }
       if (toastT && now > toastT) {
         toastEl.classList.remove('on');
         toastT = 0;
@@ -400,6 +441,12 @@ export function createHud(root, app) {
                 : 'Defeat';
       text(phaseEl, phaseName + (view.clock.debugSpeed !== 1 ? ` · ×${view.clock.debugSpeed}` : ''));
       const k = w.structures[w.keepId];
+      {
+        const kf = k.hp / k.maxHp;
+        const hu = w.hero.unit;
+        const hf = night && hu >= 0 && !w.hero.down ? w.units.hp[hu] / w.units.maxHp[hu] : 1;
+        vigBase = (kf < 0.35 ? (0.35 - kf) * 0.9 : 0) + (hf < 0.3 ? (0.3 - hf) * 1.2 : 0);
+      }
       show(keepBox, !perf);
       style(keepFill, 'width', `${((100 * Math.max(0, k.hp)) / k.maxHp).toFixed(1)}%`);
       text(keepText, `${Math.max(0, Math.ceil(k.hp))} / ${k.maxHp}`);

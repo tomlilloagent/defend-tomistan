@@ -54,6 +54,24 @@ export function createUnitMeshes(scene, mat, cap) {
     base.push(col(BASE_COLOR[a]));
   }
   const counts = new Int32Array(ARCH_COUNT);
+  // corpses (docs/12 F1 death pop): a dying body stays in its archetype mesh for a moment,
+  // squashes, tips over and sinks. Render-side only.
+  const CORPSE_CAP = 96;
+  const cX = new Float32Array(CORPSE_CAP),
+    cZ = new Float32Array(CORPSE_CAP),
+    cYaw = new Float32Array(CORPSE_CAP),
+    cT = new Float32Array(CORPSE_CAP),
+    cA = new Uint8Array(CORPSE_CAP);
+  let cNext = 0;
+  const CORPSE_LIFE = 0.55;
+  const m4 = new THREE.Matrix4();
+  const qy = new THREE.Quaternion();
+  const qt = new THREE.Quaternion();
+  const vp = new THREE.Vector3();
+  const vs = new THREE.Vector3();
+  const AX_Y = new THREE.Vector3(0, 1, 0);
+  const AX_X = new THREE.Vector3(1, 0, 0);
+  let lastTime = 0;
   const flash = new THREE.Color(1, 1, 1);
   const fuseC = col(PALETTE.sapperKeg);
   const shieldC = col(PALETTE.gold);
@@ -61,6 +79,22 @@ export function createUnitMeshes(scene, mat, cap) {
 
   return {
     meshes,
+    /**
+     * A unit died: show its body falling.
+     * @param {number} arch @param {number} x @param {number} y @param {number} fx @param {number} fy
+     */
+    addCorpse(arch, x, y, fx, fy) {
+      const k = cNext;
+      cNext = (cNext + 1) % CORPSE_CAP;
+      cX[k] = x;
+      cZ[k] = y;
+      cYaw[k] = Math.atan2(fx, fy) + (Math.random() - 0.5) * 0.6;
+      cT[k] = CORPSE_LIFE;
+      cA[k] = arch;
+    },
+    clearCorpses() {
+      cT.fill(0);
+    },
     /**
      * @param {any} world @param {number} alpha interpolation factor @param {number} time seconds
      */
@@ -123,6 +157,36 @@ export function createUnitMeshes(scene, mat, cap) {
         if (st === USTATE.FUSE && Math.sin(time * 18) > 0) tmp.copy(fuseC);
         const ht = u.hitT[i];
         if (ht < 0.12) tmp.lerp(flash, 1 - ht / 0.12);
+        const c = /** @type {THREE.InstancedBufferAttribute} */ (m.instanceColor).array;
+        c[n * 3] = tmp.r;
+        c[n * 3 + 1] = tmp.g;
+        c[n * 3 + 2] = tmp.b;
+      }
+      // corpses
+      let dt = time - lastTime;
+      lastTime = time;
+      if (dt < 0 || dt > 0.1) dt = 0.016;
+      for (let k = 0; k < CORPSE_CAP; k++) {
+        if (cT[k] <= 0) continue;
+        cT[k] -= dt;
+        if (cT[k] <= 0) continue;
+        const a = cA[k];
+        const m = meshes[a];
+        const n = counts[a]++;
+        if (n >= m.instanceMatrix.count) continue;
+        const age = CORPSE_LIFE - cT[k];
+        const tip = Math.min(1, age / 0.22);
+        const sink = age > 0.25 ? (age - 0.25) / (CORPSE_LIFE - 0.25) : 0;
+        const pop = age < 0.06 ? 1 + age * 3 : 1.18 - Math.min(0.18, (age - 0.06) * 1.2);
+        qy.setFromAxisAngle(AX_Y, cYaw[k]);
+        qt.setFromAxisAngle(AX_X, -tip * 1.45);
+        qy.multiply(qt);
+        vp.set(cX[k], 0.05 - sink * 0.45, cZ[k]);
+        vs.set(pop, pop * (1 - 0.25 * tip), pop);
+        m4.compose(vp, qy, vs);
+        m4.toArray(m.instanceMatrix.array, n * 16);
+        tmp.copy(base[a]).multiplyScalar(0.55);
+        if (age < 0.07) tmp.lerp(flash, 1 - age / 0.07);
         const c = /** @type {THREE.InstancedBufferAttribute} */ (m.instanceColor).array;
         c[n * 3] = tmp.r;
         c[n * 3 + 1] = tmp.g;

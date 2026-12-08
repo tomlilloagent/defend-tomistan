@@ -8,7 +8,19 @@ import { step } from '../sim/tick.js';
 import { CommandQueue } from '../sim/commands.js';
 import { placementCost, lineTiles } from '../sim/applyCommands.js';
 import { createPreviewScratch, previewLines } from '../sim/pathLines.js';
-import { PHASE, MODE, KIND_KEYS, EV, ALERT, REJECT, REJECT_TEXT, ARCH, SSTATE } from '../sim/constants.js';
+import {
+  PHASE,
+  MODE,
+  KIND_KEYS,
+  EV,
+  ALERT,
+  REJECT,
+  REJECT_TEXT,
+  ARCH,
+  SSTATE,
+  KIND,
+} from '../sim/constants.js';
+import { SRC } from '../sim/combat.js';
 import { BUILD_MENU } from '../data/buildings.js';
 import { createRenderer } from '../render/renderer.js';
 import { createCameraRig, RIG } from '../render/camera.js';
@@ -19,7 +31,10 @@ import { createOverlays } from '../render/overlays.js';
 import { worldToScreen } from '../render/picking.js';
 import { createInput } from '../input/input.js';
 import { createHud } from '../ui/hud.js';
+import { createFloaters, FLOAT } from '../ui/floaters.js';
+import { createAudio } from '../audio/audio.js';
 import { createClock, advance, runLoop } from './loop.js';
+import { loadSettings, saveSettings } from './settings.js';
 
 export const TOOL_NONE = -1;
 export const TOOL_DEMOLISH = 99;
@@ -92,12 +107,41 @@ export function createGame(canvas, uiRoot) {
     fpsFrames = 0;
   const stats = { fps: 0, frameMs: 0, simMs: 0, calls: 0, triangles: 0, units: 0, steps: 0 };
 
+  const settings = loadSettings();
+  const audio = createAudio();
+  audio.setVolume(settings.volume);
+  audio.setMuted(settings.muted);
   const hud = createHud(uiRoot, {
     selectTool: (i) => selectTool(i),
     command: (c) => command(c),
     start: (mode) => start(mode),
     pause: () => togglePause(),
+    settings,
+    setSetting: (k, v) => {
+      // @ts-ignore keyed settings
+      settings[k] = v;
+      audio.setVolume(settings.volume);
+      audio.setMuted(settings.muted);
+      saveSettings(settings);
+    },
   });
+  const floaters = createFloaters(uiRoot);
+  let lastHitStop = 0;
+  const projF = { x: 0, y: 0, on: false };
+  /** @param {number} x @param {number} y @param {number} h */
+  function projectH(x, y, h) {
+    projF.on = worldToScreen(gfx.camera, x, y, h, canvas.clientWidth, canvas.clientHeight, scr);
+    projF.x = scr.x;
+    projF.y = scr.y;
+    return projF;
+  }
+  /** Shake scaled by distance from the camera's focus. @param {number} amount @param {number} x @param {number} y */
+  function shakeAt(amount, x, y) {
+    if (!settings.shake) return;
+    const d = Math.hypot(x - rig.state.lx, y - rig.state.ly);
+    const f = d < 8 ? 1 : d > 30 ? 0.15 : 1 - ((d - 8) / 22) * 0.85;
+    rig.addShake(amount * f);
+  }
 
   /** @param {import('../sim/commands.js').Command} c */
   function command(c) {
@@ -194,6 +238,8 @@ export function createGame(canvas, uiRoot) {
     tool.sel = TOOL_NONE;
     tool.key = '';
     input.releaseAll();
+    floaters.clear();
+    if (units) units.clearCorpses();
     for (const m of statics) {
       gfx.scene.remove(m);
       if (m instanceof THREE.Mesh) m.geometry.dispose();
@@ -215,6 +261,8 @@ export function createGame(canvas, uiRoot) {
     if (perf) rig.state.dayDist = 70;
     gfx.setPreset('day', true);
     hud.reset(world);
+    const ct = hud.coinTarget();
+    floaters.setCoinTarget(ct.x, ct.y);
     game.world = world;
     game.queue = queue;
   }
@@ -341,8 +389,11 @@ export function createGame(canvas, uiRoot) {
   /** @param {any} ev */
   function consumeEvents(ev) {
     const w = world;
+    const u = w.units;
+    const heroI = w.hero.unit;
     for (let k = 0; k < ev.count; k++) {
       const t = ev.type[k];
+      feel(w, ev, k, t, u, heroI);
       if (t === EV.ALERT) {
         const kind = ev.b[k];
         const sid = ev.a[k];
@@ -385,6 +436,72 @@ export function createGame(canvas, uiRoot) {
         tool.sel = TOOL_NONE;
       }
     }
+  }
+
+  /**
+   * Feel pass (docs/12 F1): numbers, corpses, sounds, shake and hit-stop from one event.
+   * @param {any} w @param {any} ev @param {number} k @param {number} t @param {any} u @param {number} heroI
+   */
+  function feel(w, ev, k, t, u, heroI) {
+    const x = ev.x[k],
+      y = ev.y[k];
+    if (t === EV.DAMAGE) {
+      const i = ev.a[k],
+        src = ev.b[k],
+        v = ev.v[k];
+      if (i === heroI) {
+        floaters.spawn(FLOAT.HURT, x, y, v, -2);
+        audio.at('hurt', x, y);
+        hud.hurt(Math.min(0.35, v / 60));
+        if (v >= 10) shakeAt(0.12, x, y);
+      } else if (src === SRC.HERO) {
+        floaters.spawn(FLOAT.HERO_DEALT, x, y, v, i);
+        audio.at('hitFlesh', x, y, 0.8);
+      } else if (src === SRC.BLAST) floaters.spawn(FLOAT.BIG, x, y, v, i);
+      else {
+        floaters.spawn(FLOAT.TOWER, x, y, v, i);
+        audio.at('boltHit', x, y, 0.5);
+      }
+    } else if (t === EV.DEATH) {
+      const i = ev.a[k],
+        src = ev.v[k];
+      if (units) units.addCorpse(ev.b[k], x, y, u.fx[i], u.fy[i]);
+      audio.at('death', x, y, 0.7, ev.b[k] === ARCH.HERO ? 0.6 : 1);
+      const bounty = w.content.arch[ev.b[k]].bounty;
+      if (bounty > 0 && src !== SRC.BLAST) {
+        floaters.spawn(FLOAT.COIN, x, y, bounty, -1);
+        audio.at('coin', x, y, 0.35);
+      }
+      if (src === SRC.HERO && settings.hitStop && time - lastHitStop > 0.18) {
+        lastHitStop = time;
+        clock.freeze = 0.045;
+        shakeAt(0.06, x, y);
+      }
+    } else if (t === EV.FIRE) audio.at(ev.a[k] === -2 ? 'arrow' : 'boltFire', x, y, 0.45);
+    else if (t === EV.STRUCTURE_DAMAGE) {
+      if (structs) structs.hit(ev.a[k]);
+      const kind = ev.b[k];
+      if (kind !== KIND.KEEP)
+        audio.at(kind === KIND.PALISADE || kind === KIND.GATE ? 'hitWood' : 'hitStone', x, y, 0.55);
+    } else if (t === EV.KEEP_DAMAGE) {
+      floaters.spawn(FLOAT.KEEP, x, y, ev.v[k], -3);
+      audio.at('keepHit', x, y, 0.8);
+      hud.hurt(Math.min(0.4, ev.v[k] / 40));
+      shakeAt(0.05, x, y);
+    } else if (t === EV.STRUCTURE_STATE) {
+      if (ev.b[k] === SSTATE.RUBBLE) {
+        audio.at('wallBreak', x, y);
+        shakeAt(0.32, x, y);
+      } else if (w.phase === PHASE.DAY && ev.b[k] === SSTATE.INTACT && ev.a[k] >= 0) audio.ui('build', 0.6);
+    } else if (t === EV.EXPLODE) {
+      audio.at('blast', x, y);
+      shakeAt(0.5, x, y);
+    } else if (t === EV.HERO_SWING) audio.at('swing', x, y, ev.a[k] > 0 ? 0.9 : 0.6);
+    else if (t === EV.HORN) audio.ui('horn');
+    else if (t === EV.REPAIR) floaters.spawn(FLOAT.HEAL, x, y, ev.v[k] * 10, ev.a[k] + 100000);
+    else if (t === EV.REJECT) audio.ui('reject');
+    else if (t === EV.ABILITY) audio.at(ev.a[k] === 1 ? 'rally' : 'hitStone', x, y);
+    else if (t === EV.PHASE && ev.a[k] === PHASE.DAWN) audio.ui('dawn');
   }
 
   /** HUD view (one reused object). */
@@ -479,12 +596,15 @@ export function createGame(canvas, uiRoot) {
     if (w.phase === PHASE.NIGHT) rig.setRig(clock.tactical || h.down ? RIG.TACTICAL : RIG.BATTLE);
     else rig.setRig(RIG.DAY);
     if (w.phase === PHASE.NIGHT && rig.state.rig === RIG.BATTLE) rig.focus(heroPos.x, heroPos.y);
+    rig.shake.enabled = settings.shake;
     rig.update(dt, hp, aim.valid ? aim : null);
+    if (w.phase === PHASE.NIGHT && hp) audio.setListener(hp.x, hp.y, 26);
+    else audio.setListener(rig.state.lx, rig.state.ly, 40);
 
     // world presentation
     updateGhost();
     /** @type {any} */ (units).update(w, alpha, time);
-    /** @type {any} */ (structs).update(w);
+    /** @type {any} */ (structs).update(w, time);
     const day = w.phase === PHASE.DAY;
     if (dayOverlay) dayOverlay.visible = day || w.phase === PHASE.PERF;
     const nightDef = w.content.nights[Math.min(w.night, w.content.nights.length) - 1];
@@ -506,6 +626,7 @@ export function createGame(canvas, uiRoot) {
     /** @type {any} */ (overlays).update(ovView);
 
     view.world = w;
+    floaters.update(dt, projectH);
     hud.update(view, now);
     for (const fn of game.hooks.frame) fn(dt);
     gfx.render();
@@ -529,6 +650,8 @@ export function createGame(canvas, uiRoot) {
       /** @type {((ev:any) => void)[]} */ events: [],
     },
     /** Replay of the current run (seed + commands). */
+    audio,
+    settings,
     replay() {
       return queue.toReplay(world.seed, world.mode, world.perfN);
     },

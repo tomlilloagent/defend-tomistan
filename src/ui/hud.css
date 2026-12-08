@@ -459,3 +459,71 @@ table.sum td:nth-child(n + 2) {
   border-left: 3px solid var(--gold);
   padding: 4px 8px;
 }
+
+/* ---- feel pass (docs/12 F1): floating numbers, coins, hurt vignette */
+.floaters {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.fl {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: 800;
+  font-size: 15px;
+  color: #fff;
+  text-shadow:
+    0 1px 0 #000,
+    0 0 3px #000;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+.fl.tower {
+  font-size: 11px;
+  color: #ffd9a0;
+  font-weight: 600;
+}
+.fl.hurt {
+  color: #ff6a55;
+  font-size: 16px;
+}
+.fl.keep {
+  color: #ff4b3a;
+  font-size: 18px;
+}
+.fl.coin {
+  color: var(--gold);
+  font-size: 13px;
+}
+.fl.heal {
+  color: var(--ok);
+}
+.fl.big {
+  color: #ffd24a;
+  font-size: 22px;
+}
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(190, 20, 10, 0.75) 100%);
+}
+.pause .settings {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font: 14px system-ui;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  padding: 12px 16px;
+}
+.pause .settings label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

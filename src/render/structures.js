@@ -79,6 +79,10 @@ export function createStructureMeshes(scene, mat, cap) {
   const tmp = new THREE.Color();
   const hurt = col(PALETTE.soot);
   const blockC = col(PALETTE.stoneDark);
+  const white = new THREE.Color(1, 1, 1);
+  // hit flash + shudder per structure id (docs/12 F1)
+  const hitT = new Float32Array(cap).fill(9);
+  let lastT = 0;
 
   /** @param {THREE.InstancedMesh} m @param {number} n @param {number} x @param {number} z @param {number} sy */
   function put(m, n, x, z, sy) {
@@ -103,8 +107,15 @@ export function createStructureMeshes(scene, mat, cap) {
 
   return {
     meshes,
-    /** @param {any} world */
-    update(world) {
+    /** A structure was hit. @param {number} id */
+    hit(id) {
+      if (id >= 0 && id < cap) hitT[id] = 0;
+    },
+    /** @param {any} world @param {number} [time] seconds */
+    update(world, time = 0) {
+      let dt = time - lastT;
+      lastT = time;
+      if (dt < 0 || dt > 0.1) dt = 0.016;
       counts.fill(0);
       const ss = world.structures;
       for (let k = 0; k < ss.length; k++) {
@@ -115,9 +126,17 @@ export function createStructureMeshes(scene, mat, cap) {
         const n = counts[mk]++;
         if (n >= m.instanceMatrix.count) continue;
         const f = s.maxHp > 0 ? s.hp / s.maxHp : 1;
-        put(m, n, s.x, s.y, mk === RUBBLE ? 1 : 0.75 + 0.25 * f);
+        let jx = 0;
+        let fl = 0;
+        if (k < cap && hitT[k] < 0.16) {
+          hitT[k] += dt;
+          fl = 1 - hitT[k] / 0.16;
+          jx = Math.sin(hitT[k] * 90) * 0.05 * fl;
+        }
+        put(m, n, s.x + jx, s.y, mk === RUBBLE ? 1 : 0.75 + 0.25 * f);
         tmp.setRGB(1, 1, 1);
         if (mk !== RUBBLE && f < 1) tmp.lerp(hurt, (1 - f) * 0.65);
+        if (fl > 0) tmp.lerp(white, fl * 0.6);
         color(m, n, tmp);
       }
       // perf scene: player-toggled blocks render as stone walls
