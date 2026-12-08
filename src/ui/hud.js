@@ -174,7 +174,7 @@ export function createHud(root, app) {
     panel.className = 'panel menu';
     panel.innerHTML = `
       <h1>Defend Tomistan</h1>
-      <p class="sub">S1 greybox · five nights · hold the keep</p>
+      <p class="sub">Greybox · seven nights · hold the keep</p>
       <div class="btns"><button class="go" data-a="run">Start run</button>
       <button data-a="perf">Perf scene (500 units)</button></div>
       <div class="cols"><div><h3>Day</h3>${controlsTable(CONTROLS_DAY)}</div>
@@ -263,7 +263,7 @@ export function createHud(root, app) {
         .join('');
       panel.className = 'panel end ' + (win ? 'win' : 'loss');
       panel.innerHTML = `<h1>${win ? 'Victory' : 'Defeat'}</h1>
-        <p class="sub">${win ? 'Five nights held. Tomistan stands.' : `The keep fell on night ${w.night}.`}</p>
+        <p class="sub">${win ? `${w.rules.run.nights} nights held. Tomistan stands.` : `The keep fell on night ${w.night}.`}</p>
         <table class="sum"><tr><th>Night</th><th>Slain</th><th>Lost</th><th>Keep dmg</th><th>Keep HP</th><th></th></tr>${rows}</table>
         <div class="btns"><button class="go" data-a="run">New run</button><button data-a="menu">Main menu</button></div>`;
       panel.querySelectorAll('button').forEach((b) => {

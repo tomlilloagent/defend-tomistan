@@ -31,7 +31,7 @@ export function recordBotRun(seed, o = {}) {
   const q = new CommandQueue();
   const bot = o.hero === 'idle' ? null : new HeroBot();
   const push = (c) => q.push(c);
-  const maxNights = o.maxNights ?? 5;
+  const maxNights = o.maxNights ?? 7;
   let guard = 0;
   while (world.phase !== PHASE.VICTORY && world.phase !== PHASE.DEFEAT && guard++ < 200000) {
     if (world.phase === PHASE.DAY) {

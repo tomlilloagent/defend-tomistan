@@ -1,12 +1,25 @@
 // @ts-check
 // Validates the data tables at load and compiles them into dense runtime tables indexed by
 // archetype / structure-kind id (docs/09 §6.3). On failure it throws naming table, entry and field.
-import { obj, num, int, str, bool, enumOf, optional, arr, ref, validateTable } from '../core/schema.js';
+import {
+  obj,
+  num,
+  int,
+  str,
+  bool,
+  enumOf,
+  optional,
+  arr,
+  ref,
+  record,
+  validateTable,
+} from '../core/schema.js';
 import { RULES } from '../data/rules.js';
 import { BUILDINGS, BUILD_MENU } from '../data/buildings.js';
 import { ENEMIES } from '../data/enemies.js';
 import { HEROES } from '../data/heroes.js';
 import { NIGHTS } from '../data/nights.js';
+import { TEMPLATES } from '../data/waves.js';
 import { MAPS, MAP_LEGEND } from '../data/maps.js';
 import { ARCH, ARCH_COUNT, KIND, KIND_KEYS, FIELD } from './constants.js';
 
@@ -42,6 +55,7 @@ const enemySchema = obj({
   climbs: bool(),
   radius: num({ min: 0.05, max: 0.5 }),
   heavy: optional(bool()),
+  ranged: optional(bool()),
   fuse: optional(
     obj({
       seconds: num({ min: 0 }),
@@ -95,22 +109,37 @@ const heroSchema = obj({
   }),
 });
 
+const templateSchema = obj({
+  name: str(),
+  units: arr(obj({ enemy: ref('enemies'), count: int({ min: 1 }) }), { min: 1 }),
+});
+
 const nightSchema = obj({
   night: int({ min: 1 }),
+  title: str(),
+  debutText: str(),
   spawnWindow: num({ min: 1 }),
   routes: arr(enumOf(['A', 'B']), { min: 1 }),
-  waves: arr(obj({ enemy: ref('enemies'), count: int({ min: 1 }), groupSize: int({ min: 1 }) }), { min: 1 }),
+  budget: int({ min: 1 }),
+  fixed: optional(arr(obj({ template: ref('templates'), route: enumOf(['A', 'B']) }), { min: 1 })),
+  debut: ref('templates'),
+  crowned: optional(int({ min: 0, max: 3 })),
+  mix: record(int({ min: 1 })),
 });
 
 /**
  * Validate every data table. Throws on the first failure.
  */
 export function validateData() {
-  const ctx = { tables: { buildings: BUILDINGS, enemies: ENEMIES, heroes: HEROES } };
+  const ctx = { tables: { buildings: BUILDINGS, enemies: ENEMIES, heroes: HEROES, templates: TEMPLATES } };
+  validateTable('templates', TEMPLATES, templateSchema, ctx);
   validateTable('buildings', BUILDINGS, buildingSchema, ctx);
   validateTable('enemies', ENEMIES, enemySchema, ctx);
   validateTable('heroes', HEROES, heroSchema, ctx);
-  for (let i = 0; i < NIGHTS.length; i++) nightSchema(NIGHTS[i], `nights[${i}]`, ctx);
+  for (let i = 0; i < NIGHTS.length; i++) {
+    nightSchema(NIGHTS[i], `nights[${i}]`, ctx);
+    for (const k of Object.keys(NIGHTS[i].mix)) ref('templates')(k, `nights[${i}].mix.${k}`, ctx);
+  }
   if (NIGHTS.length !== RULES.run.nights)
     throw new Error(
       `Data validation failed at nights: ${NIGHTS.length} nights but rules.run.nights = ${RULES.run.nights}`,
@@ -148,7 +177,8 @@ export function validateData() {
  * @property {number} field
  * @property {boolean} climbs
  * @property {number} radius
- * @property {boolean} heavy resists knockback
+ * @property {boolean} heavy resists knockback; leads its group
+ * @property {boolean} ranged shoots arrows instead of hitting in melee
  * @property {any} fuse
  */
 
@@ -196,11 +226,14 @@ export function getContent() {
     climbs: false,
     radius: hero.radius,
     heavy: true,
+    ranged: false,
     fuse: null,
   };
   for (const [key, id] of [
     ['goblin', ARCH.GOBLIN],
     ['sapper', ARCH.SAPPER],
+    ['goblinArcher', ARCH.ARCHER],
+    ['orc', ARCH.ORC],
   ]) {
     const e = ENEMIES[key];
     arch[/** @type {number} */ (id)] = {
@@ -219,6 +252,7 @@ export function getContent() {
       climbs: e.climbs,
       radius: e.radius,
       heavy: !!e.heavy,
+      ranged: !!e.ranged,
       fuse: e.fuse ?? null,
     };
   }
@@ -238,8 +272,30 @@ export function getContent() {
       attack: b.attack ?? null,
     };
   });
-  const enemyArchByKey = { goblin: ARCH.GOBLIN, sapper: ARCH.SAPPER };
+  const enemyArchByKey = {
+    goblin: ARCH.GOBLIN,
+    sapper: ARCH.SAPPER,
+    goblinArcher: ARCH.ARCHER,
+    orc: ARCH.ORC,
+  };
+  // templates: members in spawn order, leaders (heavy) first; cost = sum of enemy costs
+  /** @type {Record<string, {key:string, name:string, cost:number, members:number[]}>} */
+  const templates = {};
+  for (const key of Object.keys(TEMPLATES)) {
+    const tp = TEMPLATES[key];
+    /** @type {number[]} */
+    const members = [];
+    let cost = 0;
+    for (const u of tp.units) {
+      const a = /** @type {Record<string, number>} */ (enemyArchByKey)[u.enemy];
+      for (let k = 0; k < u.count; k++) members.push(a);
+      cost += ENEMIES[u.enemy].cost * u.count;
+    }
+    members.sort((p, q) => (arch[q].heavy ? 1 : 0) - (arch[p].heavy ? 1 : 0));
+    templates[key] = { key, name: tp.name, cost, members };
+  }
   cached = Object.freeze({
+    templates,
     rules: RULES,
     arch,
     kinds,

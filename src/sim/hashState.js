@@ -27,6 +27,7 @@ export function hashState(world) {
   h.array(u.target, n);
   h.array(u.targetS, n);
   h.array(u.cooldown, n);
+  h.array(u.leader, n);
   const p = world.proj;
   h.array(p.alive, p.highWater);
   h.array(p.x, p.highWater);

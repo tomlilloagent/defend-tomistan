@@ -108,9 +108,9 @@ export const REJECT_TEXT = [
 export const TEAM = Object.freeze({ ENEMY: 0, PLAYER: 1 });
 
 /** Unit archetype ids (dense). */
-export const ARCH = Object.freeze({ HERO: 0, GOBLIN: 1, SAPPER: 2 });
-export const ARCH_COUNT = 3;
-export const ARCH_KEYS = ['hero', 'goblin', 'sapper'];
+export const ARCH = Object.freeze({ HERO: 0, GOBLIN: 1, SAPPER: 2, ARCHER: 3, ORC: 4 });
+export const ARCH_COUNT = 5;
+export const ARCH_KEYS = ['hero', 'goblin', 'sapper', 'goblinArcher', 'orc'];
 
 export const USTATE = Object.freeze({
   MOVE: 0,

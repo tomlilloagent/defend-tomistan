@@ -6,7 +6,7 @@
 // (sappers). Steering = field direction + separation; tile collision; no allocation.
 import { DT, DX, DY, DIR_NONE, EV, TEAM, USTATE, SSTATE, FLAG, ALERT, MODE } from './constants.js';
 import { damageStructure, gapNear } from './structures.js';
-import { hitUnit, killUnit, SRC } from './combat.js';
+import { hitUnit, killUnit, fireArrow, SRC } from './combat.js';
 import { nextInt } from '../core/rng.js';
 
 /**
@@ -312,6 +312,18 @@ export function updateEnemies(world) {
             continue;
           }
         }
+        // a group keeps its leader's pace while near it (docs/06 §6.3: columns read as columns)
+        let speed = a.speed;
+        const lh = u.leader[i];
+        if (lh >= 0) {
+          const li = u.resolve(lh);
+          if (li >= 0 && li !== i) {
+            const ldx = u.x[li] - x,
+              ldy = u.y[li] - y;
+            const ls = arch[u.arch[li]].speed;
+            if (ls < speed && ldx * ldx + ldy * ldy < 16) speed = ls;
+          } else if (li < 0) u.leader[i] = -1;
+        }
         const f = fields[a.field];
         const d = f.dir[t];
         let tx, ty;
@@ -347,8 +359,8 @@ export function updateEnemies(world) {
           if (l > 1e-4) {
             u.fx[i] = dx / l;
             u.fy[i] = dy / l;
-            u.vx[i] = u.fx[i] * a.speed;
-            u.vy[i] = u.fy[i] * a.speed;
+            u.vx[i] = u.fx[i] * speed;
+            u.vy[i] = u.fy[i] * speed;
           }
         }
       }
@@ -368,7 +380,8 @@ export function updateEnemies(world) {
             u.fy[i] = dy / d;
           }
           if (u.cooldown[i] <= 0) {
-            hitUnit(world, hi, a.dmgUnit * u.dmgMul[i], false, SRC.ENEMY, x, y);
+            if (a.ranged) fireArrow(world, i, hi, a.dmgUnit * u.dmgMul[i]);
+            else hitUnit(world, hi, a.dmgUnit * u.dmgMul[i], false, SRC.ENEMY, x, y);
             u.cooldown[i] = 1 / a.rate;
           }
         }

@@ -18,6 +18,22 @@ function archGeometry(arch) {
     b.box(-0.28, 0, -0.22, 0.28, 0.9, 0.22, white, 0.85); // body (tinted imperial red)
     b.box(-0.17, 0.9, -0.17, 0.17, 1.2, 0.17, col(PALETTE.plaster), 0.9); // head
     b.box(-0.07, 0.35, 0.22, 0.07, 0.5, 0.75, col(PALETTE.stone), 0.9); // sword pointing forward
+  } else if (arch === ARCH.ARCHER) {
+    // small, a short bow taller than itself, a reed quiver (docs/06 §4.3)
+    b.box(-0.17, 0, -0.15, 0.17, 0.52, 0.15, white, 0.85);
+    b.box(-0.1, 0.4, 0.15, -0.04, 0.46, 0.21, pale, 1);
+    b.box(0.04, 0.4, 0.15, 0.1, 0.46, 0.21, pale, 1);
+    b.box(0.2, 0.05, 0.12, 0.25, 0.95, 0.18, col(PALETTE.woodDark), 1); // bow
+    b.box(-0.12, 0.2, -0.3, 0.02, 0.62, -0.15, col(PALETTE.dirt), 0.9); // quiver
+  } else if (arch === ARCH.ORC) {
+    // large, round wagon-board shield, heavy club (docs/06 §4.4)
+    b.box(-0.32, 0, -0.26, 0.32, 0.95, 0.26, white, 0.85);
+    b.box(-0.18, 0.95, -0.18, 0.18, 1.2, 0.18, white, 0.8); // head
+    b.box(-0.11, 1.02, 0.18, -0.04, 1.08, 0.23, pale, 1);
+    b.box(0.04, 1.02, 0.18, 0.11, 1.08, 0.23, pale, 1);
+    b.box(-0.42, 0.15, 0.28, 0.3, 0.9, 0.38, col(PALETTE.wood), 0.95); // shield
+    b.box(-0.2, 0.4, 0.38, 0.06, 0.66, 0.41, col(PALETTE.woad), 1); // painted spiral (flat)
+    b.box(0.32, 0.3, -0.05, 0.42, 0.4, 0.55, col(PALETTE.woodDark), 1); // club
   } else if (arch === ARCH.SAPPER) {
     b.box(-0.22, 0, -0.2, 0.22, 0.55, 0.2, white, 0.85);
     b.box(-0.2, 0.15, -0.42, 0.2, 0.55, -0.18, col(PALETTE.sapperKeg), 0.85); // keg on the back
@@ -32,7 +48,7 @@ function archGeometry(arch) {
   return b.build();
 }
 
-const BASE_COLOR = [PALETTE.imperialRed, PALETTE.goblin, PALETTE.goblinDark];
+const BASE_COLOR = [PALETTE.imperialRed, PALETTE.goblin, PALETTE.goblinDark, PALETTE.goblinBow, PALETTE.orc];
 
 /**
  * @param {THREE.Scene} scene @param {THREE.Material} mat @param {number} cap

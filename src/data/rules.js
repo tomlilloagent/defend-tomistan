@@ -26,7 +26,7 @@ export const RULES = deepFreeze({
     hpBucketFrac: 0.1, // docs/09 §5.2: fields re-dirty when a structure crosses a 10% HP bucket
   },
   run: {
-    nights: 5, // S1 brief: 5 fixed nights
+    nights: 7, // docs/07 §4 MVP night table (docs/12 F4)
     // Supplies: S1's single currency (playtest change, DEVLOG 2026-12-08). Start = docs/03 §2.1
     // Humans' 160 wood + 60 stone; gold had no use in S1.
     startSupplies: 220,
@@ -58,5 +58,6 @@ export const RULES = deepFreeze({
   combat: {
     minDamage: 1, // docs/05 §4: max(1, damage − armour)
     projectileSpeed: 14, // PICKED: tiles per second, for homing flight time
+    arrowSpeed: 11, // PICKED: enemy Bowman arrows (a little slower, so they read)
   },
 });

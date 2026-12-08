@@ -1,47 +1,88 @@
 // @ts-check
-// The five fixed S1 nights. Goblin Raiders 30–150 per night (S1 brief); Sappers debut on night 3.
-// The budget wave generator and threat draft arrive in S2 (docs/07); these are hand-authored.
-// Each wave entry is spread over the spawn window in groups of `groupSize`, alternating routes.
+// The seven MVP nights (docs/07 §4, docs/12 F4): one new thing per night. Night 1 is a fixed
+// teaching threat; later nights are generated from a budget (in enemy cost units) and a template
+// mix by the wave generator (sim/waves.js). `debut` is always in the plan. Budgets are in this
+// game's scale (about 4× the docs' numbers, which assume smaller groups). PICKED and tuned by the
+// headless bot sweep (DEVLOG).
 import { deepFreeze } from '../core/schema.js';
 
 export const NIGHTS = deepFreeze([
   {
     night: 1,
-    spawnWindow: 25, // docs/12 F2: a gentler first night (was 30 in 20 s)
+    title: 'Smoke on the Road',
+    debutText: 'Goblin Raiders',
+    spawnWindow: 25,
     routes: ['A'],
-    waves: [{ enemy: 'goblin', count: 18, groupSize: 3 }],
+    budget: 72,
+    fixed: [
+      { template: 'rush', route: 'A' },
+      { template: 'rush', route: 'A' },
+      { template: 'rush', route: 'A' },
+    ],
+    debut: 'rush',
+    mix: { rush: 1 },
   },
   {
     night: 2,
-    spawnWindow: 25,
+    title: 'Reed-Shooters',
+    debutText: 'Goblin Bowmen: they shoot from 6 tiles but not through walls',
+    spawnWindow: 30,
     routes: ['A', 'B'],
-    waves: [{ enemy: 'goblin', count: 50, groupSize: 5 }],
+    budget: 180,
+    debut: 'bowLine',
+    mix: { rush: 3, bowLine: 2 },
   },
   {
     night: 3,
-    spawnWindow: 30,
+    title: 'Shield-Men',
+    debutText: 'Orc Shieldmen: armoured, slow, they lead columns',
+    spawnWindow: 35,
     routes: ['A', 'B'],
-    waves: [
-      { enemy: 'goblin', count: 70, groupSize: 7 },
-      { enemy: 'sapper', count: 4, groupSize: 1 },
-    ],
+    budget: 260,
+    debut: 'orcColumn',
+    mix: { rush: 3, bowLine: 2, orcColumn: 2 },
   },
   {
     night: 4,
-    spawnWindow: 45,
+    title: 'Something That Hums',
+    debutText: 'Goblin Sappers: they blow walls open, kill them first',
+    spawnWindow: 40,
     routes: ['A', 'B'],
-    waves: [
-      { enemy: 'goblin', count: 100, groupSize: 10 },
-      { enemy: 'sapper', count: 4, groupSize: 1 },
-    ],
+    budget: 320,
+    debut: 'sapperRaid',
+    mix: { rush: 3, bowLine: 2, orcColumn: 2, sapperRaid: 2 },
   },
   {
     night: 5,
-    spawnWindow: 70,
+    title: 'The Crowned',
+    debutText: 'A Crowned elite: twice as tough, it drops a chest',
+    spawnWindow: 45,
     routes: ['A', 'B'],
-    waves: [
-      { enemy: 'goblin', count: 150, groupSize: 10 },
-      { enemy: 'sapper', count: 6, groupSize: 1 },
-    ],
+    budget: 360,
+    debut: 'orcColumn',
+    crowned: 1,
+    mix: { rush: 2, bowLine: 2, orcColumn: 3, sapperRaid: 2 },
+  },
+  {
+    night: 6,
+    title: 'Every Road',
+    debutText: 'Mixed warbands on every road',
+    spawnWindow: 50,
+    routes: ['A', 'B'],
+    budget: 420,
+    debut: 'sapperRaid',
+    crowned: 1,
+    mix: { rush: 2, bowLine: 3, orcColumn: 3, sapperRaid: 3 },
+  },
+  {
+    night: 7,
+    title: 'The Warhost',
+    debutText: 'The final night: a Warhost of Shieldmen escorting Sappers',
+    spawnWindow: 55,
+    routes: ['A', 'B'],
+    budget: 500,
+    debut: 'warhost',
+    crowned: 1,
+    mix: { rush: 2, bowLine: 2, orcColumn: 3, sapperRaid: 2 },
   },
 ]);

@@ -27,6 +27,8 @@ export const PALETTE = deepFreeze({
   gold: '#e0b24a',
   goblin: '#8fae3c',
   goblinDark: '#5b7029',
+  goblinBow: '#a7b84a',
+  orc: '#6f7d4a',
   woad: '#4d4f8c',
   soot: '#2f2a28',
   sapperKeg: '#e0762b',

@@ -162,7 +162,13 @@ export function createOverlays(scene, litMat, caps) {
     setColor(bars, barN++, c);
   }
 
-  const chipCols = [col(PALETTE.imperialRed), col(PALETTE.goblinDark), col(PALETTE.sapperKeg)];
+  const chipCols = [
+    col(PALETTE.imperialRed),
+    col(PALETTE.goblinDark),
+    col(PALETTE.sapperKeg),
+    col(PALETTE.goblinBow),
+    col(PALETTE.wood),
+  ];
   /** @param {number} arch */
   function chipColor(arch) {
     return chipCols[arch] || chipCols[1];

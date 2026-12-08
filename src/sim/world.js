@@ -13,7 +13,7 @@ import { Projectiles } from './projectiles.js';
 import { addStructure, updateTileCost } from './structures.js';
 import { createLines, traceAll } from './pathLines.js';
 import { createHeroState, spawnHero } from './hero.js';
-import { createNightStats } from './phases.js';
+import { createNightStats, planTonight } from './phases.js';
 import { FIELD_COUNT, KIND, MODE, PHASE, TEAM, USTATE, ARCH } from './constants.js';
 import { nextFloat, nextInt } from '../core/rng.js';
 
@@ -100,10 +100,14 @@ export function createWorld(opts = {}) {
     /** kill bounties this night, paid at dawn */
     loot: 0,
     hero: createHeroState(map.heroStart.x, map.heroStart.y),
+    /** @type {import('./waves.js').NightPlan|null} tonight's plan (shown all day) */
+    tonight: null,
     director: {
       t: new Int32Array(0),
       route: new Uint8Array(0),
       arch: new Uint8Array(0),
+      group: new Int16Array(0),
+      leader: new Int32Array(0),
       n: 0,
       next: 0,
       nightTick: 0,
@@ -124,7 +128,10 @@ export function createWorld(opts = {}) {
   for (let i = 0; i < grid.N; i++) updateTileCost(world, i);
   const keepS = addStructure(world, KIND.KEEP, map.keep.x, map.keep.y, 0);
   world.keepId = keepS.id;
-  if (mode === MODE.RUN) spawnHero(world);
+  if (mode === MODE.RUN) {
+    spawnHero(world);
+    planTonight(world);
+  }
   computeAllFields(world);
   if (mode === MODE.PERF) spawnPerfUnits(world, world.perfN);
   return world;

@@ -203,6 +203,34 @@ function fireProjectile(world, s, ti, dmg) {
   world.events.push(EV.FIRE, s.id, k, s.cx, s.cy, 0);
 }
 
+/**
+ * An enemy Bowman's arrow (docs/06 §4.3): homing on unit ti, projectile kind 2. FIRE has a = -2.
+ * @param {any} world @param {number} i shooter @param {number} ti target unit @param {number} dmg
+ */
+export function fireArrow(world, i, ti, dmg) {
+  const p = world.proj;
+  const k = p.pool.alloc();
+  if (k < 0) return;
+  const u = world.units;
+  p.x[k] = p.px[k] = p.sx[k] = u.x[i];
+  p.y[k] = p.py[k] = p.sy[k] = u.y[i];
+  p.tx[k] = u.x[ti];
+  p.ty[k] = u.y[ti];
+  p.target[k] = u.handle(ti);
+  p.t[k] = 0;
+  const dx = u.x[ti] - u.x[i],
+    dy = u.y[ti] - u.y[i];
+  const fl = Math.sqrt(dx * dx + dy * dy) / world.rules.combat.arrowSpeed;
+  p.flight[k] = fl < 0.05 ? 0.05 : fl;
+  p.dmg[k] = dmg;
+  p.src[k] = -1;
+  p.kind[k] = 2;
+  world.events.push(EV.FIRE, -2, k, u.x[i], u.y[i], 0);
+}
+
+/** projectile kind → damage source */
+const PROJ_SRC = [SRC.TOWER, SRC.KEEP, SRC.ENEMY];
+
 /** @param {any} world */
 export function updateProjectiles(world) {
   const p = world.proj;
@@ -223,8 +251,7 @@ export function updateProjectiles(world) {
     p.x[k] = p.sx[k] + (p.tx[k] - p.sx[k]) * f;
     p.y[k] = p.sy[k] + (p.ty[k] - p.sy[k]) * f;
     if (f >= 1) {
-      if (ti >= 0)
-        hitUnit(world, ti, p.dmg[k], false, p.kind[k] === 1 ? SRC.KEEP : SRC.TOWER, p.sx[k], p.sy[k]);
+      if (ti >= 0) hitUnit(world, ti, p.dmg[k], false, PROJ_SRC[p.kind[k]], p.sx[k], p.sy[k]);
       world.events.push(EV.IMPACT, k, 0, p.x[k], p.y[k], 0);
       p.pool.release(k);
     }

@@ -27,6 +27,15 @@ const GREYBOX = {
     { x: 29, y: 21 },
     { x: 20, y: 29 },
   ],
+  // later towers deeper in, covering the keep approach
+  extraTowers: [
+    { x: 28, y: 24 },
+    { x: 24, y: 28 },
+    { x: 28, y: 27 },
+    { x: 27, y: 28 },
+    { x: 29, y: 25 },
+    { x: 25, y: 29 },
+  ],
 };
 
 /** @type {Record<string, DayPolicy>} */
@@ -58,6 +67,10 @@ export const POLICIES = {
     for (const l of GREYBOX.gapLines) push({ t: 'placeLine', b: 'stone', ...l });
     for (const t of GREYBOX.towers) push({ t: 'place', b: 'tower', ...t });
     for (const l of GREYBOX.innerLines) push({ t: 'placeLine', b: 'palisade', ...l });
+    if (world.night >= 4) {
+      for (const l of GREYBOX.innerLines) push({ t: 'placeLine', b: 'stone', ...l });
+      for (const t of GREYBOX.extraTowers) push({ t: 'place', b: 'tower', ...t });
+    }
   },
 };
 

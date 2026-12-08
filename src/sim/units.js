@@ -32,6 +32,7 @@ export class Units {
     this.passTile = new Int32Array(cap); // tile this unit may stand in although it is solid (after a climb)
     this.inside = new Uint8Array(cap); // has entered the INSIDE region
     this.hitT = new Float32Array(cap); // presentation: time since last hit
+    this.leader = new Int32Array(cap); // handle of the group's leader (docs/06 §6.3) or -1
   }
 
   get highWater() {
@@ -60,6 +61,7 @@ export class Units {
     this.passTile[i] = -1;
     this.inside[i] = 0;
     this.hitT[i] = 99;
+    this.leader[i] = -1;
     return i;
   }
 

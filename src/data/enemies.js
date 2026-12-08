@@ -19,6 +19,42 @@ export const ENEMIES = deepFreeze({
     climbs: true,
     radius: 0.28, // PICKED
   },
+  goblinArcher: {
+    // docs/06 §4.3: shoots from 6 tiles, cannot shoot through structures, stops still to shoot
+    name: 'Goblin Bowman',
+    cost: 5,
+    hp: 25,
+    armour: 0,
+    speed: 2.6,
+    dmgUnit: 5,
+    dmgStructure: 1,
+    rate: 0.7,
+    range: 6,
+    aggro: 6, // PICKED: a Bowman looks for a target at its shooting range
+    bounty: 1,
+    field: 'keep',
+    climbs: false,
+    radius: 0.26,
+    ranged: true,
+  },
+  orc: {
+    // docs/06 §4.4: walks in a column, soaks damage, leads its group
+    name: 'Orc Shieldman',
+    cost: 10,
+    hp: 90,
+    armour: 3,
+    speed: 1.8,
+    dmgUnit: 10,
+    dmgStructure: 8,
+    rate: 0.8,
+    range: 1.0,
+    aggro: 2, // docs/06 §4.4: attacks units within 2 tiles
+    bounty: 2,
+    field: 'keep',
+    climbs: false,
+    radius: 0.4,
+    heavy: true, // resists knockback; leads its group (docs/06 §6.3)
+  },
   sapper: {
     name: 'Goblin Sapper',
     cost: 8,

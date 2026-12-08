@@ -6,6 +6,7 @@ import { DT, EV, PHASE, TEAM, USTATE, SSTATE, KIND, TICK_HZ } from './constants.
 import { nextFloat, nextInt } from '../core/rng.js';
 import { restoreStructure, markFieldsDirty } from './structures.js';
 import { resetHero } from './hero.js';
+import { planNight } from './waves.js';
 
 /** @returns {any} */
 export function createNightStats() {
@@ -33,33 +34,37 @@ function resetNightStats(ns) {
 }
 
 /**
- * Build the night's spawn plan: each wave is split into groups spread over the spawn window,
- * alternating between the night's routes, with tick jitter from the `waves` stream.
+ * Plan tonight (DAY start): the generator's standard plan. The threat draft may replace it.
+ * @param {any} world
+ */
+export function planTonight(world) {
+  world.tonight = planNight(world, world.night);
+}
+
+/**
+ * Build the night's spawn plan from `world.tonight`: groups are spread evenly over the spawn
+ * window in plan order, with tick jitter from the `waves` stream; a group's members follow each
+ * other 4 ticks apart, leaders first.
  * @param {any} world
  */
 export function buildPlan(world) {
   const def = world.content.nights[world.night - 1];
-  const routeKeys = world.mapInfo.routeKeys;
-  /** @type {{t:number, r:number, a:number, seq:number}[]} */
+  const plan = world.tonight;
+  const T = world.content.templates;
+  /** @type {{t:number, r:number, a:number, g:number, seq:number}[]} */
   const entries = [];
   const windowTicks = Math.round(def.spawnWindow * TICK_HZ);
+  const G = plan.groups.length;
   let seq = 0;
-  for (let w = 0; w < def.waves.length; w++) {
-    const wave = def.waves[w];
-    const arch = world.content.enemyArchByKey[wave.enemy];
-    const groups = Math.ceil(wave.count / wave.groupSize);
-    let left = wave.count;
-    for (let g = 0; g < groups; g++) {
-      const route = routeKeys.indexOf(def.routes[(g + w) % def.routes.length]);
-      const base = Math.floor((windowTicks * (g + 0.5)) / groups);
-      const jitter = nextInt(world.rng.waves, 13) - 6;
-      const size = left < wave.groupSize ? left : wave.groupSize;
-      left -= size;
-      for (let m = 0; m < size; m++) {
-        let t = base + jitter + m * 4;
-        if (t < 0) t = 0;
-        entries.push({ t, r: route, a: arch, seq: seq++ });
-      }
+  for (let g = 0; g < G; g++) {
+    const grp = plan.groups[g];
+    const members = T[grp.t].members;
+    const base = Math.floor((windowTicks * (g + 0.5)) / G);
+    const jitter = nextInt(world.rng.waves, 13) - 6;
+    for (let m = 0; m < members.length; m++) {
+      let t = base + jitter + m * 4;
+      if (t < 0) t = 0;
+      entries.push({ t, r: grp.r, a: members[m], g, seq: seq++ });
     }
   }
   entries.sort((p, q) => p.t - q.t || p.seq - q.seq);
@@ -68,10 +73,13 @@ export function buildPlan(world) {
   d.t = new Int32Array(n);
   d.route = new Uint8Array(n);
   d.arch = new Uint8Array(n);
+  d.group = new Int16Array(n);
+  d.leader = new Int32Array(G).fill(-1);
   for (let k = 0; k < n; k++) {
     d.t[k] = entries[k].t;
     d.route[k] = entries[k].r;
     d.arch[k] = entries[k].a;
+    d.group[k] = entries[k].g;
   }
   d.n = n;
   d.next = 0;
@@ -94,8 +102,11 @@ export function spawnEnemy(world, arch, r) {
   const W = world.grid.W;
   u.arch[i] = arch;
   u.team[i] = TEAM.ENEMY;
-  u.x[i] = u.px[i] = (t % W) + 0.2 + 0.6 * nextFloat(world.rng.waves);
-  u.y[i] = u.py[i] = ((t / W) | 0) + 0.2 + 0.6 * nextFloat(world.rng.waves);
+  // jitter inside the tile, keeping the whole body on it (a big body on a tile edge could
+  // otherwise overlap a barrier tile and wedge itself)
+  const j = 1 - 2 * a.radius;
+  u.x[i] = u.px[i] = (t % W) + a.radius + j * nextFloat(world.rng.waves);
+  u.y[i] = u.py[i] = ((t / W) | 0) + a.radius + j * nextFloat(world.rng.waves);
   u.hp[i] = u.maxHp[i] = a.hp * world.hpScale;
   u.dmgMul[i] = world.dmgScale;
   u.route[i] = r;
@@ -109,8 +120,15 @@ export function spawnEnemy(world, arch, r) {
 export function updateDirector(world) {
   const d = world.director;
   const ns = world.nightStats;
+  const u = world.units;
   while (d.next < d.n && d.t[d.next] <= d.nightTick) {
-    if (spawnEnemy(world, d.arch[d.next], d.route[d.next]) < 0) break; // queued until a slot frees
+    const a = d.arch[d.next];
+    const i = spawnEnemy(world, a, d.route[d.next]);
+    if (i < 0) break; // queued until a slot frees
+    // group leader (docs/06 §6.3): the first heavy unit; the rest of the group keeps its pace
+    const g = d.group[d.next];
+    if (d.leader[g] < 0 && world.content.arch[a].heavy) d.leader[g] = u.handle(i);
+    u.leader[i] = d.leader[g];
     d.next++;
     ns.spawned++;
   }
@@ -219,6 +237,7 @@ export function resolveDawn(world) {
 export function startNextDay(world) {
   world.night++;
   world.phase = PHASE.DAY;
+  if (!world.tonight || world.tonight.night !== world.night) planTonight(world);
   resetHero(world, 1);
   markFieldsDirty(world);
   world.events.push(EV.PHASE, PHASE.DAY, world.night, 0, 0, 0);

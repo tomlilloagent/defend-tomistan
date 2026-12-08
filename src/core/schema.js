@@ -64,6 +64,12 @@ export const obj = (shape) => (v, p, c) => {
   for (const k of Object.keys(v)) if (!(k in shape)) fail(`${p}.${k}`, 'unknown field');
 };
 
+/** A keyed object whose every value passes `inner`. @param {Check} inner @returns {Check} */
+export const record = (inner) => (v, p, c) => {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) fail(p, 'expected object');
+  for (const k of Object.keys(v)) inner(v[k], `${p}.${k}`, c);
+};
+
 /** @param {Check[]} options @returns {Check} */
 export const oneOf = (options) => (v, p, c) => {
   /** @type {string[]} */
