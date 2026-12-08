@@ -61,12 +61,26 @@ export function createOverlays(scene, litMat, caps) {
     'rings',
   );
   const chips = dynamicInstanced(new THREE.BoxGeometry(0.09, 0.09, 0.09), litMat, CHIP_CAP, 'chips');
-  for (const m of [proj, dash, breach, ghost, bars, reticle, fx, ring, chips]) scene.add(m);
+  // Crowned chests (docs/12 F7): a gold box with a lid band, bobbing until grabbed
+  const chest = dynamicInstanced(
+    new THREE.BoxGeometry(0.5, 0.36, 0.36).translate(0, 0.18, 0),
+    litMat,
+    8,
+    'chests',
+  );
+  const chestBeam = dynamicInstanced(
+    new THREE.CylinderGeometry(0.06, 0.06, 3, 6).translate(0, 1.5, 0),
+    fxMat,
+    8,
+    'chestBeams',
+  );
+  for (const m of [proj, dash, breach, ghost, bars, reticle, fx, ring, chips, chest, chestBeam]) scene.add(m);
 
   const C = {
     proj: col(PALETTE.lantern),
     line: col(PALETTE.pathLine),
     seek: col(PALETTE.pathSeeker),
+    chest: col(PALETTE.gold),
     breach: col(PALETTE.breach),
     ok: col(PALETTE.ghostOk),
     bad: col(PALETTE.ghostBad),
@@ -250,11 +264,16 @@ export function createOverlays(scene, litMat, caps) {
         const be = breach.instanceMatrix.array;
         const W = w.grid.W;
         const phase = (view.time * 2.2) % 1;
-        const sets = view.linesSeek ? [view.lines.keep, view.lines.seek] : [view.lines.keep];
+        const sets = view.alarm
+          ? [view.lines.seek]
+          : view.linesSeek
+            ? [view.lines.keep, view.lines.seek]
+            : [view.lines.keep];
         for (let s = 0; s < sets.length; s++) {
           const list = sets[s];
-          const c = s === 0 ? C.line : C.seek;
-          const off = s === 0 ? 0 : 0.12;
+          const seekSet = view.alarm || s === 1;
+          const c = seekSet ? C.seek : C.line;
+          const off = seekSet ? 0.12 : 0;
           for (let r = 0; r < list.length; r++) {
             const L = list[r];
             if (L.len < 2 || !(view.routeMask & (1 << r))) continue;
@@ -278,6 +297,26 @@ export function createOverlays(scene, litMat, caps) {
       }
       commit(dash, d);
       commit(breach, b);
+
+      // ---- Crowned chests
+      let chn = 0;
+      const ch = w.chests;
+      const che = chest.instanceMatrix.array;
+      const cbe = chestBeam.instanceMatrix.array;
+      for (let k = 0; k < ch.t.length; k++) {
+        if (ch.t[k] <= 0) continue;
+        // blink in the last 5 seconds
+        const blink = ch.t[k] < 5 && Math.sin(view.time * 14) < 0;
+        const bob = 0.08 + Math.sin(view.time * 3 + k) * 0.06;
+        const sc = blink ? 0.85 : 1;
+        setTS(che, chn, ch.x[k], bob, ch.y[k], sc, sc, sc);
+        setColor(chest, chn, C.chest);
+        setTS(cbe, chn, ch.x[k], 0, ch.y[k], 1, 1, 1);
+        setColor(chestBeam, chn, C.chest);
+        chn++;
+      }
+      commit(chest, chn);
+      commit(chestBeam, chn);
 
       // ---- ghost
       let g = 0;

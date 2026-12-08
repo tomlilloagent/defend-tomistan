@@ -35,6 +35,7 @@ export class Units {
     this.leader = new Int32Array(cap); // handle of the group's leader (docs/06 §6.3) or -1
     this.bleed = new Uint8Array(cap); // Thousand Cuts stacks
     this.bleedT = new Float32Array(cap);
+    this.crowned = new Uint8Array(cap); // a Crowned elite (docs/06 §4.1)
   }
 
   get highWater() {
@@ -66,6 +67,7 @@ export class Units {
     this.leader[i] = -1;
     this.bleed[i] = 0;
     this.bleedT[i] = 0;
+    this.crowned[i] = 0;
     return i;
   }
 

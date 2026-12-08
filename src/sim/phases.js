@@ -2,7 +2,7 @@
 // Phases (docs/09 §6.1): DAY ─soundHorn→ NIGHT ─cleared→ DAWN ─continue→ DAY(n+1);
 // final night cleared → VICTORY; keep HP 0 → DEFEAT. The night director pops a fixed spawn plan
 // by tick. Allocation happens only at phase transitions, never per tick.
-import { DT, EV, PHASE, TEAM, USTATE, SSTATE, KIND, TICK_HZ } from './constants.js';
+import { DT, EV, PHASE, TEAM, USTATE, SSTATE, KIND, TICK_HZ, ALERT } from './constants.js';
 import { nextFloat, nextInt } from '../core/rng.js';
 import { restoreStructure, markFieldsDirty } from './structures.js';
 import { resetHero } from './hero.js';
@@ -30,6 +30,8 @@ export function createNightStats() {
     quartermaster: 0,
     burned: 0,
     ricochets: 0,
+    chests: 0,
+    chestsLost: 0,
   };
 }
 
@@ -86,6 +88,14 @@ export function buildPlan(world) {
     d.arch[k] = entries[k].a;
     d.group[k] = entries[k].g;
   }
+  // Crowned elites (docs/06 §4.1): chosen after the plan, never a sapper
+  d.crowned = new Uint8Array(n);
+  for (let c = 0, guard = 0; c < plan.crowned && guard < 64 && n > 0; guard++) {
+    const k = nextInt(world.rng.waves, n);
+    if (d.crowned[k] || world.content.arch[d.arch[k]].fuse) continue;
+    d.crowned[k] = 1;
+    c++;
+  }
   d.n = n;
   d.next = 0;
   d.nightTick = 0;
@@ -134,10 +144,27 @@ export function updateDirector(world) {
     const g = d.group[d.next];
     if (d.leader[g] < 0 && world.content.arch[a].heavy) d.leader[g] = u.handle(i);
     u.leader[i] = d.leader[g];
+    if (d.crowned[d.next]) {
+      const cr = world.rules.crowned;
+      u.crowned[i] = 1;
+      u.hp[i] = u.maxHp[i] = u.maxHp[i] * cr.hpMul;
+      u.dmgMul[i] *= cr.dmgMul;
+    }
     d.next++;
     ns.spawned++;
   }
   if (world.enemiesAlive > ns.peakEnemies) ns.peakEnemies = world.enemiesAlive;
+  // chests on the ground run out
+  const ch = world.chests;
+  for (let k = 0; k < ch.t.length; k++) {
+    if (ch.t[k] <= 0) continue;
+    ch.t[k] -= DT;
+    if (ch.t[k] <= 0) {
+      ch.t[k] = 0;
+      ns.chestsLost++;
+      world.events.push(EV.CHEST_LOST, k, 0, ch.x[k], ch.y[k], 0);
+    }
+  }
   d.nightTick++;
   ns.ticks++;
 }
@@ -169,6 +196,31 @@ export function soundHorn(world) {
   world.events.push(EV.PHASE, PHASE.NIGHT, world.night, 0, 0, 0);
 }
 
+/** Any Crowned chest still waiting for the hero? @param {any} world */
+export function chestsOnGround(world) {
+  const t = world.chests.t;
+  for (let k = 0; k < t.length; k++) if (t[k] > 0) return true;
+  return false;
+}
+
+/**
+ * A Crowned elite fell: its chest drops where it died (docs/12 F7).
+ * @param {any} world @param {number} x @param {number} y
+ */
+export function dropChest(world, x, y) {
+  const ch = world.chests;
+  for (let k = 0; k < ch.t.length; k++) {
+    if (ch.t[k] > 0) continue;
+    ch.x[k] = x;
+    ch.y[k] = y;
+    ch.t[k] = world.rules.crowned.chestSeconds;
+    ch.value[k] = world.rules.crowned.chestValue;
+    world.events.push(EV.CHEST_DROP, k, 0, x, y, ch.value[k]);
+    world.events.push(EV.ALERT, -1, ALERT.CHEST, x, y, 0);
+    return;
+  }
+}
+
 /** @param {any} world */
 export function keep(world) {
   return world.structures[world.keepId];
@@ -186,7 +238,7 @@ export function checkNightEnd(world) {
     return;
   }
   const d = world.director;
-  if (d.next >= d.n && world.enemiesAlive === 0) {
+  if (d.next >= d.n && world.enemiesAlive === 0 && !chestsOnGround(world)) {
     if (world.night >= world.rules.run.nights) {
       world.phase = PHASE.VICTORY;
       pushNightLog(world, 'victory');
@@ -250,6 +302,7 @@ export function resolveDawn(world) {
   const p = world.proj;
   for (let i = 0; i < p.highWater; i++) if (p.alive[i]) p.pool.release(i);
   world.hero.down = false;
+  world.chests.t.fill(0);
   world.phase = PHASE.DAWN;
   offerDraft(world);
   offerThreat(world, world.night + 1);

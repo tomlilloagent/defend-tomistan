@@ -2,6 +2,7 @@
 // Damage to units, deaths, auto-firing towers and the keep, and homing projectiles
 // (docs/09 §5.4, §5.6). Damage: max(minDamage, raw − armour); explosive ignores armour.
 import { DT, EV, TEAM, SSTATE, KIND, FIELD, USTATE, BOON } from './constants.js';
+import { dropChest } from './phases.js';
 
 export const SRC = Object.freeze({ TOWER: 1, KEEP: 2, HERO: 3, ENEMY: 4, BLAST: 5, FIRE: 6 });
 
@@ -93,6 +94,7 @@ export function killUnit(world, i, src) {
     if (src !== SRC.BLAST) world.loot += world.content.arch[u.arch[i]].bounty;
     if (u.inside[i] && world.boons[BOON.OPEN_GATES])
       world.loot += world.content.boons[BOON.OPEN_GATES].lootInside;
+    if (u.crowned[i]) dropChest(world, u.x[i], u.y[i]);
   }
   world.events.push(EV.DEATH, i, u.arch[i], u.x[i], u.y[i], src);
 }
@@ -165,6 +167,12 @@ export function updateShooters(world) {
     echo = world.nightStats.ticks * DT < eh.seconds;
     echoMul = eh.rateMul;
   }
+  // Rally (docs/12 F7): towers and the keep near the Captain fire faster while it lasts
+  const h = world.hero;
+  const rally = h.rallyT > 0 && !h.down && h.unit >= 0;
+  const rl = world.content.hero.abilities.rally;
+  const rx = rally ? world.units.x[h.unit] : 0,
+    ry = rally ? world.units.y[h.unit] : 0;
   for (let n = 0; n < shooters.length; n++) {
     const s = structs[shooters[n]];
     if (s.removed || s.state === SSTATE.RUBBLE) continue;
@@ -184,7 +192,12 @@ export function updateShooters(world) {
     if (s.cd <= 0) {
       if (ti >= 0) {
         fireProjectile(world, s, ti, atk.damage * towerDamageMul(world, s, ti));
-        const rate = echo ? atk.rate * echoMul : atk.rate;
+        let rate = echo ? atk.rate * echoMul : atk.rate;
+        if (rally) {
+          const dx = s.cx - rx,
+            dy = s.cy - ry;
+          if (dx * dx + dy * dy <= rl.radius * rl.radius) rate *= rl.rateMul;
+        }
         s.cd += 1 / rate;
         if (s.cd < 0) s.cd = 1 / rate;
       } else s.cd = 0;

@@ -89,6 +89,7 @@ export function resetHero(world, hpFrac) {
   h.down = false;
   h.downT = 0;
   h.shieldT = 0;
+  h.rallyT = 0;
   h.repairing = false;
   h.repairTarget = -1;
 }
@@ -254,6 +255,23 @@ export function updateHero(world) {
   h.comboT += DT;
   if (h.shieldCd > 0) h.shieldCd -= DT;
   if (h.shieldT > 0) h.shieldT -= DT;
+  if (h.rallyT > 0) h.rallyT -= DT;
+  if (h.rallyCd > 0) h.rallyCd -= DT;
+
+  // Crowned chests: only the Captain can carry them home (docs/12 F7)
+  const ch = world.chests;
+  const pr = world.rules.crowned.pickupRange;
+  for (let k = 0; k < ch.t.length; k++) {
+    if (ch.t[k] <= 0) continue;
+    const dx = ch.x[k] - u.x[i],
+      dy = ch.y[k] - u.y[i];
+    if (dx * dx + dy * dy <= pr * pr) {
+      ch.t[k] = 0;
+      world.loot += ch.value[k];
+      world.nightStats.chests++;
+      world.events.push(EV.CHEST_TAKEN, k, 0, ch.x[k], ch.y[k], ch.value[k]);
+    }
+  }
 
   // facing follows the aim point (Shield Wall plants the shield: facing is locked)
   if (h.shieldT <= 0) {
@@ -301,13 +319,23 @@ export function updateHero(world) {
 }
 
 /**
- * Ability slot 0: Shield Wall.
+ * Abilities: slot 0 Shield Wall, slot 1 Rally (docs/12 F7).
  * @param {any} world @param {number} slot
  * @returns {boolean} cast
  */
 export function castAbility(world, slot) {
   const h = world.hero;
-  if (slot !== 0 || h.down || world.phase !== PHASE.NIGHT || h.shieldCd > 0) return false;
+  if (h.down || world.phase !== PHASE.NIGHT) return false;
+  if (slot === 1) {
+    if (h.rallyCd > 0) return false;
+    const rl = world.content.hero.abilities.rally;
+    h.rallyT = rl.seconds;
+    h.rallyCd = rl.cooldown;
+    const u = world.units;
+    world.events.push(EV.ABILITY, 1, 0, u.x[h.unit], u.y[h.unit], rl.radius);
+    return true;
+  }
+  if (slot !== 0 || h.shieldCd > 0) return false;
   const ab = world.content.hero.abilities.shieldWall;
   h.shieldT = ab.seconds;
   h.shieldCd = ab.cooldown;

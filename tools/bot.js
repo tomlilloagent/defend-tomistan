@@ -158,7 +158,25 @@ export class HeroBot {
       tx = gc[gapBest] + (dx / l) * 1.6;
       ty = gc[gapBest + 1] + (dy / l) * 1.6;
     }
-    if (best >= 0 && bestScore < 7) {
+    // fetch a Crowned chest when nothing is inside the walls (straight line; may stall on a wall)
+    let chestK = -1;
+    if (best < 0 || bestScore >= 7) {
+      const ch = world.chests;
+      let cd = 14;
+      for (let k = 0; k < ch.t.length; k++) {
+        if (ch.t[k] <= 0) continue;
+        const dd = Math.hypot(ch.x[k] - hx, ch.y[k] - hy);
+        if (dd < cd) {
+          cd = dd;
+          chestK = k;
+        }
+      }
+    }
+    if (chestK >= 0) {
+      tx = world.chests.x[chestK];
+      ty = world.chests.y[chestK];
+      slack = 0.1;
+    } else if (best >= 0 && bestScore < 7) {
       tx = u.x[best];
       ty = u.y[best];
       slack = 1.0;
@@ -198,6 +216,14 @@ export class HeroBot {
         }
     }
     if (u.hp[hi] < u.maxHp[hi] * 0.5 && h.shieldCd <= 0 && best >= 0) push({ t: 'ability', slot: 0 });
+    // Rally when a crowd is near the wall we stand by
+    if (h.rallyCd <= 0) {
+      let near = 0;
+      for (let i = 0; i < u.highWater; i++)
+        if (u.alive[i] && !u.dead[i] && u.team[i] === TEAM.ENEMY && Math.hypot(u.x[i] - hx, u.y[i] - hy) < 6)
+          near++;
+      if (near >= 6) push({ t: 'ability', slot: 1 });
+    }
     let mx = 0,
       my = 0;
     const dx = tx - hx,

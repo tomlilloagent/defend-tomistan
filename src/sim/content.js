@@ -107,6 +107,14 @@ const heroSchema = obj({
       frontCos: num({ min: -1, max: 1 }),
       reduction: num({ min: 0, max: 1 }),
     }),
+    rally: obj({
+      name: str(),
+      key: str(),
+      seconds: num({ min: 0 }),
+      cooldown: num({ min: 0 }),
+      radius: num({ min: 0 }),
+      rateMul: num({ min: 1 }),
+    }),
   }),
 });
 

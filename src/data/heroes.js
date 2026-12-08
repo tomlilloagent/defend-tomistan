@@ -37,6 +37,15 @@ export const HEROES = deepFreeze({
         frontCos: 0.5, // 120° front arc
         reduction: 0.8,
       },
+      rally: {
+        // docs/12 F7: a fort-support verb, not more personal damage
+        name: 'Rally',
+        key: '2',
+        seconds: 6,
+        cooldown: 25,
+        radius: 6, // towers and the keep within this many tiles of the Captain
+        rateMul: 1.5,
+      },
     },
   },
 });

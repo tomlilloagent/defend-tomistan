@@ -18,8 +18,9 @@ const CONTROLS_DAY = [
 const CONTROLS_NIGHT = [
   ['WASD', 'move'],
   ['Mouse', 'aim'],
-  ['Hold Space (or left click)', 'attack'],
-  ['Q / 2', 'Shield Wall'],
+  ['Hold Space (or left click)', 'attack (every 3rd swing knocks back)'],
+  ['Q / 1', 'Shield Wall'],
+  ['R / 2', 'Rally: nearby towers fire faster'],
   ['Hold E', 'repair (stand still)'],
   ['Hold Shift', 'tactical view (½ speed)'],
   ['Esc', 'pause'],
@@ -139,6 +140,10 @@ export function createHud(root, app) {
   const abilityName = el('span', 'name', ability, 'Shield Wall');
   const abilityKey = el('kbd', '', ability, 'Q');
   const abilityCd = el('div', 'cd', ability);
+  const rallyEl = el('div', 'ability', heroBar);
+  el('span', 'name', rallyEl, 'Rally');
+  el('kbd', '', rallyEl, 'R');
+  const rallyCdEl = el('div', 'cd', rallyEl);
   const nightHint = el('div', 'hint', heroBar);
   void abilityName;
   void abilityKey;
@@ -604,6 +609,11 @@ export function createHud(root, app) {
         style(abilityCd, 'width', `${(100 * (1 - cdF)).toFixed(0)}%`);
         ability.className =
           h.shieldT > 0 ? 'ability active' : h.shieldCd > 0 ? 'ability cooling' : 'ability ready';
+        const rl = w.content.hero.abilities.rally;
+        const rF = h.rallyT > 0 ? 1 : Math.max(0, h.rallyCd) / rl.cooldown;
+        style(rallyCdEl, 'width', `${(100 * (1 - rF)).toFixed(0)}%`);
+        rallyEl.className =
+          h.rallyT > 0 ? 'ability active' : h.rallyCd > 0 ? 'ability cooling' : 'ability ready';
         text(
           nightHint,
           h.repairing
@@ -618,7 +628,7 @@ export function createHud(root, app) {
         day
           ? 'H: horn · X: demolish · Esc: cancel/pause'
           : night
-            ? 'Space: attack · Shift: tactical · Q: Shield Wall · E: repair · Esc: pause'
+            ? 'Space: attack · Q: Shield Wall · R: Rally · E: repair · Shift: tactical · Esc: pause'
             : '',
       );
       showPanel(w);

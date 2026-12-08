@@ -269,6 +269,8 @@ button.go {
   border: 1px solid var(--edge);
   border-radius: 6px;
   overflow: hidden;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 .ability .cd {
   position: absolute;
@@ -287,6 +289,7 @@ button.go {
 .hint {
   color: var(--ink-dim);
   font-size: 12px;
+  max-width: 260px;
 }
 .help {
   position: absolute;

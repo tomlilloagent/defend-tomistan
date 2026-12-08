@@ -174,6 +174,8 @@ export function createGame(canvas, uiRoot) {
   }
   const floaters = createFloaters(uiRoot);
   let lastHitStop = 0;
+  // sapper call-outs (docs/12 F7): the route a sapper walks lights up red for a few seconds
+  const sapperAlarm = new Float64Array(8);
   const projF = { x: 0, y: 0, on: false };
   /** @param {number} x @param {number} y @param {number} h */
   function projectH(x, y, h) {
@@ -280,6 +282,7 @@ export function createGame(canvas, uiRoot) {
     world = createWorld({ seed, mode: perf ? MODE.PERF : MODE.RUN, perfN: opts.n ?? 500 });
     queue = new CommandQueue();
     clock.paused = false;
+    sapperAlarm.fill(0);
     clock.acc = 0;
     clock.tactical = false;
     tool.sel = TOOL_NONE;
@@ -466,8 +469,21 @@ export function createGame(canvas, uiRoot) {
         } else if (kind === ALERT.FUSE) {
           text = `${place}: sapper fuse lit`;
           icon = '✹';
+        } else if (kind === ALERT.CHEST) {
+          text = 'A Crowned fell — the Captain must grab its chest';
+          icon = '♛';
         }
         if (text) hud.alert(text, icon, ev.x[k], ev.y[k]);
+      } else if (t === EV.SPAWN && ev.b[k] === ARCH.SAPPER) {
+        const r = u.route[ev.a[k]];
+        if (time > sapperAlarm[r]) {
+          const name = w.map.routes[w.mapInfo.routeKeys[r]].name;
+          hud.alert(`Sappers on ${name}`, '✹', ev.x[k], ev.y[k]);
+          audio.ui('horn', 0.35);
+        }
+        sapperAlarm[r] = time + 4;
+      } else if (t === EV.CHEST_LOST) {
+        hud.toast('A Crowned chest was lost');
       } else if (t === EV.REJECT) {
         hud.toast(REJECT_TEXT[ev.a[k]] || 'Not allowed');
       } else if (t === EV.HERO_FELL) {
@@ -556,6 +572,11 @@ export function createGame(canvas, uiRoot) {
       audio.ui('card');
       hud.toast(`${w.content.boons[ev.a[k]].name}: yours for the rest of the run`);
     } else if (t === EV.BURN) audio.at('hitWood', x, y, 0.25, 1.6);
+    else if (t === EV.CHEST_DROP) audio.at('coin', x, y, 0.8, 0.7);
+    else if (t === EV.CHEST_TAKEN) {
+      floaters.spawn(FLOAT.COIN, x, y, ev.v[k], -1);
+      audio.at('coin', x, y, 1, 1.3);
+    }
   }
 
   /** HUD view (one reused object). */
@@ -580,6 +601,7 @@ export function createGame(canvas, uiRoot) {
     showLines: false,
     lines: /** @type {any} */ (null),
     linesSeek: false,
+    alarm: false,
     routeMask: 0,
     ghostTiles: tool.ghost,
     ghostCount: 0,
@@ -671,6 +693,16 @@ export function createGame(canvas, uiRoot) {
     ovView.lines = tool.previewValid && scratch ? scratch.lines : w.lines;
     ovView.linesSeek = !!(plan && plan.sappers);
     ovView.routeMask = mask;
+    if (w.phase === PHASE.NIGHT && !clock.tactical) {
+      let alarm = 0;
+      for (let r = 0; r < sapperAlarm.length; r++) if (sapperAlarm[r] > time) alarm |= 1 << r;
+      if (alarm) {
+        ovView.showLines = true;
+        ovView.linesSeek = true;
+        ovView.routeMask = alarm;
+        ovView.alarm = true;
+      } else ovView.alarm = false;
+    } else ovView.alarm = false;
     ovView.ghostCount = tool.ghostCount;
     ovView.ghostOk = tool.ok;
     ovView.ghostHeight = tool.sel === 3 ? 2.2 : 1.1;

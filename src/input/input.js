@@ -89,7 +89,8 @@ export function createInput(ctx) {
       else if (k === 'KeyX') ctx.selectTool(99);
       else if (k === 'KeyH') ctx.command({ t: 'soundHorn' });
     } else if (m === 'night') {
-      if (k === 'Digit1' || k === 'Digit2' || k === 'KeyQ') ctx.command({ t: 'ability', slot: 0 });
+      if (k === 'Digit1' || k === 'KeyQ') ctx.command({ t: 'ability', slot: 0 });
+      else if (k === 'Digit2' || k === 'KeyR') ctx.command({ t: 'ability', slot: 1 });
       else if (k === 'KeyE' && !repairOn) {
         repairOn = true;
         ctx.command({ t: 'channelRepair', on: true });

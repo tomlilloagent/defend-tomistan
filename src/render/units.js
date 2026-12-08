@@ -91,6 +91,7 @@ export function createUnitMeshes(scene, mat, cap) {
   const flash = new THREE.Color(1, 1, 1);
   const fuseC = col(PALETTE.sapperKeg);
   const shieldC = col(PALETTE.gold);
+  const crownC = col(PALETTE.gold);
   const tmp = new THREE.Color();
 
   return {
@@ -149,6 +150,8 @@ export function createUnitMeshes(scene, mat, cap) {
         } else if (st === USTATE.ATTACK_STRUCTURE || st === USTATE.ATTACK_UNIT) {
           y = Math.max(0, Math.sin(time * 14 + i)) * 0.08;
         } else y = Math.abs(Math.sin(time * 10 + i * 1.3)) * 0.06;
+        const crowned = u.crowned[i] === 1;
+        if (crowned) s *= 1.3; // Crowned elites (docs/12 F7): bigger and gold
         const e = m.instanceMatrix.array;
         const o = n * 16;
         // rotation about Y taking local +z to (fx, fz), uniform scale s
@@ -170,6 +173,7 @@ export function createUnitMeshes(scene, mat, cap) {
         e[o + 15] = 1;
         tmp.copy(base[a]);
         if (a === ARCH.HERO && hero.shieldT > 0) tmp.lerp(shieldC, 0.55);
+        if (crowned) tmp.lerp(crownC, 0.45 + 0.15 * Math.sin(time * 5));
         if (st === USTATE.FUSE && Math.sin(time * 18) > 0) tmp.copy(fuseC);
         const ht = u.hitT[i];
         if (ht < 0.12) tmp.lerp(flash, 1 - ht / 0.12);

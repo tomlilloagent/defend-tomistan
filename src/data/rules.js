@@ -45,6 +45,14 @@ export const RULES = deepFreeze({
     hpPerNight: 0.08, // docs/06 §7
     dmgPerNight: 0.04, // docs/06 §7
   },
+  crowned: {
+    // docs/06 §4.1: ×2 HP, +20% damage; the chest the hero must fetch (docs/12 F7)
+    hpMul: 2,
+    dmgMul: 1.2,
+    chestValue: 20,
+    chestSeconds: 25, // a chest left on the ground vanishes (and the night may end) after this
+    pickupRange: 0.9,
+  },
   alerts: {
     cooldownSeconds: 4, // PICKED: per-structure alert cooldown
   },

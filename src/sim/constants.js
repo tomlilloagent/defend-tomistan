@@ -74,6 +74,9 @@ export const EV = Object.freeze({
   CLIMB: 20, // a=unit idx, b=structure id
   BOON: 21, // a=boon id (picked)
   BURN: 22, // a=unit idx (fire tick), x,y
+  CHEST_DROP: 23, // a=chest slot, x,y, v=value
+  CHEST_TAKEN: 24, // a=chest slot, x,y, v=value
+  CHEST_LOST: 25, // a=chest slot, x,y
 });
 
 export const ALERT = Object.freeze({
@@ -83,6 +86,8 @@ export const ALERT = Object.freeze({
   GAP_BREACHED: 4,
   KEEP_HIT: 5,
   FUSE: 6,
+  CHEST: 7,
+  SAPPERS: 8, // a=route
 });
 
 export const REJECT = Object.freeze({

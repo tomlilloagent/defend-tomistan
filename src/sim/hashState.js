@@ -54,6 +54,10 @@ export function hashState(world) {
   h.array(world.rng.drafts.s);
   h.array(world.boons);
   h.array(u.bleed, n);
+  h.array(u.crowned, n);
+  h.array(world.chests.t);
+  h.num(hero.rallyT);
+  h.num(hero.rallyCd);
   for (let f = 0; f < world.fields.length; f++) h.array(world.fields[f].dist);
   h.array(world.grid.flags);
   return h.hex();

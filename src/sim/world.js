@@ -100,6 +100,13 @@ export function createWorld(opts = {}) {
     roadReward: null,
     /** boon draft rerolls (a run resource) */
     rerolls: 0,
+    /** Crowned chests on the ground (docs/12 F7): fixed slots */
+    chests: {
+      x: new Float32Array(8),
+      y: new Float32Array(8),
+      t: new Float32Array(8), // seconds left; 0 = empty slot
+      value: new Int32Array(8),
+    },
     /** @type {import('./structures.js').Structure[]} */
     structures: [],
     /** @type {number[]} structure ids with an attack */
@@ -118,6 +125,7 @@ export function createWorld(opts = {}) {
       arch: new Uint8Array(0),
       group: new Int16Array(0),
       leader: new Int32Array(0),
+      crowned: new Uint8Array(0),
       n: 0,
       next: 0,
       nightTick: 0,
