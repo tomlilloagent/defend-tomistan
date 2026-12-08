@@ -6,7 +6,7 @@ import { DT, EV, PHASE, TEAM, USTATE, SSTATE, KIND, TICK_HZ } from './constants.
 import { nextFloat, nextInt } from '../core/rng.js';
 import { restoreStructure, markFieldsDirty } from './structures.js';
 import { resetHero } from './hero.js';
-import { planNight } from './waves.js';
+import { planNight, offerThreat } from './waves.js';
 import { offerDraft } from './boons.js';
 import { BOON } from './constants.js';
 
@@ -222,8 +222,13 @@ export function resolveDawn(world) {
   pushNightLog(world, 'held');
   const stipend = world.rules.run.dawnSupplies;
   const summary = world.log[world.log.length - 1];
-  summary.income = { stipend, loot: world.loot, total: stipend + world.loot };
-  world.supplies += stipend + world.loot;
+  // the road's reward (threat draft), paid because the night was cleared
+  const rw = world.roadReward;
+  const reward = rw ? rw.supplies : 0;
+  if (rw && rw.reroll) world.rerolls += rw.reroll;
+  world.roadReward = null;
+  summary.income = { stipend, loot: world.loot, reward, total: stipend + world.loot + reward };
+  world.supplies += stipend + world.loot + reward;
   world.loot = 0;
   let repaired = 0;
   for (let n = 0; n < world.structures.length; n++) {
@@ -247,6 +252,7 @@ export function resolveDawn(world) {
   world.hero.down = false;
   world.phase = PHASE.DAWN;
   offerDraft(world);
+  offerThreat(world, world.night + 1);
   world.events.push(EV.PHASE, PHASE.DAWN, world.night, 0, 0, 0);
 }
 

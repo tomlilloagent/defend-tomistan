@@ -14,7 +14,16 @@ import { POLICIES, HeroBot } from './bot.js';
 /** @param {string[]} argv */
 function parseArgs(argv) {
   /** @type {Record<string, string>} */
-  const o = { seed: '1', seeds: '', nights: '1-7', policy: 'gapwall', hero: 'bot', json: '', draft: 'first' };
+  const o = {
+    seed: '1',
+    seeds: '',
+    nights: '1-7',
+    policy: 'gapwall',
+    hero: 'bot',
+    json: '',
+    draft: 'first',
+    road: 'standard',
+  };
   for (let k = 0; k < argv.length; k++) {
     const a = argv[k];
     if (!a.startsWith('--')) continue;
@@ -45,7 +54,7 @@ function pickBoon(world, policy) {
 
 /**
  * Run one seed. Returns per-night summaries.
- * @param {{seed:string, lastNight:number, firstNight:number, policy:string, hero:string, draft?:string}} o
+ * @param {{seed:string, lastNight:number, firstNight:number, policy:string, hero:string, draft?:string, road?:string}} o
  */
 export function runSeed(o) {
   const world = createWorld({ seed: o.seed });
@@ -76,6 +85,11 @@ export function runSeed(o) {
       if (world.night >= o.lastNight) break;
       if (world.draft && world.draft.picked < 0)
         push({ t: 'draftPick', id: pickBoon(world, o.draft ?? 'first') });
+      if (world.threat && world.threat.picked < 0) {
+        const road = o.road ?? 'standard';
+        const card = road === 'heavy' ? 1 : road === 'random' ? (world.night * 5 + world.tick) % 2 : 0;
+        push({ t: 'threatPick', card });
+      }
       push({ t: 'continue' });
       step(world);
     }
@@ -101,7 +115,7 @@ function main() {
   const lastNight = b || a;
   const seeds = o.seeds ? Array.from({ length: Number(o.seeds) }, (_, k) => String(k + 1)) : [o.seed];
   const results = seeds.map((seed) =>
-    runSeed({ seed, firstNight: a, lastNight, policy: o.policy, hero: o.hero, draft: o.draft }),
+    runSeed({ seed, firstNight: a, lastNight, policy: o.policy, hero: o.hero, draft: o.draft, road: o.road }),
   );
   if (o.json) {
     console.log(JSON.stringify(results, null, 2));

@@ -14,6 +14,7 @@ export function hashState(world) {
   h.num(world.night);
   h.num(world.supplies);
   h.num(world.loot);
+  h.num(world.rerolls);
   h.num(world.enemiesAlive);
   const u = world.units;
   const n = u.highWater;

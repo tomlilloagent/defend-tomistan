@@ -294,7 +294,7 @@ describe('run persistence', () => {
     expect(w.phase).toBe(PHASE.DAWN);
     expect(w.supplies).toBe(220 + 80 + 3);
     expect(w.loot).toBe(0);
-    expect(w.log[0].income).toEqual({ stipend: 80, loot: 3, total: 83 });
+    expect(w.log[0].income).toEqual({ stipend: 80, loot: 3, reward: 0, total: 83 });
   });
 
   it('keep HP carries across nights, heals 50 at dawn (capped), damaged walls repair free, rubble stays', () => {
@@ -317,6 +317,7 @@ describe('run persistence', () => {
     expect(structAt(w, 33, 24).state).toBe(SSTATE.RUBBLE);
     expect(w.log[0].lost.length).toBe(1);
     cmd(w, { t: 'draftPick', id: w.draft.offer[0] });
+    cmd(w, { t: 'threatPick', card: 0 });
     cmd(w, { t: 'continue' });
     expect(w.phase).toBe(PHASE.DAY);
     expect(w.night).toBe(2);

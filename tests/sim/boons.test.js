@@ -59,6 +59,9 @@ describe('the dawn draft (docs/08 §3)', () => {
     cmd(w, { t: 'draftPick', id: w.draft.offer[2] }); // one pick per dawn
     expect(w.boons[w.draft.offer[2]]).toBe(0);
     cmd(w, { t: 'continue' });
+    expect(w.phase).toBe(PHASE.DAWN); // the road is not chosen yet
+    cmd(w, { t: 'threatPick', card: 1 });
+    cmd(w, { t: 'continue' });
     expect(w.phase).toBe(PHASE.DAY);
   });
 
@@ -252,5 +255,68 @@ describe('boons (docs/12 F5)', () => {
         if (w.events.type[k] === EV.FIRE && w.events.a[k] === keep.id) shots++;
     }
     expect(shots).toBeGreaterThanOrEqual(4); // 2 s at 2 shots/s (keep rate 1)
+  });
+});
+
+describe('the threat draft (docs/07 §7, docs/12 F6)', () => {
+  function toDawn(seed) {
+    const w = createWorld({ seed });
+    cmd(w, { t: 'soundHorn' });
+    w.director.next = w.director.n;
+    for (let t = 0; t < 5 && w.phase === PHASE.NIGHT; t++) step(w);
+    return w;
+  }
+
+  it('offers a Standard and a Heavy road for the next night, both with its debut', () => {
+    const w = toDawn('roads');
+    const th = w.threat;
+    expect(th.cards.length).toBe(2);
+    const [a, b] = th.cards;
+    const def = w.content.nights[1];
+    expect(a.night).toBe(2);
+    expect(a.mul).toBeGreaterThanOrEqual(90);
+    expect(a.mul).toBeLessThanOrEqual(110);
+    expect(b.mul).toBeGreaterThanOrEqual(115);
+    expect(b.mul).toBeLessThanOrEqual(130);
+    expect(b.cost).toBeGreaterThan(a.cost);
+    for (const c of th.cards) expect(c.groups.some((g) => g.t === def.debut)).toBe(true);
+    expect(th.rewards[1].supplies).toBeGreaterThan(th.rewards[0].supplies);
+  });
+
+  it('the chosen road becomes tonight; its reward is paid at the next dawn only if held', () => {
+    const w = toDawn('roads');
+    cmd(w, { t: 'draftPick', id: w.draft.offer[0] });
+    cmd(w, { t: 'threatPick', card: 1 });
+    const heavy = w.threat.cards[1];
+    const reward = w.threat.rewards[1];
+    cmd(w, { t: 'continue' });
+    expect(w.tonight).toBe(heavy);
+    cmd(w, { t: 'soundHorn' });
+    expect(w.director.n).toBe(heavy.total);
+    // clear the night at once
+    w.director.next = w.director.n;
+    const u = w.units;
+    for (let i = 0; i < u.highWater; i++)
+      if (u.alive[i] && u.team[i] === 0) hitUnit(w, i, 9999, true, SRC.BLAST, 0, 0);
+    const before = w.supplies;
+    for (let t = 0; t < 5 && w.phase === PHASE.NIGHT; t++) step(w);
+    expect(w.phase).toBe(PHASE.DAWN);
+    const inc = w.log[w.log.length - 1].income;
+    expect(inc.reward).toBe(reward.supplies);
+    expect(w.supplies - before).toBe(inc.total);
+    expect(w.rerolls).toBe(reward.reroll);
+  });
+
+  it('a reroll redraws the boon offer', () => {
+    const w = toDawn('reroll');
+    w.rerolls = 1;
+    const first = w.draft.offer.slice();
+    cmd(w, { t: 'draftReroll' });
+    expect(w.rerolls).toBe(0);
+    expect(w.draft.offer.length).toBe(3);
+    expect(w.draft.offer).not.toEqual(first);
+    w.events.clear();
+    cmd(w, { t: 'draftReroll' }); // none left
+    expect(rejects(w, REJECT.UNKNOWN)).toBe(1);
   });
 });

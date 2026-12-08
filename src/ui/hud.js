@@ -5,6 +5,9 @@
 import './hud.css';
 import { PHASE } from '../sim/constants.js';
 
+/** Plural enemy names by archetype id (0 = hero, unused). */
+const PLURAL = ['', 'Raiders', 'Sappers', 'Bowmen', 'Shieldmen'];
+
 const CONTROLS_DAY = [
   ['1–4', 'pick palisade / stone / gate / tower'],
   ['Drag', 'lay a line (cost shown before release)'],
@@ -46,7 +49,7 @@ function controlsTable(rows) {
  * @param {HTMLElement} root
  * @param {{selectTool:(i:number)=>void, command:(c:any)=>void, start:(m:'run'|'perf')=>void, pause:()=>void,
  *   settings:{volume:number, muted:boolean, shake:boolean, hitStop:boolean}, setSetting:(k:string, v:any)=>void,
- *   dismissHints:()=>void, threatHtml?:(w:any)=>string}} app
+ *   dismissHints:()=>void}} app
  */
 export function createHud(root, app) {
   root.innerHTML = '';
@@ -93,6 +96,9 @@ export function createHud(root, app) {
   const keepText = el('span', 'val', keepBox);
   const enemyEl = el('div', 'enemies', top);
   const boonsEl = el('div', 'held', top);
+  // ---- day: tonight's threat preview (docs/12 F6)
+  const tonightEl = el('div', 'tonight', hud);
+  let tonightKey = '';
   let boonsKey = '';
 
   // ---- banner, toasts, alerts, arrows
@@ -249,7 +255,7 @@ export function createHud(root, app) {
       const s = w.log[w.log.length - 1];
       const d = w.draft;
       const needPick = d && d.offer.length > 0 && d.picked < 0;
-      const threatHtml = app.threatHtml ? app.threatHtml(w) : '';
+      const threatHtml = threatCards(w);
       const needThreat = threatHtml !== '' && w.threat && w.threat.picked < 0;
       const cards = d
         ? d.offer
@@ -273,7 +279,7 @@ export function createHud(root, app) {
         <p>Free dawn repair: <b>${s.repaired}</b> damaged structure${s.repaired === 1 ? '' : 's'} restored. Rubble stays (rebuild at 50%).</p>
         <p>Keep +${Math.round(s.keepHealed)} → <b>${Math.round(s.keepHpAfter)}</b> / ${w.structures[w.keepId].maxHp}. </p>
         <p class="income">Supplies <b>+${s.income.total}</b> = ${s.income.stipend} dawn delivery + ${s.income.loot} loot from kills${s.income.reward ? ` + ${s.income.reward} road reward` : ''} → <b>${w.supplies}</b> to build with on day ${w.night + 1}.</p></div>
-        <div class="dawnpick">${cards ? `<h3>Choose a boon <small>it lasts the whole run</small></h3><div class="cards">${cards}</div>` : ''}
+        <div class="dawnpick">${cards ? `<h3>Choose a boon <small>it lasts the whole run</small>${w.rerolls > 0 && d && d.picked < 0 ? ` <button class="reroll">Reroll (${w.rerolls})</button>` : ''}</h3><div class="cards">${cards}</div>` : ''}
         ${threatHtml}</div></div>
         <div class="btns"><button class="go" ${needPick || needThreat ? 'disabled' : ''}>${go}</button></div>`;
       panel.querySelectorAll('[data-boon]').forEach((b) => {
@@ -286,6 +292,8 @@ export function createHud(root, app) {
       });
       /** @type {HTMLButtonElement} */ (panel.querySelector('button.go')).onclick = () =>
         app.command({ t: 'continue' });
+      const rr = /** @type {HTMLButtonElement|null} */ (panel.querySelector('button.reroll'));
+      if (rr) rr.onclick = () => app.command({ t: 'draftReroll' });
     } else if (p === PHASE.VICTORY || p === PHASE.DEFEAT) {
       const win = p === PHASE.VICTORY;
       const rows = w.log
@@ -307,6 +315,42 @@ export function createHud(root, app) {
     } else {
       panel.className = 'panel hidden';
     }
+  }
+
+  /**
+   * "12 Raiders · 4 Bowmen" lines per active route of a night plan.
+   * @param {any} w @param {any} plan
+   */
+  function compositionHtml(w, plan) {
+    const keys = w.mapInfo.routeKeys;
+    let out = '';
+    for (let r = 0; r < keys.length; r++) {
+      if (!(plan.routeMask & (1 << r))) continue;
+      const parts = [];
+      for (let a = 1; a < plan.counts[r].length; a++)
+        if (plan.counts[r][a] > 0)
+          parts.push(`<b>${plan.counts[r][a]}</b> ${PLURAL[a] || w.content.arch[a].name}`);
+      out += `<span><span class="rt">${w.map.routes[keys[r]].name}:</span> ${parts.join(' · ')}</span>`;
+    }
+    return `<div class="comp">${out}</div>`;
+  }
+
+  /** The threat draft cards (docs/12 F6). @param {any} w */
+  function threatCards(w) {
+    const th = w.threat;
+    if (!th) return '';
+    const cards = th.cards
+      .map((/** @type {any} */ plan, /** @type {number} */ c) => {
+        const rw = th.rewards[c];
+        const cls = `card road${c === 1 ? ' heavy' : ''}${th.picked === c ? ' picked' : th.picked >= 0 ? ' dim' : ''}`;
+        const reward = `+${rw.supplies} supplies${rw.reroll ? ' and a boon reroll' : ''}`;
+        return `<button class="${cls}" data-threat="${c}"><span class="rar">${rw.kind} road · ×${(plan.mul / 100).toFixed(2)}</span>
+          <span class="cname">${plan.title}</span><span class="tags">New: ${plan.debutText}</span>
+          ${compositionHtml(w, plan)}<span class="road">${plan.total} enemies${plan.crowned ? ` · ${plan.crowned} Crowned` : ''}</span>
+          <span class="reward">Reward at dawn if you hold: ${reward}</span></button>`;
+      })
+      .join('');
+    return `<h3>Choose tonight’s road <small>night ${th.cards[0].night}: the heavier road pays more</small></h3><div class="cards">${cards}</div>`;
   }
 
   /** Held boons as chips in the top bar (tooltip = rules text). @param {any} w */
@@ -352,6 +396,7 @@ export function createHud(root, app) {
       alerts.length = 0;
       shownPanel = '';
       boonsKey = '';
+      tonightKey = '';
       panel.className = 'panel hidden';
       hud.className = 'hud';
       buildTools(w);
@@ -578,6 +623,17 @@ export function createHud(root, app) {
       );
       showPanel(w);
       heldBoons(w);
+      show(tonightEl, day && !!w.tonight);
+      if (day && w.tonight) {
+        const pl = w.tonight;
+        const key = `${w.night}:${pl.cost}:${pl.mul}`;
+        if (key !== tonightKey) {
+          tonightKey = key;
+          tonightEl.innerHTML = `<div class="tt">Tonight · night ${w.night}: <b>${pl.title}</b></div>
+            <div class="new">New: ${pl.debutText}</div>${compositionHtml(w, pl)}
+            <div class="road">${pl.total} enemies${pl.crowned ? ` · ${pl.crowned} Crowned elite` : ''}${w.roadReward ? ` · ${w.roadReward.kind} road: +${w.roadReward.supplies}${w.roadReward.reroll ? ' and a reroll' : ''} at dawn if you hold` : ''}</div>`;
+        }
+      }
       pause.className = view.clock.paused ? 'pause' : 'pause hidden';
     },
   };

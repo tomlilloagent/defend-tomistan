@@ -72,6 +72,43 @@ export function planNight(world, night, opts = {}) {
   return summarise(world, night, def, mul, groups);
 }
 
+/** Same groups in the same order? @param {NightPlan} a @param {NightPlan} b */
+function samePlan(a, b) {
+  if (a.groups.length !== b.groups.length) return false;
+  for (let k = 0; k < a.groups.length; k++)
+    if (a.groups[k].t !== b.groups[k].t || a.groups[k].r !== b.groups[k].r) return false;
+  return true;
+}
+
+/**
+ * The threat draft (docs/07 §7, cut for this build; docs/12 F6): two cards for the next night.
+ * Card 0 is the Standard road (×0.9–1.1, reward 15% of the base budget); card 1 the Heavy road
+ * (×1.15–1.3, reward 25%, and a boon reroll at ×1.25 or more). Both contain the night's debut.
+ * Rewards are paid at the next dawn, only if the night is cleared.
+ * @param {any} world @param {number} night
+ */
+export function offerThreat(world, night) {
+  const rng = world.rng.waves;
+  const def = world.content.nights[night - 1];
+  const base = def.budget;
+  const a = planNight(world, night, { mul: 90 + nextInt(rng, 21) });
+  let b = planNight(world, night, { mul: 115 + nextInt(rng, 16) });
+  for (let k = 0; k < 4 && samePlan(a, b); k++) b = planNight(world, night, { mul: b.mul });
+  world.threat = {
+    cards: [a, b],
+    rewards: [
+      { kind: 'Standard', supplies: round5((base * 15) / 100), reroll: 0 },
+      { kind: 'Heavy', supplies: round5((base * 25) / 100), reroll: b.mul >= 125 ? 1 : 0 },
+    ],
+    picked: -1,
+  };
+}
+
+/** @param {number} v */
+function round5(v) {
+  return Math.floor((v + 2.5) / 5) * 5;
+}
+
 /**
  * @param {any} world @param {number} night @param {any} def @param {number} mul @param {PlanGroup[]} groups
  * @returns {NightPlan}

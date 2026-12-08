@@ -194,6 +194,7 @@ try {
     s = await state();
     if (s.phase !== 0 || s.night !== 2) throw new Error('continue did not start day 2');
     report.day2 = { res: s.res, keepHp: s.keepHp, structures: s.structures };
+    await page.screenshot({ path: path.join(out, '4c-day2-preview.png') });
   }
 
   // ---- perf scene: same board with 0 units (baseline), then 500

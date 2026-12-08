@@ -94,6 +94,12 @@ export function createWorld(opts = {}) {
     boons: new Uint8Array(BOON_COUNT),
     /** @type {{offer:number[], picked:number}|null} the dawn draft */
     draft: null,
+    /** @type {any} the dawn threat draft: {cards, rewards, picked} (docs/12 F6) */
+    threat: null,
+    /** @type {{kind:string, supplies:number, reroll:number}|null} reward for clearing tonight */
+    roadReward: null,
+    /** boon draft rerolls (a run resource) */
+    rerolls: 0,
     /** @type {import('./structures.js').Structure[]} */
     structures: [],
     /** @type {number[]} structure ids with an attack */
