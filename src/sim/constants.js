@@ -72,6 +72,8 @@ export const EV = Object.freeze({
   REPAIR: 18, // a=structure id, v=amount
   ABILITY: 19, // a=slot
   CLIMB: 20, // a=unit idx, b=structure id
+  BOON: 21, // a=boon id (picked)
+  BURN: 22, // a=unit idx (fire tick), x,y
 });
 
 export const ALERT = Object.freeze({
@@ -92,6 +94,7 @@ export const REJECT = Object.freeze({
   NOT_NIGHT: 6,
   UNKNOWN: 7,
   NOTHING_TO_DEMOLISH: 8,
+  PICK_FIRST: 9,
 });
 export const REJECT_TEXT = [
   '',
@@ -103,6 +106,7 @@ export const REJECT_TEXT = [
   'Only at night',
   'Unknown command',
   'Nothing to remove',
+  'Choose a card first',
 ];
 
 export const TEAM = Object.freeze({ ENEMY: 0, PLAYER: 1 });
@@ -120,6 +124,29 @@ export const USTATE = Object.freeze({
   FUSE: 4,
   DOWN: 5,
 });
+
+/** Boon ids (docs/12 F5): the key order of data/boons.js (checked at load). */
+export const BOON = Object.freeze({
+  BURNING_PITCH: 0,
+  RICOCHET: 1,
+  SECOND_WIND: 2,
+  QUARTERMASTER: 3,
+  BONDED_COURSES: 4,
+  THOUSAND_CUTS: 5,
+  OPEN_GATES: 6,
+  ECHOING_HORN: 7,
+});
+export const BOON_KEYS = [
+  'burningPitch',
+  'ricochet',
+  'secondWind',
+  'quartermaster',
+  'bondedCourses',
+  'thousandCuts',
+  'openGates',
+  'echoingHorn',
+];
+export const BOON_COUNT = 8;
 
 /** Structure kind ids (dense). */
 export const KIND = Object.freeze({ KEEP: 0, PALISADE: 1, STONE: 2, GATE: 3, TOWER: 4 });

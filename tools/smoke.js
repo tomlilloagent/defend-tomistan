@@ -178,7 +178,18 @@ try {
   report.nightEnd = { phase: s.phase, keepHp: s.keepHp, tick: s.tick };
   await page.screenshot({ path: path.join(out, '4-dawn.png') });
   if (s.phase === 2) {
-    await page.click('.panel.dawn button');
+    // the dawn draft: Continue stays disabled until a boon (and the night's road) is chosen
+    if (!(await page.$eval('.panel.dawn button.go', (b) => b.disabled)))
+      throw new Error('Continue was enabled before the draft');
+    await page.click('.panel.dawn [data-boon]');
+    await sleep(300);
+    if (await page.$('.panel.dawn [data-threat]')) {
+      await page.click('.panel.dawn [data-threat]');
+      await sleep(300);
+    }
+    await page.screenshot({ path: path.join(out, '4b-dawn-picked.png') });
+    report.boons = await page.evaluate(() => Array.from(window.__game.world.boons));
+    await page.click('.panel.dawn button.go');
     await sleep(600);
     s = await state();
     if (s.phase !== 0 || s.night !== 2) throw new Error('continue did not start day 2');

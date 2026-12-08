@@ -7,6 +7,8 @@ import { nextFloat, nextInt } from '../core/rng.js';
 import { restoreStructure, markFieldsDirty } from './structures.js';
 import { resetHero } from './hero.js';
 import { planNight } from './waves.js';
+import { offerDraft } from './boons.js';
+import { BOON } from './constants.js';
 
 /** @returns {any} */
 export function createNightStats() {
@@ -25,6 +27,9 @@ export function createNightStats() {
     repaired: 0,
     peakEnemies: 0,
     ticks: 0,
+    quartermaster: 0,
+    burned: 0,
+    ricochets: 0,
   };
 }
 
@@ -147,6 +152,17 @@ export function soundHorn(world) {
   world.gapBreached.fill(0);
   buildPlan(world);
   resetHero(world, 1);
+  const B = world.content.boons;
+  if (world.boons[BOON.QUARTERMASTER]) {
+    const q = B[BOON.QUARTERMASTER];
+    const g = Math.min(q.cap, Math.floor(world.supplies * q.frac));
+    world.supplies += g;
+    world.nightStats.quartermaster = g;
+  }
+  if (world.boons[BOON.ECHOING_HORN]) {
+    world.hero.shieldCd = 0;
+    world.hero.rallyCd = 0;
+  }
   world.phase = PHASE.NIGHT;
   markFieldsDirty(world);
   world.events.push(EV.HORN, world.night, 0, 0, 0, 0);
@@ -230,6 +246,7 @@ export function resolveDawn(world) {
   for (let i = 0; i < p.highWater; i++) if (p.alive[i]) p.pool.release(i);
   world.hero.down = false;
   world.phase = PHASE.DAWN;
+  offerDraft(world);
   world.events.push(EV.PHASE, PHASE.DAWN, world.night, 0, 0, 0);
 }
 

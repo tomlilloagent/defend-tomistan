@@ -1,9 +1,9 @@
 // @ts-check
 // Damage to units, deaths, auto-firing towers and the keep, and homing projectiles
 // (docs/09 §5.4, §5.6). Damage: max(minDamage, raw − armour); explosive ignores armour.
-import { DT, EV, TEAM, SSTATE, KIND, FIELD, USTATE } from './constants.js';
+import { DT, EV, TEAM, SSTATE, KIND, FIELD, USTATE, BOON } from './constants.js';
 
-export const SRC = Object.freeze({ TOWER: 1, KEEP: 2, HERO: 3, ENEMY: 4, BLAST: 5 });
+export const SRC = Object.freeze({ TOWER: 1, KEEP: 2, HERO: 3, ENEMY: 4, BLAST: 5, FIRE: 6 });
 
 /**
  * Damage the hero takes after armour: Shield Wall reduces hits from the front arc.
@@ -67,6 +67,7 @@ export function heroFall(world) {
   h.shieldT = 0;
   const t = rv.baseSeconds + rv.perNightSeconds * world.night;
   h.downT = t > rv.capSeconds ? rv.capSeconds : t;
+  if (world.boons[BOON.SECOND_WIND]) h.downT *= world.content.boons[BOON.SECOND_WIND].reviveMul;
   world.nightStats.heroFalls++;
   world.events.push(EV.HERO_FELL, i, 0, u.x[i], u.y[i], h.downT);
 }
@@ -88,7 +89,10 @@ export function killUnit(world, i, src) {
     else if (src === SRC.KEEP) ns.killsKeep++;
     else if (src === SRC.HERO) ns.killsHero++;
     else if (src === SRC.BLAST) ns.killsBlast++;
+    else if (src === SRC.FIRE) ns.burned++;
     if (src !== SRC.BLAST) world.loot += world.content.arch[u.arch[i]].bounty;
+    if (u.inside[i] && world.boons[BOON.OPEN_GATES])
+      world.loot += world.content.boons[BOON.OPEN_GATES].lootInside;
   }
   world.events.push(EV.DEATH, i, u.arch[i], u.x[i], u.y[i], src);
 }
@@ -153,6 +157,14 @@ export function updateShooters(world) {
   const shooters = world.shooters;
   const kinds = world.content.kinds;
   const every = world.rules.steering.towerRetargetTicks;
+  // Echoing Horn: the first seconds of the night fire faster
+  let echo = false,
+    echoMul = 1;
+  if (world.boons[BOON.ECHOING_HORN]) {
+    const eh = world.content.boons[BOON.ECHOING_HORN];
+    echo = world.nightStats.ticks * DT < eh.seconds;
+    echoMul = eh.rateMul;
+  }
   for (let n = 0; n < shooters.length; n++) {
     const s = structs[shooters[n]];
     if (s.removed || s.state === SSTATE.RUBBLE) continue;
@@ -171,12 +183,112 @@ export function updateShooters(world) {
     }
     if (s.cd <= 0) {
       if (ti >= 0) {
-        fireProjectile(world, s, ti, atk.damage);
-        s.cd += 1 / atk.rate;
-        if (s.cd < 0) s.cd = 1 / atk.rate;
+        fireProjectile(world, s, ti, atk.damage * towerDamageMul(world, s, ti));
+        const rate = echo ? atk.rate * echoMul : atk.rate;
+        s.cd += 1 / rate;
+        if (s.cd < 0) s.cd = 1 / rate;
       } else s.cd = 0;
     }
   }
+}
+
+/**
+ * Boon multipliers on a tower or keep shot: Open Gates (near a gate) and Thousand Cuts (Bleed).
+ * @param {any} world @param {any} s structure @param {number} ti target unit
+ */
+export function towerDamageMul(world, s, ti) {
+  let m = 1;
+  const B = world.content.boons;
+  if (world.boons[BOON.THOUSAND_CUTS]) m *= 1 + world.units.bleed[ti] * B[BOON.THOUSAND_CUTS].perStack;
+  if (
+    world.boons[BOON.OPEN_GATES] &&
+    s.kind !== KIND.KEEP &&
+    nearGate(world, s, B[BOON.OPEN_GATES].towerRange)
+  )
+    m *= B[BOON.OPEN_GATES].towerMul;
+  return m;
+}
+
+/**
+ * Is a (non-rubble) gate within r tiles (Chebyshev) of structure s?
+ * @param {any} world @param {any} s @param {number} r
+ */
+function nearGate(world, s, r) {
+  const g = world.grid;
+  for (let dy = -r; dy <= r; dy++) {
+    const y = s.y + dy;
+    if (y < 0 || y >= g.H) continue;
+    for (let dx = -r; dx <= r; dx++) {
+      const x = s.x + dx;
+      if (x < 0 || x >= g.W) continue;
+      const sid = g.building[y * g.W + x];
+      if (sid < 0) continue;
+      const o = world.structures[sid];
+      if (o.kind === KIND.GATE && o.state !== SSTATE.RUBBLE) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * Ricochet (docs/08 §4.1): the nearest living enemy within r of (x, y), other than `not`.
+ * @param {any} world @param {number} x @param {number} y @param {number} r @param {number} not
+ */
+function nearestEnemy(world, x, y, r, not) {
+  const u = world.units;
+  const sp = world.spatial;
+  const W = world.grid.W,
+    H = world.grid.H;
+  const x0 = Math.max(0, Math.floor(x - r)),
+    x1 = Math.min(W - 1, Math.floor(x + r));
+  const y0 = Math.max(0, Math.floor(y - r)),
+    y1 = Math.min(H - 1, Math.floor(y + r));
+  let best = -1,
+    bestD = r * r;
+  for (let cy = y0; cy <= y1; cy++)
+    for (let cx = x0; cx <= x1; cx++) {
+      const c = cy * W + cx;
+      const end = sp.cellStart[c + 1];
+      for (let k = sp.cellStart[c]; k < end; k++) {
+        const j = sp.items[k];
+        if (j === not || u.team[j] !== TEAM.ENEMY || u.dead[j] || !u.alive[j]) continue;
+        const dx = u.x[j] - x,
+          dy = u.y[j] - y;
+        const d = dx * dx + dy * dy;
+        if (d < bestD || (d === bestD && j < best)) {
+          bestD = d;
+          best = j;
+        }
+      }
+    }
+  return best;
+}
+
+/**
+ * Spawn a Ricochet bolt from the dead target's position to unit nj (projectile kind 3).
+ * @param {any} world @param {number} k source projectile @param {number} from unit @param {number} nj
+ * @param {number} dmg
+ */
+function bounce(world, k, from, nj, dmg) {
+  const p = world.proj;
+  const q = p.pool.alloc();
+  if (q < 0) return;
+  const u = world.units;
+  p.x[q] = p.px[q] = p.sx[q] = u.x[from];
+  p.y[q] = p.py[q] = p.sy[q] = u.y[from];
+  p.tx[q] = u.x[nj];
+  p.ty[q] = u.y[nj];
+  p.target[q] = u.handle(nj);
+  p.t[q] = 0;
+  const dx = u.x[nj] - u.x[from],
+    dy = u.y[nj] - u.y[from];
+  const fl = Math.sqrt(dx * dx + dy * dy) / world.rules.combat.projectileSpeed;
+  p.flight[q] = fl < 0.05 ? 0.05 : fl;
+  p.dmg[q] = dmg;
+  p.src[q] = p.src[k];
+  p.kind[q] = 3;
+  world.nightStats.ricochets++;
+  world.events.push(EV.FIRE, p.src[k], q, u.x[from], u.y[from], 1);
 }
 
 /**
@@ -228,8 +340,8 @@ export function fireArrow(world, i, ti, dmg) {
   world.events.push(EV.FIRE, -2, k, u.x[i], u.y[i], 0);
 }
 
-/** projectile kind → damage source */
-const PROJ_SRC = [SRC.TOWER, SRC.KEEP, SRC.ENEMY];
+/** projectile kind → damage source (3 = a Ricochet bounce, which never bounces again) */
+const PROJ_SRC = [SRC.TOWER, SRC.KEEP, SRC.ENEMY, SRC.TOWER];
 
 /** @param {any} world */
 export function updateProjectiles(world) {
@@ -251,7 +363,14 @@ export function updateProjectiles(world) {
     p.x[k] = p.sx[k] + (p.tx[k] - p.sx[k]) * f;
     p.y[k] = p.sy[k] + (p.ty[k] - p.sy[k]) * f;
     if (f >= 1) {
-      if (ti >= 0) hitUnit(world, ti, p.dmg[k], false, PROJ_SRC[p.kind[k]], p.sx[k], p.sy[k]);
+      if (ti >= 0) {
+        hitUnit(world, ti, p.dmg[k], false, PROJ_SRC[p.kind[k]], p.sx[k], p.sy[k]);
+        if (u.dead[ti] && p.kind[k] === 0 && world.boons[BOON.RICOCHET]) {
+          const rc = world.content.boons[BOON.RICOCHET];
+          const nj = nearestEnemy(world, u.x[ti], u.y[ti], rc.range, ti);
+          if (nj >= 0) bounce(world, k, ti, nj, p.dmg[k] * rc.frac);
+        }
+      }
       world.events.push(EV.IMPACT, k, 0, p.x[k], p.y[k], 0);
       p.pool.release(k);
     }

@@ -44,6 +44,7 @@ export function recordBotRun(seed, o = {}) {
       if (bot && world.tick % 3 === 0) bot.think(world, push);
     } else if (world.phase === PHASE.DAWN) {
       if (world.night >= maxNights) break;
+      if (world.draft && world.draft.picked < 0) push({ t: 'draftPick', id: world.draft.offer[0] });
       push({ t: 'continue' });
     }
     q.drainInto(world);

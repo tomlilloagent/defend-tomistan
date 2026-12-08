@@ -12,6 +12,7 @@ import {
 } from './structures.js';
 import { soundHorn, startNextDay } from './phases.js';
 import { castAbility } from './hero.js';
+import { pickBoon } from './boons.js';
 
 const MAX_LINE = 64;
 
@@ -186,7 +187,12 @@ export function applyCommand(world, cmd) {
       return;
     case 'continue':
       if (world.phase !== PHASE.DAWN) return reject(world, REJECT.UNKNOWN);
+      if (world.draft && world.draft.offer.length > 0 && world.draft.picked < 0)
+        return reject(world, REJECT.PICK_FIRST);
       startNextDay(world);
+      return;
+    case 'draftPick':
+      if (!finite(cmd.id) || !pickBoon(world, cmd.id | 0)) reject(world, REJECT.UNKNOWN);
       return;
     case 'heroMove': {
       if (!finite(cmd.dx) || !finite(cmd.dy)) return reject(world, REJECT.UNKNOWN);

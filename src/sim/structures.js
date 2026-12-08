@@ -1,7 +1,7 @@
 // @ts-check
 // Structures: plain objects (counted in tens), their states INTACT → DAMAGED → RUBBLE, derived
 // tile costs for the flow fields, and breach alerts (docs/09 §5.6, docs/04 §8).
-import { FLAG, KIND, SSTATE, FIELD, COST_BLOCKED, EV, ALERT, TICK_HZ } from './constants.js';
+import { FLAG, KIND, SSTATE, FIELD, COST_BLOCKED, EV, ALERT, TICK_HZ, BOON } from './constants.js';
 
 /**
  * @typedef {object} Structure
@@ -63,8 +63,8 @@ export function updateTileCost(world, i) {
   /** @type {Structure} */
   const s = world.structures[sid];
   const k = world.content.kinds[s.kind];
-  if (s.state === SSTATE.RUBBLE) {
-    // Rubble is a hole (docs/04 §8.1).
+  if (s.state === SSTATE.RUBBLE || (s.kind === KIND.GATE && world.boons[BOON.OPEN_GATES])) {
+    // Rubble is a hole (docs/04 §8.1). Open Gates: a gate is open ground for everyone.
     cKeep[i] = cClimb[i] = cSeek[i] = base;
     grid.solidEnemy[i] = 0;
     grid.solidFriend[i] = 0;
@@ -237,6 +237,42 @@ function alert(world, s, kind, force) {
  * @returns {number} damage actually dealt
  */
 export function damageStructure(world, id, amount) {
+  const s = world.structures[id];
+  if (s.kind === KIND.STONE && world.boons[BOON.BONDED_COURSES] && s.state !== SSTATE.RUBBLE && !s.removed)
+    return bondedDamage(world, s, amount);
+  return damageOne(world, id, amount);
+}
+
+const BOND = new Int32Array(4);
+const OX = [1, -1, 0, 0],
+  OY = [0, 0, 1, -1];
+/**
+ * Bonded Courses: split damage evenly between a stone wall and up to `share` stone neighbours.
+ * @param {any} world @param {Structure} s @param {number} amount
+ */
+function bondedDamage(world, s, amount) {
+  const g = world.grid;
+  const max = world.content.boons[BOON.BONDED_COURSES].share;
+  let n = 0;
+  for (let d = 0; d < 4 && n < max; d++) {
+    const x = s.x + OX[d],
+      y = s.y + OY[d];
+    if (x < 0 || y < 0 || x >= g.W || y >= g.H) continue;
+    const sid = g.building[y * g.W + x];
+    if (sid < 0) continue;
+    const o = world.structures[sid];
+    if (o.kind === KIND.STONE && o.state !== SSTATE.RUBBLE && !o.removed) BOND[n++] = sid;
+  }
+  const part = amount / (n + 1);
+  let dealt = damageOne(world, s.id, part);
+  for (let k = 0; k < n; k++) dealt += damageOne(world, BOND[k], part);
+  return dealt;
+}
+
+/**
+ * @param {any} world @param {number} id @param {number} amount
+ */
+function damageOne(world, id, amount) {
   /** @type {Structure} */
   const s = world.structures[id];
   if (s.removed || s.state === SSTATE.RUBBLE || amount <= 0) return 0;

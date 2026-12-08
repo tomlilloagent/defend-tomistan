@@ -46,7 +46,7 @@ function controlsTable(rows) {
  * @param {HTMLElement} root
  * @param {{selectTool:(i:number)=>void, command:(c:any)=>void, start:(m:'run'|'perf')=>void, pause:()=>void,
  *   settings:{volume:number, muted:boolean, shake:boolean, hitStop:boolean}, setSetting:(k:string, v:any)=>void,
- *   dismissHints:()=>void}} app
+ *   dismissHints:()=>void, threatHtml?:(w:any)=>string}} app
  */
 export function createHud(root, app) {
   root.innerHTML = '';
@@ -92,6 +92,8 @@ export function createHud(root, app) {
   const keepFill = el('div', 'fill', keepBar);
   const keepText = el('span', 'val', keepBox);
   const enemyEl = el('div', 'enemies', top);
+  const boonsEl = el('div', 'held', top);
+  let boonsKey = '';
 
   // ---- banner, toasts, alerts, arrows
   const banner = el('div', 'banner', hud);
@@ -239,17 +241,50 @@ export function createHud(root, app) {
   function showPanel(w) {
     const p = w.phase;
     const key = `${p}:${w.night}:${w.log.length}`;
-    if (key === shownPanel) return;
-    shownPanel = key;
+    // (the draft and threat picks re-render the dawn panel)
+    const key2 = key + ':' + (w.draft ? w.draft.picked : '') + ':' + (w.threat ? w.threat.picked : '');
+    if (key2 === shownPanel) return;
+    shownPanel = key2;
     if (p === PHASE.DAWN) {
       const s = w.log[w.log.length - 1];
+      const d = w.draft;
+      const needPick = d && d.offer.length > 0 && d.picked < 0;
+      const threatHtml = app.threatHtml ? app.threatHtml(w) : '';
+      const needThreat = threatHtml !== '' && w.threat && w.threat.picked < 0;
+      const cards = d
+        ? d.offer
+            .map((/** @type {number} */ id) => {
+              const b = w.content.boons[id];
+              const cls = `card ${b.rarity}${d.picked === id ? ' picked' : d.picked >= 0 ? ' dim' : ''}`;
+              return `<button class="${cls}" data-boon="${id}"><span class="rar">${b.rarity}</span>
+                <span class="cname">${b.name}</span><span class="tags">${b.tags.join(' · ')}</span>
+                <span class="ctext">${b.text}</span><i>${b.flavour}</i></button>`;
+            })
+            .join('')
+        : '';
+      const go = needPick
+        ? 'Choose a boon'
+        : needThreat
+          ? 'Choose tonight’s road'
+          : `Continue to day ${w.night + 1}`;
       panel.className = 'panel dawn';
-      panel.innerHTML = `<h2>Dawn after night ${s.night}</h2>${summaryHtml(s)}
+      panel.innerHTML = `<h2>Dawn after night ${s.night}</h2>
+        <div class="dawncols"><div class="dawnsum">${summaryHtml(s)}
         <p>Free dawn repair: <b>${s.repaired}</b> damaged structure${s.repaired === 1 ? '' : 's'} restored. Rubble stays (rebuild at 50%).</p>
         <p>Keep +${Math.round(s.keepHealed)} → <b>${Math.round(s.keepHpAfter)}</b> / ${w.structures[w.keepId].maxHp}. </p>
-        <p class="income">Supplies <b>+${s.income.total}</b> = ${s.income.stipend} dawn delivery + ${s.income.loot} loot from kills → <b>${w.supplies}</b> to build with on day ${w.night + 1}.</p>
-        <div class="btns"><button class="go">Continue to day ${w.night + 1}</button></div>`;
-      /** @type {HTMLButtonElement} */ (panel.querySelector('button')).onclick = () =>
+        <p class="income">Supplies <b>+${s.income.total}</b> = ${s.income.stipend} dawn delivery + ${s.income.loot} loot from kills${s.income.reward ? ` + ${s.income.reward} road reward` : ''} → <b>${w.supplies}</b> to build with on day ${w.night + 1}.</p></div>
+        <div class="dawnpick">${cards ? `<h3>Choose a boon <small>it lasts the whole run</small></h3><div class="cards">${cards}</div>` : ''}
+        ${threatHtml}</div></div>
+        <div class="btns"><button class="go" ${needPick || needThreat ? 'disabled' : ''}>${go}</button></div>`;
+      panel.querySelectorAll('[data-boon]').forEach((b) => {
+        /** @type {HTMLButtonElement} */ (b).onclick = () =>
+          app.command({ t: 'draftPick', id: Number(/** @type {HTMLElement} */ (b).dataset.boon) });
+      });
+      panel.querySelectorAll('[data-threat]').forEach((b) => {
+        /** @type {HTMLButtonElement} */ (b).onclick = () =>
+          app.command({ t: 'threatPick', card: Number(/** @type {HTMLElement} */ (b).dataset.threat) });
+      });
+      /** @type {HTMLButtonElement} */ (panel.querySelector('button.go')).onclick = () =>
         app.command({ t: 'continue' });
     } else if (p === PHASE.VICTORY || p === PHASE.DEFEAT) {
       const win = p === PHASE.VICTORY;
@@ -272,6 +307,22 @@ export function createHud(root, app) {
     } else {
       panel.className = 'panel hidden';
     }
+  }
+
+  /** Held boons as chips in the top bar (tooltip = rules text). @param {any} w */
+  function heldBoons(w) {
+    let key = '';
+    for (let b = 0; b < w.boons.length; b++) key += w.boons[b];
+    if (key === boonsKey) return;
+    boonsKey = key;
+    const held = w.content.boons.filter((/** @type {any} */ b) => w.boons[b.id]);
+    boonsEl.innerHTML = held
+      .map(
+        (/** @type {any} */ b) =>
+          `<span class="chip ${b.rarity}" title="${b.name}: ${b.text}">${b.name}</span>`,
+      )
+      .join('');
+    show(boonsEl, held.length > 0);
   }
 
   return {
@@ -300,6 +351,7 @@ export function createHud(root, app) {
       });
       alerts.length = 0;
       shownPanel = '';
+      boonsKey = '';
       panel.className = 'panel hidden';
       hud.className = 'hud';
       buildTools(w);
@@ -525,6 +577,7 @@ export function createHud(root, app) {
             : '',
       );
       showPanel(w);
+      heldBoons(w);
       pause.className = view.clock.paused ? 'pause' : 'pause hidden';
     },
   };

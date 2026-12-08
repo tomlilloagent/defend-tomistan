@@ -201,6 +201,7 @@ export function createOverlays(scene, litMat, caps) {
           spawnFx(ev.x[k], ev.y[k], 1.8, 0.45, FX.RING);
           spawnChips(ev.x[k], ev.y[k], 0.8, 16, C.dust, 3);
         } else if (t === EV.IMPACT) spawnFx(ev.x[k], ev.y[k], 0.18, 0.15, FX.SPARK);
+        else if (t === EV.BURN) spawnFx(ev.x[k], ev.y[k], 0.35, 0.3, FX.SPARK);
         else if (t === EV.ABILITY && ev.a[k] === 1) spawnFx(ev.x[k], ev.y[k], ev.v[k], 0.6, FX.RALLY);
       }
     },

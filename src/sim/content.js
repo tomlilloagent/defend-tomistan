@@ -20,8 +20,9 @@ import { ENEMIES } from '../data/enemies.js';
 import { HEROES } from '../data/heroes.js';
 import { NIGHTS } from '../data/nights.js';
 import { TEMPLATES } from '../data/waves.js';
+import { BOONS, RARITY_WEIGHT } from '../data/boons.js';
 import { MAPS, MAP_LEGEND } from '../data/maps.js';
-import { ARCH, ARCH_COUNT, KIND, KIND_KEYS, FIELD } from './constants.js';
+import { ARCH, ARCH_COUNT, KIND, KIND_KEYS, FIELD, BOON_KEYS } from './constants.js';
 
 const cost = int({ min: 0 });
 const attack = obj({ damage: num({ min: 0 }), rate: num({ min: 0 }), range: num({ min: 0 }), type: str() });
@@ -109,6 +110,21 @@ const heroSchema = obj({
   }),
 });
 
+const boonSchema = (/** @type {any} */ v, /** @type {string} */ p, /** @type {any} */ c) => {
+  obj({
+    name: str(),
+    tags: arr(enumOf(['Wall', 'Tower', 'Trap', 'Hero', 'Soldier', 'Fire', 'Gold', 'Pale']), {
+      min: 1,
+      max: 2,
+    }),
+    rarity: enumOf(['common', 'rare', 'epic']),
+    text: str(),
+    flavour: str(),
+  })({ name: v.name, tags: v.tags, rarity: v.rarity, text: v.text, flavour: v.flavour }, p, c);
+  for (const k of Object.keys(v))
+    if (!['name', 'tags', 'rarity', 'text', 'flavour'].includes(k)) num()(v[k], `${p}.${k}`, c);
+};
+
 const templateSchema = obj({
   name: str(),
   units: arr(obj({ enemy: ref('enemies'), count: int({ min: 1 }) }), { min: 1 }),
@@ -133,6 +149,9 @@ const nightSchema = obj({
 export function validateData() {
   const ctx = { tables: { buildings: BUILDINGS, enemies: ENEMIES, heroes: HEROES, templates: TEMPLATES } };
   validateTable('templates', TEMPLATES, templateSchema, ctx);
+  validateTable('boons', BOONS, boonSchema, ctx);
+  if (Object.keys(BOONS).join() !== BOON_KEYS.join())
+    throw new Error('Data validation failed at boons: key order must match sim/constants.js BOON_KEYS');
   validateTable('buildings', BUILDINGS, buildingSchema, ctx);
   validateTable('enemies', ENEMIES, enemySchema, ctx);
   validateTable('heroes', HEROES, heroSchema, ctx);
@@ -294,8 +313,15 @@ export function getContent() {
     members.sort((p, q) => (arch[q].heavy ? 1 : 0) - (arch[p].heavy ? 1 : 0));
     templates[key] = { key, name: tp.name, cost, members };
   }
+  const boons = BOON_KEYS.map((key, id) => ({
+    ...BOONS[key],
+    key,
+    id,
+    weight: RARITY_WEIGHT[BOONS[key].rarity],
+  }));
   cached = Object.freeze({
     templates,
+    boons,
     rules: RULES,
     arch,
     kinds,

@@ -14,7 +14,7 @@ import { addStructure, updateTileCost } from './structures.js';
 import { createLines, traceAll } from './pathLines.js';
 import { createHeroState, spawnHero } from './hero.js';
 import { createNightStats, planTonight } from './phases.js';
-import { FIELD_COUNT, KIND, MODE, PHASE, TEAM, USTATE, ARCH } from './constants.js';
+import { FIELD_COUNT, KIND, MODE, PHASE, TEAM, USTATE, ARCH, BOON_COUNT } from './constants.js';
 import { nextFloat, nextInt } from '../core/rng.js';
 
 /**
@@ -89,7 +89,11 @@ export function createWorld(opts = {}) {
     proj: new Projectiles(rules.projectileCap),
     spatial: new SpatialHash(grid.W, grid.H, rules.unitCap),
     events: new EventRing(rules.eventCap),
-    rng: { waves: stream(seed, 'waves'), combat: stream(seed, 'combat') },
+    rng: { waves: stream(seed, 'waves'), combat: stream(seed, 'combat'), drafts: stream(seed, 'drafts') },
+    /** held boons (docs/12 F5), 1 = held */
+    boons: new Uint8Array(BOON_COUNT),
+    /** @type {{offer:number[], picked:number}|null} the dawn draft */
+    draft: null,
     /** @type {import('./structures.js').Structure[]} */
     structures: [],
     /** @type {number[]} structure ids with an attack */

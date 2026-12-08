@@ -14,7 +14,7 @@ import { POLICIES, HeroBot } from './bot.js';
 /** @param {string[]} argv */
 function parseArgs(argv) {
   /** @type {Record<string, string>} */
-  const o = { seed: '1', seeds: '', nights: '1-5', policy: 'gapwall', hero: 'bot', json: '' };
+  const o = { seed: '1', seeds: '', nights: '1-7', policy: 'gapwall', hero: 'bot', json: '', draft: 'first' };
   for (let k = 0; k < argv.length; k++) {
     const a = argv[k];
     if (!a.startsWith('--')) continue;
@@ -32,8 +32,20 @@ function parseArgs(argv) {
 const MAX_NIGHT_TICKS = 30 * 600;
 
 /**
+ * Draft policy for the bot: 'first' card, a seeded 'random' one, or a boon key (that boon
+ * picked whenever offered, else the first card).
+ * @param {any} world @param {string} policy
+ */
+function pickBoon(world, policy) {
+  const offer = world.draft.offer;
+  if (policy === 'random') return offer[(world.tick * 7 + world.night * 13) % offer.length];
+  const want = world.content.boons.findIndex((/** @type {any} */ b) => b.key === policy);
+  return offer.includes(want) ? want : offer[0];
+}
+
+/**
  * Run one seed. Returns per-night summaries.
- * @param {{seed:string, lastNight:number, firstNight:number, policy:string, hero:string}} o
+ * @param {{seed:string, lastNight:number, firstNight:number, policy:string, hero:string, draft?:string}} o
  */
 export function runSeed(o) {
   const world = createWorld({ seed: o.seed });
@@ -62,6 +74,8 @@ export function runSeed(o) {
         throw new Error(`night ${world.night} did not end in ${MAX_NIGHT_TICKS} ticks`);
     } else if (world.phase === PHASE.DAWN) {
       if (world.night >= o.lastNight) break;
+      if (world.draft && world.draft.picked < 0)
+        push({ t: 'draftPick', id: pickBoon(world, o.draft ?? 'first') });
       push({ t: 'continue' });
       step(world);
     }
@@ -70,6 +84,9 @@ export function runSeed(o) {
   return {
     seed: o.seed,
     outcome: PHASE_NAME[world.phase],
+    boons: world.content.boons
+      .filter((/** @type {any} */ b) => world.boons[b.id])
+      .map((/** @type {any} */ b) => b.key),
     nights: world.log,
     keepHp: world.structures[world.keepId].hp,
     hash: hashState(world),
@@ -84,7 +101,7 @@ function main() {
   const lastNight = b || a;
   const seeds = o.seeds ? Array.from({ length: Number(o.seeds) }, (_, k) => String(k + 1)) : [o.seed];
   const results = seeds.map((seed) =>
-    runSeed({ seed, firstNight: a, lastNight, policy: o.policy, hero: o.hero }),
+    runSeed({ seed, firstNight: a, lastNight, policy: o.policy, hero: o.hero, draft: o.draft }),
   );
   if (o.json) {
     console.log(JSON.stringify(results, null, 2));

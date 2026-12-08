@@ -2,7 +2,7 @@
 // The hero (docs/05, docs/09 §5.5): WASD movement with circle-vs-tile collision, mouse aim,
 // held-attack melee cleave, one ability (Shield Wall), channelled repair, fall and revival.
 // Input arrives only as commands that set the hero's input state.
-import { DT, EV, TEAM, USTATE, SSTATE, KIND, ARCH, PHASE } from './constants.js';
+import { DT, EV, TEAM, USTATE, SSTATE, KIND, ARCH, PHASE, BOON } from './constants.js';
 import { hitUnit, SRC } from './combat.js';
 import { moveUnit } from './enemyAi.js';
 import { repairStructure } from './structures.js';
@@ -23,6 +23,8 @@ import { repairStructure } from './structures.js';
  * @property {number} comboT seconds since the last swing
  * @property {number} shieldT remaining Shield Wall seconds
  * @property {number} shieldCd
+ * @property {number} rallyT remaining Rally seconds (docs/12 F7)
+ * @property {number} rallyCd
  * @property {boolean} down
  * @property {number} downT
  * @property {number} startX
@@ -46,6 +48,8 @@ export function createHeroState(x, y) {
     comboT: 99,
     shieldT: 0,
     shieldCd: 0,
+    rallyT: 0,
+    rallyCd: 0,
     down: false,
     downT: 0,
     startX: x,
@@ -178,6 +182,11 @@ function cleave(world, i, finisher) {
     const j = cleaveIdx[k];
     hitUnit(world, j, dmg * heroDamageMul(world), false, SRC.HERO, x, y);
     hits++;
+    if (world.boons[BOON.THOUSAND_CUTS] && !u.dead[j]) {
+      const tc = world.content.boons[BOON.THOUSAND_CUTS];
+      if (u.bleed[j] < tc.maxStacks) u.bleed[j]++;
+      u.bleedT[j] = tc.seconds;
+    }
     if (finisher && !u.dead[j]) knockBack(world, j, x, y, combo.knockback, combo.stagger);
   }
   world.events.push(EV.HERO_SWING, i, hits, x, y, finisher ? 1 : 0);
@@ -266,6 +275,10 @@ export function updateHero(world) {
     const got = repairStructure(world, s, hero.repairPerSecond * DT);
     h.repairing = true;
     world.nightStats.repaired += got;
+    if (world.boons[BOON.SECOND_WIND] && got > 0) {
+      const heal = got * world.content.boons[BOON.SECOND_WIND].healFrac;
+      u.hp[i] = u.hp[i] + heal > u.maxHp[i] ? u.maxHp[i] : u.hp[i] + heal;
+    }
     if (world.tick % 10 === 0) world.events.push(EV.REPAIR, sid, 0, s.cx, s.cy, got);
   }
 

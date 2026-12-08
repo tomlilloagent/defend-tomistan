@@ -552,6 +552,10 @@ export function createGame(canvas, uiRoot) {
     else if (t === EV.REJECT) audio.ui('reject');
     else if (t === EV.ABILITY) audio.at(ev.a[k] === 1 ? 'rally' : 'hitStone', x, y);
     else if (t === EV.PHASE && ev.a[k] === PHASE.DAWN) audio.ui('dawn');
+    else if (t === EV.BOON) {
+      audio.ui('card');
+      hud.toast(`${w.content.boons[ev.a[k]].name}: yours for the rest of the run`);
+    } else if (t === EV.BURN) audio.at('hitWood', x, y, 0.25, 1.6);
   }
 
   /** HUD view (one reused object). */

@@ -4,7 +4,21 @@
 // flow field; local aggro (staggered every 6 ticks) steers them to the hero; when the next field
 // step enters a structure they attack it, climb it (raiders, damaged palisades) or light a fuse
 // (sappers). Steering = field direction + separation; tile collision; no allocation.
-import { DT, DX, DY, DIR_NONE, EV, TEAM, USTATE, SSTATE, FLAG, ALERT, MODE } from './constants.js';
+import {
+  DT,
+  DX,
+  DY,
+  DIR_NONE,
+  EV,
+  TEAM,
+  USTATE,
+  SSTATE,
+  FLAG,
+  ALERT,
+  MODE,
+  KIND,
+  BOON,
+} from './constants.js';
 import { damageStructure, gapNear } from './structures.js';
 import { hitUnit, killUnit, fireArrow, SRC } from './combat.js';
 import { nextInt } from '../core/rng.js';
@@ -255,9 +269,25 @@ export function updateEnemies(world) {
     const a = arch[u.arch[i]];
     u.hitT[i] += DT;
     if (u.cooldown[i] > 0) u.cooldown[i] -= DT;
+    if (u.bleed[i] > 0) {
+      u.bleedT[i] -= DT;
+      if (u.bleedT[i] <= 0) u.bleed[i] = 0;
+    }
     let st = u.state[i];
     const x = u.x[i],
       y = u.y[i];
+
+    // Burning Pitch: attackers of a wall or gate burn, in half-second ticks
+    if (st === USTATE.ATTACK_STRUCTURE && world.boons[BOON.BURNING_PITCH] && (i + tick) % 15 === 0) {
+      const s = structs[u.targetS[i]];
+      if (s && !s.removed && s.state !== SSTATE.RUBBLE && s.kind !== KIND.KEEP && s.kind !== KIND.TOWER) {
+        const bp = world.content.boons[BOON.BURNING_PITCH];
+        const dps = s.hp < s.maxHp * 0.5 ? bp.dpsLow : bp.dps;
+        world.events.push(EV.BURN, i, 0, x, y, 0);
+        hitUnit(world, i, dps * 0.5, true, SRC.FIRE, s.cx, s.cy);
+        if (u.dead[i]) continue;
+      }
+    }
 
     // --- local aggro (staggered): the hero is the only living target in S1
     if (a.aggro > 0 && (i + tick) % every === 0 && st !== USTATE.CLIMB && st !== USTATE.FUSE) {

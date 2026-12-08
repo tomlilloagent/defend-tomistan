@@ -316,6 +316,7 @@ describe('run persistence', () => {
     expect(structAt(w, 33, 23).hp).toBe(150);
     expect(structAt(w, 33, 24).state).toBe(SSTATE.RUBBLE);
     expect(w.log[0].lost.length).toBe(1);
+    cmd(w, { t: 'draftPick', id: w.draft.offer[0] });
     cmd(w, { t: 'continue' });
     expect(w.phase).toBe(PHASE.DAY);
     expect(w.night).toBe(2);

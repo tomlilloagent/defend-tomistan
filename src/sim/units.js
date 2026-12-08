@@ -33,6 +33,8 @@ export class Units {
     this.inside = new Uint8Array(cap); // has entered the INSIDE region
     this.hitT = new Float32Array(cap); // presentation: time since last hit
     this.leader = new Int32Array(cap); // handle of the group's leader (docs/06 §6.3) or -1
+    this.bleed = new Uint8Array(cap); // Thousand Cuts stacks
+    this.bleedT = new Float32Array(cap);
   }
 
   get highWater() {
@@ -62,6 +64,8 @@ export class Units {
     this.inside[i] = 0;
     this.hitT[i] = 99;
     this.leader[i] = -1;
+    this.bleed[i] = 0;
+    this.bleedT[i] = 0;
     return i;
   }
 

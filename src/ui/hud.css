@@ -559,3 +559,139 @@ table.sum td:nth-child(n + 2) {
   padding: 0 6px;
   font-size: 12px;
 }
+
+/* ---- dawn: boon draft and threat cards (docs/12 F5/F6) */
+.panel.dawn {
+  width: min(1120px, 96vw);
+  max-width: min(1120px, 96vw);
+  max-height: 94vh;
+  overflow: auto;
+}
+.dawncols {
+  display: flex;
+  gap: 22px;
+  align-items: flex-start;
+}
+.dawnsum {
+  flex: 0 0 300px;
+  font-size: 13px;
+}
+.dawnsum table.sum {
+  font-size: 12px;
+}
+.dawnpick {
+  flex: 1;
+}
+.dawnpick h3 small {
+  color: var(--ink-dim);
+  font-weight: 400;
+  margin-left: 6px;
+}
+.cards {
+  display: flex;
+  gap: 10px;
+}
+.card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-align: left;
+  padding: 10px 12px;
+  min-height: 170px;
+  border-width: 2px;
+  border-radius: 8px;
+  background: rgba(46, 38, 32, 0.96);
+  transition:
+    transform 0.12s,
+    opacity 0.2s;
+}
+.card:hover {
+  transform: translateY(-3px);
+}
+.card.common {
+  border-color: #9a9488;
+}
+.card.rare {
+  border-color: #5b8fd6;
+}
+.card.epic {
+  border-color: #a46ad8;
+}
+.card .rar {
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--ink-dim);
+}
+.card.rare .rar {
+  color: #8db5f0;
+}
+.card.epic .rar {
+  color: #c59cf0;
+}
+.card .cname {
+  font:
+    600 18px Georgia,
+    serif;
+}
+.card .tags {
+  font-size: 11px;
+  color: var(--gold);
+}
+.card .ctext {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.card i {
+  margin-top: auto;
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.card.picked {
+  background: rgba(90, 70, 40, 0.98);
+  box-shadow: 0 0 0 2px var(--gold);
+}
+.card.dim {
+  opacity: 0.4;
+}
+.panel button[disabled] {
+  opacity: 0.5;
+  cursor: default;
+}
+.held {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  max-width: 420px;
+}
+.held .chip {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 9px;
+  border: 1px solid #9a9488;
+  cursor: help;
+}
+.held .chip.rare {
+  border-color: #5b8fd6;
+}
+.held .chip.epic {
+  border-color: #a46ad8;
+}
+.card .road {
+  font-size: 12px;
+  color: var(--ink-dim);
+}
+.card .reward {
+  color: var(--gold);
+  font-size: 13px;
+}
+.comp {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.comp .rt {
+  color: var(--ink-dim);
+}

@@ -7,7 +7,7 @@
  * @typedef {{t:'place', b:string, x:number, y:number}
  *  | {t:'placeLine', b:string, x0:number, y0:number, x1:number, y1:number}
  *  | {t:'demolish', x:number, y:number}
- *  | {t:'soundHorn'} | {t:'continue'}
+ *  | {t:'soundHorn'} | {t:'continue'} | {t:'draftPick', id:number}
  *  | {t:'heroMove', dx:number, dy:number} | {t:'heroAim', x:number, y:number}
  *  | {t:'heroAttack', on:boolean} | {t:'ability', slot:number} | {t:'channelRepair', on:boolean}
  *  | {t:'toggleBlock', x:number, y:number}} Command
