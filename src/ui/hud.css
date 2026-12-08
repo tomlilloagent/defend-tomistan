@@ -527,3 +527,35 @@ table.sum td:nth-child(n + 2) {
   gap: 8px;
   align-items: center;
 }
+.coach {
+  position: absolute;
+  left: 50%;
+  top: 64px;
+  transform: translate(-50%, -8px);
+  max-width: 560px;
+  background: rgba(40, 32, 20, 0.92);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: 8px 36px 8px 14px;
+  font-size: 15px;
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+  pointer-events: none;
+}
+.coach.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  pointer-events: auto;
+}
+.coach b {
+  color: var(--gold);
+}
+.coach .x {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  padding: 0 6px;
+  font-size: 12px;
+}

@@ -124,7 +124,54 @@ export function createGame(canvas, uiRoot) {
       audio.setMuted(settings.muted);
       saveSettings(settings);
     },
+    dismissHints: () => {
+      if (!settings.hintsSeen.includes('firstRun')) settings.hintsSeen.push('firstRun');
+      saveSettings(settings);
+    },
   });
+  const coach = { repairAt: -1 };
+  /**
+   * First-run coaching (docs/12 F2): one short hint at a time on day 1 and night 1. Each goes away
+   * when the player does the thing; all of them stop after the first night (or on ✕).
+   * @param {any} w
+   */
+  function coachHint(w) {
+    if (settings.hintsSeen.includes('firstRun') || w.mode !== MODE.RUN) return '';
+    if (w.night > 1 || w.phase === PHASE.VICTORY || w.phase === PHASE.DEFEAT || w.phase === PHASE.DAWN) {
+      settings.hintsSeen.push('firstRun');
+      saveSettings(settings);
+      return '';
+    }
+    if (w.phase === PHASE.DAY) {
+      let walls = 0,
+        towers = 0;
+      for (const s of w.structures) {
+        if (s.removed) continue;
+        if (s.kind === KIND.TOWER) towers++;
+        else if (s.kind !== KIND.KEEP) walls++;
+      }
+      if (walls < 3)
+        return 'Enemies follow the <b>orange path lines</b> to the keep. Press <kbd>1</kbd> and <b>drag</b> across a gap to wall it off.';
+      if (towers === 0)
+        return 'Walls only slow them. Press <kbd>4</kbd> and put a <b>tower</b> behind a wall: it shoots anything in range.';
+      return 'Wall the other gap too if you can afford it. When you are ready, press <kbd>H</kbd> to <b>sound the horn</b>.';
+    }
+    if (w.phase === PHASE.NIGHT) {
+      const t = w.nightStats.ticks / 30;
+      if (t < 9)
+        return '<kbd>WASD</kbd> to move, <b>hold</b> <kbd>Space</kbd> to swing. Every third swing in a row knocks them back.';
+      if (coach.repairAt < 0)
+        for (const s of w.structures)
+          if (!s.removed && s.kind !== KIND.KEEP && s.state === SSTATE.DAMAGED) {
+            coach.repairAt = t;
+            break;
+          }
+      if (coach.repairAt >= 0 && t - coach.repairAt < 7)
+        return "A wall is damaged. Stand next to it and <b>hold</b> <kbd>E</kbd> to repair (you can't move while repairing).";
+      if (t < 16) return 'Hold <kbd>Shift</kbd> for the tactical view: the whole map at half speed.';
+    }
+    return '';
+  }
   const floaters = createFloaters(uiRoot);
   let lastHitStop = 0;
   const projF = { x: 0, y: 0, on: false };
@@ -239,6 +286,7 @@ export function createGame(canvas, uiRoot) {
     tool.key = '';
     input.releaseAll();
     floaters.clear();
+    coach.repairAt = -1;
     if (units) units.clearCorpses();
     for (const m of statics) {
       gfx.scene.remove(m);
@@ -496,8 +544,10 @@ export function createGame(canvas, uiRoot) {
     } else if (t === EV.EXPLODE) {
       audio.at('blast', x, y);
       shakeAt(0.5, x, y);
-    } else if (t === EV.HERO_SWING) audio.at('swing', x, y, ev.a[k] > 0 ? 0.9 : 0.6);
-    else if (t === EV.HORN) audio.ui('horn');
+    } else if (t === EV.HERO_SWING) {
+      audio.at('swing', x, y, ev.b[k] > 0 ? 0.9 : 0.6, ev.v[k] > 0 ? 0.75 : 1);
+      if (ev.v[k] > 0 && ev.b[k] > 0) shakeAt(0.1, x, y);
+    } else if (t === EV.HORN) audio.ui('horn');
     else if (t === EV.REPAIR) floaters.spawn(FLOAT.HEAL, x, y, ev.v[k] * 10, ev.a[k] + 100000);
     else if (t === EV.REJECT) audio.ui('reject');
     else if (t === EV.ABILITY) audio.at(ev.a[k] === 1 ? 'rally' : 'hitStone', x, y);
@@ -626,6 +676,7 @@ export function createGame(canvas, uiRoot) {
     /** @type {any} */ (overlays).update(ovView);
 
     view.world = w;
+    hud.hint(coachHint(w));
     floaters.update(dt, projectH);
     hud.update(view, now);
     for (const fn of game.hooks.frame) fn(dt);

@@ -191,7 +191,7 @@ describe('combat', () => {
     expect(inside + w.nightStats.kills).toBeGreaterThan(0);
   });
 
-  it('channelled repair restores 20 HP/s and cannot raise rubble', () => {
+  it('channelled repair restores 30 HP/s, roots the hero, and cannot raise rubble', () => {
     const w = createWorld({ seed: 1 });
     cmd(w, { t: 'place', b: 'palisade', x: 24, y: 28 });
     cmd(w, { t: 'soundHorn' });
@@ -205,11 +205,76 @@ describe('combat', () => {
     cmd(w, { t: 'channelRepair', on: true });
     const hp0 = s.hp;
     for (let t = 0; t < 30; t++) step(w);
-    expect(s.hp - hp0).toBeCloseTo(20, 0);
+    expect(s.hp - hp0).toBeCloseTo(30, 0);
+    // rooted: move input is ignored while channelling
+    const hx = w.units.x[w.hero.unit];
+    cmd(w, { t: 'heroMove', dx: 1, dy: 0 });
+    for (let t = 0; t < 10; t++) step(w);
+    expect(w.units.x[w.hero.unit]).toBe(hx);
+    cmd(w, { t: 'heroMove', dx: 0, dy: 0 });
     damageStructure(w, s.id, 999);
     for (let t = 0; t < 30; t++) step(w);
     expect(s.state).toBe(SSTATE.RUBBLE);
     expect(s.hp).toBe(0);
+  });
+});
+
+describe('hero melee (docs/12 F2)', () => {
+  /** A night with the plan held back and n goblins in front of the hero. */
+  function arena(n) {
+    const w = createWorld({ seed: 1 });
+    cmd(w, { t: 'soundHorn' });
+    w.director.next = w.director.n;
+    w.shooters.length = 0; // the keep would shoot them too
+    const u = w.units;
+    const h = w.hero.unit;
+    const ids = [];
+    for (let k = 0; k < n; k++) {
+      const i = spawnEnemy(w, ARCH.GOBLIN, 0);
+      u.x[i] = u.x[h] + (k % 2 ? 0.05 : -0.05);
+      u.y[i] = u.y[h] + 0.5 + k * 0.15;
+      u.hp[i] = u.maxHp[i] = 1000;
+      ids.push(i);
+    }
+    cmd(w, { t: 'heroAim', x: u.x[h], y: u.y[h] + 3 });
+    return { w, u, ids };
+  }
+
+  it('the cleave hits at most maxTargets enemies, nearest first', () => {
+    const cap = createWorld({ seed: 1 }).content.hero.maxTargets;
+    const { w, u, ids } = arena(cap + 2);
+    cmd(w, { t: 'heroAttack', on: true });
+    const hit = ids.filter((i) => u.hp[i] < 1000);
+    expect(hit.length).toBe(cap);
+    // nearest first: the closest is hit, the farthest is not
+    expect(hit).toContain(ids[0]);
+    expect(hit).not.toContain(ids[ids.length - 1]);
+  });
+
+  it('every third swing in a row is a finisher: ×1.5 damage and a knockback', () => {
+    const { w, u, ids } = arena(1);
+    const i = ids[0];
+    cmd(w, { t: 'heroAttack', on: true });
+    const dmg = [];
+    let last = 1000;
+    for (let t = 0; t < 120 && dmg.length < 3; t++) {
+      // keep the target in reach until the finisher lands
+      if (dmg.length < 2) {
+        u.x[i] = u.x[w.hero.unit];
+        u.y[i] = u.y[w.hero.unit] + 0.8;
+      }
+      step(w);
+      if (u.hp[i] < last) {
+        dmg.push(last - u.hp[i]);
+        last = u.hp[i];
+      }
+    }
+    const base = w.content.hero.damage;
+    expect(dmg[0]).toBeCloseTo(base, 3);
+    expect(dmg[1]).toBeCloseTo(base, 3);
+    expect(dmg[2]).toBeCloseTo(base * 1.5, 3);
+    const d = Math.hypot(u.x[i] - u.x[w.hero.unit], u.y[i] - u.y[w.hero.unit]);
+    expect(d).toBeGreaterThan(1.3);
   });
 });
 

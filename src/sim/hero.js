@@ -19,6 +19,8 @@ import { repairStructure } from './structures.js';
  * @property {boolean} repairing actually channelling this tick (for presentation)
  * @property {number} repairTarget structure id or -1
  * @property {number} attackCd
+ * @property {number} combo swings in the current combo (0..2; the third knocks back)
+ * @property {number} comboT seconds since the last swing
  * @property {number} shieldT remaining Shield Wall seconds
  * @property {number} shieldCd
  * @property {boolean} down
@@ -40,6 +42,8 @@ export function createHeroState(x, y) {
     repairing: false,
     repairTarget: -1,
     attackCd: 0,
+    combo: 0,
+    comboT: 99,
     shieldT: 0,
     shieldCd: 0,
     down: false,
@@ -111,11 +115,17 @@ function findRepairTarget(world, x, y) {
   return best;
 }
 
+// nearest-first target buffer for the cleave (no allocation)
+const CLEAVE_MAX = 8;
+const cleaveIdx = new Int32Array(CLEAVE_MAX);
+const cleaveD = new Float32Array(CLEAVE_MAX);
+
 /**
- * Melee cleave: every enemy within range in the aim arc.
- * @param {any} world @param {number} i hero unit
+ * Melee cleave (docs/12 F2): the nearest `maxTargets` enemies within range in the aim arc. The
+ * third swing of a combo deals bonus damage and knocks its targets back.
+ * @param {any} world @param {number} i hero unit @param {boolean} finisher
  */
-function cleave(world, i) {
+function cleave(world, i, finisher) {
   const u = world.units;
   const sp = world.spatial;
   const hero = world.content.hero;
@@ -126,11 +136,12 @@ function cleave(world, i) {
   const W = world.grid.W,
     H = world.grid.H;
   const R = hero.range;
+  const cap = hero.maxTargets < CLEAVE_MAX ? hero.maxTargets : CLEAVE_MAX;
   const x0 = Math.max(0, Math.floor(x - R - 0.5)),
     x1 = Math.min(W - 1, Math.floor(x + R + 0.5));
   const y0 = Math.max(0, Math.floor(y - R - 0.5)),
     y1 = Math.min(H - 1, Math.floor(y + R + 0.5));
-  let hits = 0;
+  let n = 0;
   for (let cy = y0; cy <= y1; cy++) {
     for (let cx = x0; cx <= x1; cx++) {
       const c = cy * W + cx;
@@ -145,12 +156,69 @@ function cleave(world, i) {
         if (d2 > reach * reach) continue;
         const d = Math.sqrt(d2);
         if (d > 0.25 && (dx * fx + dy * fy) / d < hero.arcCos) continue;
-        hitUnit(world, j, hero.damage, false, SRC.HERO, x, y);
-        hits++;
+        // insert into the sorted top-`cap` list (ties: lower index first)
+        let p = n < cap ? n++ : cap;
+        if (p === cap && (d2 > cleaveD[cap - 1] || (d2 === cleaveD[cap - 1] && j > cleaveIdx[cap - 1])))
+          continue;
+        if (p === cap) p = cap - 1;
+        while (p > 0 && (cleaveD[p - 1] > d2 || (cleaveD[p - 1] === d2 && cleaveIdx[p - 1] > j))) {
+          cleaveD[p] = cleaveD[p - 1];
+          cleaveIdx[p] = cleaveIdx[p - 1];
+          p--;
+        }
+        cleaveD[p] = d2;
+        cleaveIdx[p] = j;
       }
     }
   }
-  world.events.push(EV.HERO_SWING, i, hits, x, y, 0);
+  const combo = hero.combo;
+  const dmg = finisher ? hero.damage * combo.finisherMul : hero.damage;
+  let hits = 0;
+  for (let k = 0; k < n; k++) {
+    const j = cleaveIdx[k];
+    hitUnit(world, j, dmg * heroDamageMul(world), false, SRC.HERO, x, y);
+    hits++;
+    if (finisher && !u.dead[j]) knockBack(world, j, x, y, combo.knockback, combo.stagger);
+  }
+  world.events.push(EV.HERO_SWING, i, hits, x, y, finisher ? 1 : 0);
+}
+
+/**
+ * Push enemy j away from (x, y) by `dist` tiles (with tile collision) and stagger it.
+ * @param {any} world @param {number} j @param {number} x @param {number} y @param {number} dist
+ * @param {number} stagger seconds before it may attack again
+ */
+export function knockBack(world, j, x, y, dist, stagger) {
+  const u = world.units;
+  const a = world.content.arch[u.arch[j]];
+  if (a.heavy) dist *= 0.35;
+  let dx = u.x[j] - x,
+    dy = u.y[j] - y;
+  const l = Math.sqrt(dx * dx + dy * dy);
+  if (l < 1e-4) {
+    dx = u.fx[j] === 0 && u.fy[j] === 0 ? 0 : -u.fx[j];
+    dy = u.fx[j] === 0 && u.fy[j] === 0 ? 1 : -u.fy[j];
+  } else {
+    dx /= l;
+    dy /= l;
+  }
+  const steps = 4;
+  for (let s = 0; s < steps; s++) {
+    u.vx[j] = (dx * dist) / (steps * DT);
+    u.vy[j] = (dy * dist) / (steps * DT);
+    moveUnit(world, j, world.grid.solidEnemy, a.radius);
+  }
+  u.vx[j] = 0;
+  u.vy[j] = 0;
+  if (u.cooldown[j] < stagger) u.cooldown[j] = stagger;
+}
+
+/**
+ * Damage multiplier on the hero's hits (boons hook in here).
+ * @param {any} _world
+ */
+export function heroDamageMul(_world) {
+  return 1;
 }
 
 /** @param {any} world */
@@ -174,6 +242,7 @@ export function updateHero(world) {
     return;
   }
   if (h.attackCd > 0) h.attackCd -= DT;
+  h.comboT += DT;
   if (h.shieldCd > 0) h.shieldCd -= DT;
   if (h.shieldT > 0) h.shieldT -= DT;
 
@@ -188,32 +257,33 @@ export function updateHero(world) {
     }
   }
 
-  // movement (Shield Wall: cannot move)
-  let moving = false;
-  if (h.shieldT <= 0 && (h.mx !== 0 || h.my !== 0)) {
+  // channelled repair (docs/12 F2): hold E next to a damaged structure; it roots the hero (move
+  // input is ignored while channelling) and blocks attacks
+  const sid = h.repairOn ? findRepairTarget(world, u.x[i], u.y[i]) : -1;
+  h.repairTarget = sid;
+  if (sid >= 0) {
+    const s = world.structures[sid];
+    const got = repairStructure(world, s, hero.repairPerSecond * DT);
+    h.repairing = true;
+    world.nightStats.repaired += got;
+    if (world.tick % 10 === 0) world.events.push(EV.REPAIR, sid, 0, s.cx, s.cy, got);
+  }
+
+  // movement (Shield Wall and repair: cannot move)
+  if (!h.repairing && h.shieldT <= 0 && (h.mx !== 0 || h.my !== 0)) {
     const ml = Math.sqrt(h.mx * h.mx + h.my * h.my);
     u.vx[i] = (h.mx / ml) * hero.speed;
     u.vy[i] = (h.my / ml) * hero.speed;
     moveUnit(world, i, world.grid.solidFriend, hero.radius);
-    moving = true;
   }
 
-  // channelled repair: hold E next to a damaged structure, standing still; no attacks meanwhile
-  if (h.repairOn && !moving) {
-    const sid = findRepairTarget(world, u.x[i], u.y[i]);
-    h.repairTarget = sid;
-    if (sid >= 0) {
-      const s = world.structures[sid];
-      const got = repairStructure(world, s, hero.repairPerSecond * DT);
-      h.repairing = true;
-      world.nightStats.repaired += got;
-      if (world.tick % 10 === 0) world.events.push(EV.REPAIR, sid, 0, s.cx, s.cy, got);
-    }
-  } else h.repairTarget = -1;
-
   if (h.attackHeld && !h.repairing && h.attackCd <= 0) {
-    cleave(world, i);
-    h.attackCd = 1 / hero.rate;
+    if (h.comboT > 1 / hero.rate + hero.combo.window) h.combo = 0;
+    const finisher = h.combo === hero.combo.length - 1;
+    cleave(world, i, finisher);
+    h.combo = finisher ? 0 : h.combo + 1;
+    h.comboT = 0;
+    h.attackCd = finisher ? 1 / hero.rate + hero.combo.recover : 1 / hero.rate;
   }
 }
 

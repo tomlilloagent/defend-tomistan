@@ -41,6 +41,7 @@ const enemySchema = obj({
   field: enumOf(['keep', 'climb', 'wallSeeker']),
   climbs: bool(),
   radius: num({ min: 0.05, max: 0.5 }),
+  heavy: optional(bool()),
   fuse: optional(
     obj({
       seconds: num({ min: 0 }),
@@ -60,6 +61,15 @@ const heroSchema = obj({
   armour: num({ min: 0 }),
   speed: num({ min: 0.1 }),
   damage: num({ min: 0 }),
+  maxTargets: int({ min: 1, max: 8 }),
+  combo: obj({
+    length: int({ min: 1 }),
+    window: num({ min: 0 }),
+    finisherMul: num({ min: 0 }),
+    knockback: num({ min: 0 }),
+    stagger: num({ min: 0 }),
+    recover: num({ min: 0 }),
+  }),
   damageType: str(),
   rate: num({ min: 0 }),
   range: num({ min: 0 }),
@@ -138,6 +148,7 @@ export function validateData() {
  * @property {number} field
  * @property {boolean} climbs
  * @property {number} radius
+ * @property {boolean} heavy resists knockback
  * @property {any} fuse
  */
 
@@ -184,6 +195,7 @@ export function getContent() {
     field: FIELD.KEEP,
     climbs: false,
     radius: hero.radius,
+    heavy: true,
     fuse: null,
   };
   for (const [key, id] of [
@@ -206,6 +218,7 @@ export function getContent() {
       field: FIELD_BY_KEY[e.field],
       climbs: e.climbs,
       radius: e.radius,
+      heavy: !!e.heavy,
       fuse: e.fuse ?? null,
     };
   }

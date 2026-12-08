@@ -34,6 +34,13 @@ export const POLICIES = {
   /** Build nothing. */
   none() {},
 
+  /** A new player's first day: one palisade line across each gap and one tower, nothing more. */
+  thin(world, push) {
+    if (world.night !== 1) return;
+    for (const l of GREYBOX.gapLines) push({ t: 'placeLine', b: 'palisade', ...l });
+    push({ t: 'place', b: 'tower', ...GREYBOX.towers[0] });
+  },
+
   /**
    * Wall every gap with palisades, a tower behind each gap; later days rebuild rubble, upgrade the
    * gap lines to stone, then add towers.

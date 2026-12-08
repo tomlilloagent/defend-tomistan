@@ -23,12 +23,12 @@ describe('data tables', () => {
       if (v.toLowerCase() === pale) expect(PALE_ALLOWLIST).toContain(k);
   });
 
-  it('S1 nights: 5 fixed nights, Goblin Raiders 30–150 per night, sappers present', () => {
+  it('S1 nights: 5 fixed nights, Goblin Raiders 18–150 per night, sappers present', () => {
     expect(NIGHTS.length).toBe(5);
     const goblins = NIGHTS.map((n) =>
       n.waves.filter((w) => w.enemy === 'goblin').reduce((a, w) => a + w.count, 0),
     );
-    expect(Math.min(...goblins)).toBe(30);
+    expect(Math.min(...goblins)).toBe(18); // docs/12 F2: gentler night 1
     expect(Math.max(...goblins)).toBe(150);
     expect(NIGHTS.some((n) => n.waves.some((w) => w.enemy === 'sapper'))).toBe(true);
   });

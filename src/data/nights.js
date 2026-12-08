@@ -7,9 +7,9 @@ import { deepFreeze } from '../core/schema.js';
 export const NIGHTS = deepFreeze([
   {
     night: 1,
-    spawnWindow: 20, // docs/01 §4: 20 s on night 1
+    spawnWindow: 25, // docs/12 F2: a gentler first night (was 30 in 20 s)
     routes: ['A'],
-    waves: [{ enemy: 'goblin', count: 30, groupSize: 5 }],
+    waves: [{ enemy: 'goblin', count: 18, groupSize: 3 }],
   },
   {
     night: 2,

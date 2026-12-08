@@ -45,7 +45,8 @@ function controlsTable(rows) {
 /**
  * @param {HTMLElement} root
  * @param {{selectTool:(i:number)=>void, command:(c:any)=>void, start:(m:'run'|'perf')=>void, pause:()=>void,
- *   settings:{volume:number, muted:boolean, shake:boolean, hitStop:boolean}, setSetting:(k:string, v:any)=>void}} app
+ *   settings:{volume:number, muted:boolean, shake:boolean, hitStop:boolean}, setSetting:(k:string, v:any)=>void,
+ *   dismissHints:()=>void}} app
  */
 export function createHud(root, app) {
   root.innerHTML = '';
@@ -135,6 +136,14 @@ export function createHud(root, app) {
   void abilityKey;
 
   const help = el('div', 'help', hud);
+
+  // ---- first-run coaching hint (docs/12 F2)
+  const hintBox = el('div', 'coach', hud);
+  const hintText = el('span', '', hintBox);
+  const hintX = el('button', 'x', hintBox, '✕');
+  hintX.title = 'Hide tips';
+  hintX.onclick = () => app.dismissHints();
+  let hintShown = '';
 
   // ---- panels
   const panel = el('div', 'panel hidden', root);
@@ -269,6 +278,13 @@ export function createHud(root, app) {
     /** Red edge pulse (keep or hero hurt). @param {number} amount 0..1 */
     hurt(amount) {
       vigPulse = Math.min(0.9, vigPulse + amount);
+    },
+    /** Show a coaching hint, or hide it with ''. @param {string} s */
+    hint(s) {
+      if (s === hintShown) return;
+      hintShown = s;
+      hintText.innerHTML = s;
+      hintBox.classList.toggle('on', s !== '');
     },
     /** Screen point the bounty coins fly to (the Supplies number). */
     coinTarget() {

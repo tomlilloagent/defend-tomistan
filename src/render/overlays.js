@@ -185,7 +185,7 @@ export function createOverlays(scene, litMat, caps) {
           spawnFx(ev.x[k], ev.y[k], ev.v[k], 0.45, FX.BLAST);
           spawnFx(ev.x[k], ev.y[k], ev.v[k] * 1.6, 0.5, FX.RING);
           spawnChips(ev.x[k], ev.y[k], 0.3, 14, C.blast, 4);
-        } else if (t === EV.HERO_SWING) spawnFx(ev.x[k], ev.y[k], 1.2, 0.18, FX.SWING);
+        } else if (t === EV.HERO_SWING) spawnFx(ev.x[k], ev.y[k], ev.v[k] > 0 ? 1.7 : 1.2, 0.2, FX.SWING);
         else if (t === EV.DEATH) spawnChips(ev.x[k], ev.y[k], 0.4, 7, chipColor(ev.b[k]), 2.2);
         else if (t === EV.STRUCTURE_DAMAGE) {
           if (Math.random() < 0.5)
