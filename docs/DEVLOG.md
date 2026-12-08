@@ -4,6 +4,71 @@ The running engineering log for Defend Tomistan: what is built, the decisions be
 
 ---
 
+## 2026-12-08 · Making it fun: F1–F7 of docs/12
+
+**Why.** Playtest verdict on S1: "not that fun". `docs/12-fun-plan.md` lists seven steps. This entry covers all of them.
+
+**What changed.**
+- **F1 Feel.**
+  - Procedural WebAudio sounds (`src/audio/`), with voice caps and a limiter.
+  - Damage, coin and heal numbers (`src/ui/floaters.js`).
+  - Corpses that tip and sink. Debris chips, dust and shot trails.
+  - Structures flash and shudder when hit. Camera shake and a 45 ms hit-stop on Captain kills.
+  - A hurt vignette.
+  - Settings in the pause menu: volume, mute, shake, hit-stop. They are saved in localStorage.
+- **F2 On-ramp.**
+  - Night 1 is a fixed, small, single-road wave.
+  - First-run coaching hints; ✕ dismisses them for good.
+  - The Captain's cleave hits the nearest 5 in a 100° arc. Every third swing is a finisher (×1.5, knockback, stagger).
+  - Repair roots the Captain.
+- **F3 Enemies.**
+  - **Goblin Bowman:** stands off at 6 tiles and shoots the Captain or nearby attackers; stone blocks its line of sight.
+  - **Orc Shieldman:** 90 HP, armour 3, slow. It heads a column that the others pace behind.
+- **F4 Seven nights.** The night table is now seven nights. Wave groups come from templates (`src/data/waves.js`) and a budget generator (`src/sim/waves.js`).
+- **F5 Boon draft.**
+  - At dawn, pick 1 of 3 from 8 boons (`src/data/boons.js`). Held boons show as chips.
+  - Every boon has a test in `tests/sim/boons.test.js`.
+- **F6 Threat draft.**
+  - At dawn, choose tomorrow's road: **Standard** (×0.9–1.1, +15% of budget as a reward) or **Heavy** (×1.15–1.3, +25%, plus a draft reroll at ×1.25 or more).
+  - The day HUD previews tonight's composition per road.
+- **F7 Hero jobs.**
+  - **The Crowned:** nights 5–7 crown one non-sapper attacker (×2 HP, ×1.2 damage, gold, bigger). It drops a chest worth 20 that only the Captain can carry. The night waits for the chest, and it is lost after 25 s.
+  - **Rally** (R / 2): towers and the keep within 6 tiles of the Captain fire ×1.5 for 6 s; 25 s cooldown. Shield Wall moves to Q / 1.
+  - **Sapper call-outs:** a sapper spawn raises an alert and lights its road red for 4 s.
+
+**Sweeps** (20 seeds, `gapwall` fort, bot Captain, nights 1–7):
+
+| Setup | Wins | Notes |
+|---|---|---|
+| Standard road, first boon | 13/20 | Losses on nights 3, 4 and 7 |
+| Standard road, random boon | 14/20 | All 8 boons appear in winning runs |
+| Heavy road every night | 7/20 | |
+| Random road | 10/20 | |
+| Idle Captain | 0/20 | 15 of 20 die on night 3 |
+| No fort | 0/20 | Die on nights 2–3 |
+| Night 1, `thin` fort, idle Captain | 20/20 survive | |
+
+- Average night length is 67 s, so a 7-night run is about 8 min of night plus the days.
+- Per boon (forced): 11–17/20. Burning Pitch was trimmed from 4/8 to 3/6 dps after it topped the table.
+- The bot picks up 21 chests and loses 32. That is intended: a chest is a risk, not free money.
+
+**Numbers picked / deviations from docs/12.**
+1. **Captain damage 16 and maxTargets 5** (plan: 14 and 3). With a 3-target cap, the bot won 0/20. The Captain's area damage is what the fort leans on.
+2. **Budgets 72 / 210 / 310 / 400 / 470 / 560 / 660.** These are about 4× the scale of the docs' wave-cost units, because unit costs here are per body.
+3. **Rally lasts 6 s** (plan: 3 s). At 3 s it covered about two tower volleys and did not show in sweeps or on screen.
+4. **Echoing Horn** became "towers fire ×2 for the first 20 s, and abilities start ready", because S1 has no horn-time economy to hook.
+5. **Second Wind** is new and not in docs/08: repair heals the Captain and a fall revives once.
+6. **Idle-Captain target not met.** docs/12 wanted a good fort to survive about 4 nights with an idle Captain; it dies on night 3. The hero is still necessary. Whether that is too harsh is a playtest question.
+7. The win rate (13/20, 65%) is inside the plan's 50–70% target.
+
+**Known issues.**
+- The zero-allocation test can flake once when it runs alongside golden re-recording, because of heap noise. It passes on a re-run.
+- The bot fetches chests in a straight line and can stall on a wall; the chest timer bounds this.
+
+**Next.** Run the docs/12 §10 playtest questions, plus the F7 check: do players leave the walls on purpose at least once a night?
+
+---
+
 ## 2026-12-08 · One currency: Supplies
 
 **Why.** Playtest feedback: building was hard to understand. Costs were small "6W 10S" text, gold did nothing in S1, and the dawn top-up was never explained.

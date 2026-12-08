@@ -13,7 +13,7 @@ art/prototype/ holds a runnable Three.js reference scene for the art direction. 
 
 ## Playing the S1 greybox
 
-The first code pass (slices S0 and S1 of `docs/09-technical-plan.md` §14) is a playable five-night greybox run. Progress, decisions, measured numbers and the S1 playtest checklist are in [docs/DEVLOG.md](docs/DEVLOG.md).
+The first code pass (slices S0 and S1 of `docs/09-technical-plan.md` §14) is a playable greybox run. The fun pass (`docs/12-fun-plan.md`) made it seven nights with Goblin Bowmen and Orc Shieldmen, a dawn boon draft (pick 1 of 3), a threat draft (choose tomorrow's road: Standard or Heavy), Crowned elites whose chests only the Captain can grab, and sound, hit numbers and screen shake. Progress, decisions, measured numbers and the S1 playtest checklist are in [docs/DEVLOG.md](docs/DEVLOG.md).
 
 Requires Node 22.
 
@@ -51,7 +51,7 @@ npm run sim -- --seeds 20 --hero idle
 npm run sim -- --seed 3 --nights 1-2 --policy none --json
 ```
 
-Options: `--seed S`, `--seeds N` (a sweep), `--nights a-b`, `--policy gapwall|none`, `--hero bot|idle`, `--json`.
+Options: `--seed S`, `--seeds N` (a sweep), `--nights a-b`, `--policy gapwall|thin|none`, `--hero bot|idle`, `--draft first|random|<boonKey>`, `--road standard|heavy|random`, `--json`.
 
 URL options:
 
@@ -78,8 +78,9 @@ URL options:
 |---|---|
 | WASD | Move the Captain |
 | Mouse | Aim |
-| Hold Space (or hold left click) | Attack (cleave in the aim arc) |
-| Q (or 1 / 2) | Shield Wall: 5 s, −80% damage from the front, 20 s cooldown |
+| Hold Space (or hold left click) | Attack (cleave in the aim arc; every third swing knocks back) |
+| Q (or 1) | Shield Wall: 5 s, −80% damage from the front, 20 s cooldown |
+| R (or 2) | Rally: towers and the keep within 6 tiles fire 50% faster for 6 s, 25 s cooldown |
 | Hold E | Channelled repair of the damaged wall next to you (stand still) |
 | Hold Shift | Tactical view at half speed |
 | Esc or P | Pause |
